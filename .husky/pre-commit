@@ -1,0 +1,11 @@
+# Lint and format only what is staged.
+pnpm exec lint-staged
+
+# Block secrets before they reach a commit. CI re-runs gitleaks on the diff, so a
+# machine without gitleaks installed warns instead of failing the commit.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --redact --verbose
+else
+  echo "gitleaks not found: skipping local secret scan (CI will still run it)." >&2
+  echo "  install: https://github.com/gitleaks/gitleaks#installing" >&2
+fi

@@ -1,14 +1,15 @@
-import type { NextConfig } from "next";
-
 // Fails the build early when NEXT_PUBLIC_* variables are missing or invalid.
 import "./src/config/env";
+
 import { securityHeaders } from "./src/config/security-headers";
+
+import type { NextConfig } from "next";
 
 const isGithubPages = process.env.GITHUB_PAGES === "true";
 
 const nextConfig: NextConfig = {
   output: isGithubPages ? "export" : "standalone",
-  ...(isGithubPages ? { basePath: "/Marketing-Platform-Frontend", trailingSlash: true } : {}),
+  ...(isGithubPages ? { basePath: "/Marketing-Platform", trailingSlash: true } : {}),
   poweredByHeader: false,
   reactStrictMode: true,
   typedRoutes: true,

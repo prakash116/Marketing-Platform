@@ -1,9 +1,34 @@
+# dependencies
 node_modules/
+.pnp
+.pnp.*
+
+# build output
 dist/
-coverage/
-.turbo/
+.next/
+out/
+build/
 *.tsbuildinfo
+next-env.d.ts
+
+# caches
+.turbo/
+.swc/
+playwright/.cache/
+
+# testing / reports
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.lighthouseci/
+lhci-report/
+
+# logs
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
 # env files: only *.env.example is committed
 .env
@@ -13,5 +38,17 @@ coverage/
 deploy/*.env
 !deploy/*.env.example
 
+# bundle analyzer output
+.next/analyze/
+
+# OS / editor
 .DS_Store
+Thumbs.db
+*.pem
 .idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# vercel
+.vercel

@@ -6,15 +6,25 @@
   "type": "module",
   "exports": {
     "./base": "./base.js",
-    "./nest": "./nest.js"
+    "./nest": "./nest.js",
+    "./next": "./next.js"
   },
   "dependencies": {
     "@eslint/js": "10.0.1",
     "eslint-config-prettier": "10.1.8",
+    "eslint-import-resolver-typescript": "4.4.5",
+    "eslint-plugin-import": "2.32.0",
+    "eslint-plugin-jsx-a11y": "6.10.2",
     "globals": "17.14.0",
     "typescript-eslint": "8.74.0"
   },
   "peerDependencies": {
-    "eslint": "^10.0.0"
+    "eslint": "^9.39.0 || ^10.0.0",
+    "eslint-config-next": "^16.0.0"
+  },
+  "peerDependenciesMeta": {
+    "eslint-config-next": {
+      "optional": true
+    }
   }
 }

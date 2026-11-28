@@ -22,23 +22,33 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4 # version comes from package.json "packageManager"
+
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: pnpm
+
       - uses: actions/configure-pages@v5
-      - run: npm ci
+
+      - run: pnpm install --frozen-lockfile
+
+      # The static export is a preview only: no API proxy routes, no middleware.
       - name: Build static preview
-        run: npx next build
+        run: pnpm --filter @aurevia/web exec next build
         env:
           GITHUB_PAGES: "true"
-          NEXT_PUBLIC_BASE_PATH: /Marketing-Platform-Frontend
-          NEXT_PUBLIC_APP_URL: https://prakash116.github.io/Marketing-Platform-Frontend
+          NEXT_PUBLIC_BASE_PATH: /Marketing-Platform
+          NEXT_PUBLIC_APP_URL: https://prakash116.github.io/Marketing-Platform
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://prakash116.github.io' }}
           NEXT_PUBLIC_APP_ENV: staging
-      - run: touch out/.nojekyll
+
+      - run: touch apps/web/out/.nojekyll
+
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: out
+          path: apps/web/out
+
       - id: deployment
         uses: actions/deploy-pages@v4

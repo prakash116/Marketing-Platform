@@ -1,7 +1,8 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "ui": "stream",
-  "globalPassThroughEnv": ["NODE_ENV", "CI"],
+  "globalDependencies": [".nvmrc", "pnpm-lock.yaml"],
+  "globalPassThroughEnv": ["NODE_ENV", "CI", "TURBO_TELEMETRY_DISABLED"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
@@ -19,12 +20,56 @@
       "dependsOn": ["^build"]
     },
     "test": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build"],
+      "outputs": ["coverage/**"]
     },
     "test:e2e": {
       "dependsOn": ["^build", "build"],
       "cache": false,
       "passThroughEnv": ["*"]
+    },
+    "clean": {
+      "cache": false
+    },
+    "@aurevia/web#build": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/**", "!.next/cache/**", "out/**", ".vercel/output/**"],
+      "env": [
+        "NEXT_PUBLIC_APP_URL",
+        "NEXT_PUBLIC_API_URL",
+        "NEXT_PUBLIC_APP_ENV",
+        "NEXT_PUBLIC_MEDIA_CDN_URL",
+        "NEXT_PUBLIC_SENTRY_DSN",
+        "NEXT_PUBLIC_POSTHOG_KEY",
+        "NEXT_PUBLIC_POSTHOG_HOST",
+        "NEXT_TELEMETRY_DISABLED",
+        "GITHUB_PAGES",
+        "ANALYZE"
+      ],
+      "passThroughEnv": ["SENTRY_AUTH_TOKEN", "SENTRY_ORG", "SENTRY_PROJECT"]
+    },
+    "@aurevia/web#typecheck": {
+      "dependsOn": ["^build"],
+      "env": ["NEXT_PUBLIC_APP_URL", "NEXT_PUBLIC_API_URL", "NEXT_PUBLIC_APP_ENV"]
+    },
+    "@aurevia/web#test": {
+      "dependsOn": ["^build"],
+      "outputs": ["coverage/**"],
+      "env": ["NEXT_PUBLIC_APP_URL", "NEXT_PUBLIC_API_URL", "NEXT_PUBLIC_APP_ENV"]
+    },
+    "@aurevia/api#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", "generated/**"],
+      "env": ["DATABASE_URL"]
+    },
+    "@aurevia/api#typecheck": {
+      "dependsOn": ["^build"],
+      "env": ["DATABASE_URL"]
+    },
+    "@aurevia/api#test": {
+      "dependsOn": ["^build"],
+      "outputs": ["coverage/**"],
+      "env": ["DATABASE_URL"]
     }
   }
 }
