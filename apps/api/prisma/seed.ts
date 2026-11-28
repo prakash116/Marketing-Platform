@@ -3,6 +3,7 @@
  * - Lookup tables: code is the source of truth, so names/order are updated on re-run.
  * - Settings: created once, never overwritten (admins may change them at runtime).
  */
+import { indianPhoneSchema } from "@aurevia/shared";
 import { type Prisma, PrismaClient } from "@prisma/client";
 import { slugify } from "../src/common/utils/slug";
 
@@ -99,12 +100,43 @@ export async function seed(prisma: PrismaClient): Promise<Record<string, number>
   };
 }
 
+/**
+ * Make `phone` an ADMIN (creating the user if needed). Idempotent. The admin logs in with the
+ * normal OTP flow, so locally the phone should also be in OTP_TEST_PHONES.
+ */
+export async function seedAdmin(prisma: PrismaClient, phone: string): Promise<string> {
+  const parsed = indianPhoneSchema.safeParse(phone);
+  if (!parsed.success)
+    throw new Error(`SEED_ADMIN_PHONE is invalid: ${parsed.error.issues[0]?.message}`);
+  const existing = await prisma.user.findUnique({ where: { phone: parsed.data } });
+  if (!existing) {
+    const created = await prisma.user.create({
+      data: { phone: parsed.data, name: "Admin", roles: ["ADMIN"], activeRole: "ADMIN" },
+    });
+    return created.id;
+  }
+  await prisma.user.update({
+    where: { id: existing.id },
+    data: {
+      roles: existing.roles.includes("ADMIN") ? undefined : { push: "ADMIN" },
+      activeRole: existing.activeRole ?? "ADMIN",
+    },
+  });
+  return existing.id;
+}
+
 async function main(): Promise<void> {
   const prisma = new PrismaClient();
   try {
     const counts = await seed(prisma);
+    const adminPhone = process.env.SEED_ADMIN_PHONE;
+    if (adminPhone) await seedAdmin(prisma, adminPhone);
     // eslint-disable-next-line no-console
-    console.log("Seed complete:", counts);
+    console.log(
+      "Seed complete:",
+      counts,
+      adminPhone ? `admin=${adminPhone}` : "(no SEED_ADMIN_PHONE)",
+    );
   } finally {
     await prisma.$disconnect();
   }

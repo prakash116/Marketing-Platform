@@ -35,22 +35,25 @@ enum MediaStatus {
 }
 
 model User {
-  id        String     @id @default(cuid())
-  phone     String     @unique
-  email     String?    @unique
-  name      String?
-  role      UserRole
-  status    UserStatus @default(ACTIVE)
-  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id          String     @id @default(cuid())
+  phone       String     @unique
+  email       String?    @unique
+  name        String?
+  /// A user can be both CREATOR and BUSINESS. ADMIN is only assigned by seed/ops.
+  roles       UserRole[] @default([])
+  /// The role the user is currently acting as (sent in the access token).
+  activeRole  UserRole?  @map("active_role")
+  status      UserStatus @default(ACTIVE)
+  lastLoginAt DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
   /// Soft delete: filter `deletedAt: null` in queries.
-  deletedAt DateTime?  @map("deleted_at") @db.Timestamptz(3)
+  deletedAt   DateTime?  @map("deleted_at") @db.Timestamptz(3)
 
   refreshTokens RefreshToken[]
   mediaFiles    MediaFile[]
   auditLogs     AuditLog[]
 
-  @@index([role])
   @@index([deletedAt])
   @@map("users")
 }
@@ -64,6 +67,9 @@ model RefreshToken {
   ip        String?
   expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
   revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  /// Set when this token was rotated. Presenting a rotated token again = theft → revoke all.
+  /// (A token revoked by logout has revokedAt but no replacedById: it is simply invalid.)
+  replacedById String? @map("replaced_by_id")
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 

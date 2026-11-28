@@ -22,6 +22,8 @@ import { RedisModule } from "./infra/redis/redis.module";
 import { RedisService } from "./infra/redis/redis.service";
 import { SchedulerModule } from "./infra/scheduler/scheduler.module";
 import { StorageModule } from "./infra/storage/storage.module";
+import { AuditModule } from "./modules/audit/audit.module";
+import { AuthModule } from "./modules/auth/auth.module";
 import { HealthModule } from "./modules/health/health.module";
 
 @Module({
@@ -57,7 +59,9 @@ import { HealthModule } from "./modules/health/health.module";
     SchedulerModule,
 
     // ---- feature modules ----
+    AuditModule,
     HealthModule,
+    AuthModule,
   ],
   providers: [
     // Guards run in this order: rate limit → authenticate → authorise.

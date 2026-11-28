@@ -9,7 +9,10 @@ export const SKIP_ENVELOPE_KEY = "skipEnvelope";
 /** Authenticated principal attached to `req.user` by `JwtAuthGuard`. */
 export interface AuthUser {
   id: string;
-  role: UserRole;
+  roles: UserRole[];
+  activeRole: UserRole | null;
+  /** Session (refresh token) id. */
+  sid: string;
 }
 
 export type AuthenticatedRequest = Request & { user?: AuthUser };
@@ -17,7 +20,10 @@ export type AuthenticatedRequest = Request & { user?: AuthUser };
 /** Route (or controller) does not require a JWT. */
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
 
-/** Restrict a route to the given roles. Requires an authenticated user. */
+/**
+ * Restrict a route to the given roles. CREATOR/BUSINESS must be the user's *active* role
+ * (a user with both switches between them); ADMIN only needs to be among the user's roles.
+ */
 export const Roles = (...roles: UserRole[]) => SetMetadata(ROLES_KEY, roles);
 
 /** Return the handler result as-is instead of wrapping it in `{ success, data }`. */

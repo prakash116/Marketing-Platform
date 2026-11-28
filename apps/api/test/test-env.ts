@@ -22,11 +22,23 @@ function withRedisDb(url: string, db: number): string {
  * The database is always forced to `aurevia_test` and Redis to db 1, so tests never touch dev data.
  */
 export function applyTestEnv(): void {
-  const file = [".env", ".env.example"].map((f) => resolve(API_ROOT, f)).find(existsSync);
-  const fromFile = file ? parseEnv(readFileSync(file, "utf8")) : {};
-  for (const [key, value] of Object.entries(fromFile)) {
-    if (process.env[key] === undefined && value !== undefined) process.env[key] = value;
+  // `.env` first, then `.env.example` fills any key a stale local `.env` is missing.
+  for (const name of [".env", ".env.example"]) {
+    const file = resolve(API_ROOT, name);
+    if (!existsSync(file)) continue;
+    for (const [key, value] of Object.entries(parseEnv(readFileSync(file, "utf8")))) {
+      if (process.env[key] === undefined && value !== undefined) process.env[key] = value;
+    }
   }
+  // e2e always uses the static OTP provider, with a larger pool of test phones
+  // (+919000000001 … +919000000099) so every spec can use fresh users.
+  process.env.OTP_PROVIDER = "static";
+  process.env.OTP_STATIC_CODE ??= "123456";
+  const pool = Array.from({ length: 99 }, (_, i) => `+9190000000${String(i + 1).padStart(2, "0")}`);
+  process.env.OTP_TEST_PHONES = [
+    ...(process.env.OTP_TEST_PHONES ?? "").split(",").filter(Boolean),
+    ...pool,
+  ].join(",");
 
   process.env.NODE_ENV = "test";
   process.env.LOG_LEVEL = process.env.TEST_LOG_LEVEL ?? "silent";

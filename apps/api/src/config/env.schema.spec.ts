@@ -14,6 +14,16 @@ const valid = {
   SMTP_HOST: "localhost",
   JWT_ACCESS_SECRET: "change-me",
   JWT_REFRESH_SECRET: "change-me-too",
+  OTP_STATIC_CODE: "123456",
+  OTP_TEST_PHONES: "+919999999991,+919999999992",
+};
+
+const strongProd = {
+  ...valid,
+  NODE_ENV: "production",
+  JWT_ACCESS_SECRET: "a".repeat(40),
+  JWT_REFRESH_SECRET: "b".repeat(40),
+  MAIL_TRANSPORT: "ses",
 };
 
 describe("validateEnv", () => {
@@ -29,6 +39,33 @@ describe("validateEnv", () => {
     const { DATABASE_URL: _omit, ...rest } = valid;
     expect(() => validateEnv(rest)).toThrow(EnvValidationError);
     expect(() => validateEnv(rest)).toThrow(/DATABASE_URL/);
+  });
+
+  describe("OTP provider", () => {
+    it("parses test phones and requires a static code", () => {
+      expect(validateEnv(valid).OTP_TEST_PHONES).toEqual(["+919999999991", "+919999999992"]);
+      const { OTP_STATIC_CODE: _omit, ...rest } = valid;
+      expect(() => validateEnv(rest)).toThrow(/OTP_STATIC_CODE/);
+      expect(() => validateEnv({ ...valid, OTP_TEST_PHONES: "12345" })).toThrow(/OTP_TEST_PHONES/);
+    });
+
+    it("boot guard: refuses OTP_PROVIDER=static in production", () => {
+      expect(() => validateEnv({ ...strongProd, OTP_PROVIDER: "static" })).toThrow(
+        /OTP_PROVIDER=static is not allowed in production/,
+      );
+    });
+
+    it("msg91 needs its keys, and then production boots", () => {
+      expect(() => validateEnv({ ...strongProd, OTP_PROVIDER: "msg91" })).toThrow(/MSG91_AUTH_KEY/);
+      expect(
+        validateEnv({
+          ...strongProd,
+          OTP_PROVIDER: "msg91",
+          MSG91_AUTH_KEY: "k",
+          MSG91_TEMPLATE_ID: "t",
+        }).OTP_PROVIDER,
+      ).toBe("msg91");
+    });
   });
 
   it("rejects weak JWT secrets in production", () => {
