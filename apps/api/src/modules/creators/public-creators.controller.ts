@@ -1,0 +1,35 @@
+import { usernameQuerySchema } from "@aurevia/shared";
+import { Controller, Get, Param } from "@nestjs/common";
+import { ApiOperation, ApiTags } from "@nestjs/swagger";
+import { Public } from "../../common/decorators";
+import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
+import { PublicCreatorsService } from "./public-creators.service";
+
+const usernameParam = new ZodValidationPipe(usernameQuerySchema.shape.u);
+
+@ApiTags("Public")
+@Public()
+@Controller()
+export class PublicCreatorsController {
+  constructor(private readonly publicCreators: PublicCreatorsService) {}
+
+  @Get("public/creators/:username")
+  @ApiOperation({
+    summary: "Public creator profile",
+    description:
+      "Only ACTIVE creators. Includes the rate card; never phone, email, payout or date of birth. Cached 10 minutes.",
+  })
+  profile(@Param("username", usernameParam) username: string) {
+    return this.publicCreators.getProfile(username);
+  }
+
+  @Get("lookups")
+  @ApiOperation({
+    summary: "Lookup lists for forms",
+    description:
+      "Creator types, categories, cities, languages, platforms and deliverables. Cached 1 hour.",
+  })
+  lookups() {
+    return this.publicCreators.lookups();
+  }
+}

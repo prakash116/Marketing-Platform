@@ -1,0 +1,83 @@
+import { ThrottlerStorageRedisService } from "@nest-lab/throttler-storage-redis";
+import { Module } from "@nestjs/common";
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
+import { JwtModule } from "@nestjs/jwt";
+import { ThrottlerGuard, ThrottlerModule, seconds } from "@nestjs/throttler";
+import { SentryModule } from "@sentry/nestjs/setup";
+import { LoggerModule } from "nestjs-pino";
+import { AllExceptionsFilter } from "./common/filters/all-exceptions.filter";
+import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
+import { RolesGuard } from "./common/guards/roles.guard";
+import { LoggingInterceptor } from "./common/interceptors/logging.interceptor";
+import { ResponseInterceptor } from "./common/interceptors/response.interceptor";
+import { TimeoutInterceptor } from "./common/interceptors/timeout.interceptor";
+import { ConfigModule } from "./config/config.module";
+import { ConfigService } from "./config/config.service";
+import { buildLoggerParams } from "./infra/logger/logger.config";
+import { CryptoModule } from "./infra/crypto/crypto.module";
+import { MailModule } from "./infra/mail/mail.module";
+import { PrismaModule } from "./infra/prisma/prisma.module";
+import { QueueModule } from "./infra/queue/queue.module";
+import { RealtimeModule } from "./infra/realtime/realtime.module";
+import { RedisModule } from "./infra/redis/redis.module";
+import { RedisService } from "./infra/redis/redis.service";
+import { SchedulerModule } from "./infra/scheduler/scheduler.module";
+import { StorageModule } from "./infra/storage/storage.module";
+import { AuditModule } from "./modules/audit/audit.module";
+import { AuthModule } from "./modules/auth/auth.module";
+import { CreatorsModule } from "./modules/creators/creators.module";
+import { HealthModule } from "./modules/health/health.module";
+import { MediaModule } from "./modules/media/media.module";
+
+@Module({
+  imports: [
+    SentryModule.forRoot(),
+    ConfigModule,
+    LoggerModule.forRootAsync({ inject: [ConfigService], useFactory: buildLoggerParams }),
+
+    // ---- infrastructure ----
+    PrismaModule,
+    RedisModule,
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService, RedisService],
+      useFactory: (config: ConfigService, redis: RedisService) => ({
+        throttlers: [
+          { ttl: seconds(config.get("THROTTLE_TTL_SECONDS")), limit: config.get("THROTTLE_LIMIT") },
+        ],
+        storage: new ThrottlerStorageRedisService(redis.client),
+      }),
+    }),
+    JwtModule.registerAsync({
+      global: true,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        secret: config.get("JWT_ACCESS_SECRET"),
+        signOptions: { expiresIn: config.get("JWT_ACCESS_TTL") as `${number}m` },
+      }),
+    }),
+    CryptoModule,
+    QueueModule,
+    StorageModule,
+    MailModule,
+    RealtimeModule,
+    SchedulerModule,
+
+    // ---- feature modules ----
+    AuditModule,
+    HealthModule,
+    AuthModule,
+    MediaModule,
+    CreatorsModule,
+  ],
+  providers: [
+    // Guards run in this order: rate limit → authenticate → authorise.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
+    { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: TimeoutInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
+  ],
+})
+export class AppModule {}
