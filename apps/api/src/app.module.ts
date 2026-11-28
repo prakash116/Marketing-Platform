@@ -14,6 +14,7 @@ import { TimeoutInterceptor } from "./common/interceptors/timeout.interceptor";
 import { ConfigModule } from "./config/config.module";
 import { ConfigService } from "./config/config.service";
 import { buildLoggerParams } from "./infra/logger/logger.config";
+import { CryptoModule } from "./infra/crypto/crypto.module";
 import { MailModule } from "./infra/mail/mail.module";
 import { PrismaModule } from "./infra/prisma/prisma.module";
 import { QueueModule } from "./infra/queue/queue.module";
@@ -22,7 +23,11 @@ import { RedisModule } from "./infra/redis/redis.module";
 import { RedisService } from "./infra/redis/redis.service";
 import { SchedulerModule } from "./infra/scheduler/scheduler.module";
 import { StorageModule } from "./infra/storage/storage.module";
+import { AuditModule } from "./modules/audit/audit.module";
+import { AuthModule } from "./modules/auth/auth.module";
+import { CreatorsModule } from "./modules/creators/creators.module";
 import { HealthModule } from "./modules/health/health.module";
+import { MediaModule } from "./modules/media/media.module";
 
 @Module({
   imports: [
@@ -50,6 +55,7 @@ import { HealthModule } from "./modules/health/health.module";
         signOptions: { expiresIn: config.get("JWT_ACCESS_TTL") as `${number}m` },
       }),
     }),
+    CryptoModule,
     QueueModule,
     StorageModule,
     MailModule,
@@ -57,7 +63,11 @@ import { HealthModule } from "./modules/health/health.module";
     SchedulerModule,
 
     // ---- feature modules ----
+    AuditModule,
     HealthModule,
+    AuthModule,
+    MediaModule,
+    CreatorsModule,
   ],
   providers: [
     // Guards run in this order: rate limit → authenticate → authorise.

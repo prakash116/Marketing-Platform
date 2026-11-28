@@ -4,7 +4,7 @@ import { SkipThrottle } from "@nestjs/throttler";
 import { Public } from "../../common/decorators";
 import { HealthService } from "./health.service";
 
-@ApiTags("health")
+@ApiTags("Health")
 @Public()
 @SkipThrottle()
 @Controller("health")

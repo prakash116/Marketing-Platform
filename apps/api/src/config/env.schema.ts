@@ -1,7 +1,20 @@
-import { createEnv, zBooleanString, zCommaList, zDuration } from "@aurevia/shared";
+import {
+  createEnv,
+  indianPhoneSchema,
+  zBooleanString,
+  zCommaList,
+  zDuration,
+} from "@aurevia/shared";
 import { z } from "zod";
 
 const WEAK_SECRETS = new Set(["change-me", "change-me-too", "secret"]);
+
+/** The dev key committed in .env.example. Production must never use it. */
+export const EXAMPLE_FIELD_ENCRYPTION_KEY = "N++dFWuq/2roiOu/pF1QpL/E8Bvd/J1lAkDtQd+AgwA=";
+
+const zEncryptionKey = z
+  .string()
+  .refine((v) => Buffer.from(v, "base64").length === 32, "must be 32 bytes, base64-encoded");
 
 export const envSchema = z
   .object({
@@ -39,9 +52,19 @@ export const envSchema = z
     JWT_ACCESS_TTL: zDuration.default("15m"),
     JWT_REFRESH_SECRET: z.string().min(1),
     JWT_REFRESH_TTL: zDuration.default("30d"),
-    OTP_PROVIDER: z.enum(["msg91"]).default("msg91"),
+    /** `static`: fixed code for OTP_TEST_PHONES only (dev/test). `msg91`: real SMS. */
+    OTP_PROVIDER: z.enum(["static", "msg91"]).default("static"),
+    OTP_STATIC_CODE: z
+      .string()
+      .regex(/^\d{6}$/, "must be 6 digits")
+      .optional(),
+    OTP_TEST_PHONES: zCommaList.pipe(z.array(indianPhoneSchema)).default([]),
     MSG91_AUTH_KEY: z.string().optional(),
     MSG91_TEMPLATE_ID: z.string().optional(),
+    MSG91_BASE_URL: z.url().default("https://control.msg91.com"),
+
+    /** AES-256-GCM key for sensitive columns (PAN). 32 bytes, base64. */
+    FIELD_ENCRYPTION_KEY: zEncryptionKey,
 
     SENTRY_DSN: z.url().optional(),
     LOG_LEVEL: z
@@ -63,6 +86,43 @@ export const envSchema = z
     const mailTransport = env.MAIL_TRANSPORT ?? (env.NODE_ENV === "production" ? "ses" : "smtp");
     if (mailTransport === "smtp" && !env.SMTP_HOST) {
       ctx.addIssue({ code: "custom", path: ["SMTP_HOST"], message: "required for SMTP mail" });
+    }
+    if (env.OTP_PROVIDER === "static") {
+      if (!env.OTP_STATIC_CODE) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["OTP_STATIC_CODE"],
+          message: "required when OTP_PROVIDER=static",
+        });
+      }
+      if (env.NODE_ENV === "production") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["OTP_PROVIDER"],
+          message: "OTP_PROVIDER=static is not allowed in production (use msg91)",
+        });
+      }
+    }
+    if (env.OTP_PROVIDER === "msg91") {
+      for (const key of ["MSG91_AUTH_KEY", "MSG91_TEMPLATE_ID"] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: "custom",
+            path: [key],
+            message: "required when OTP_PROVIDER=msg91",
+          });
+        }
+      }
+    }
+    if (
+      env.NODE_ENV === "production" &&
+      env.FIELD_ENCRYPTION_KEY === EXAMPLE_FIELD_ENCRYPTION_KEY
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["FIELD_ENCRYPTION_KEY"],
+        message: "the .env.example key must not be used in production",
+      });
     }
     if (env.NODE_ENV === "production") {
       for (const key of ["JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET"] as const) {

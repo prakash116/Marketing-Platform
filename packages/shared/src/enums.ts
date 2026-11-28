@@ -12,6 +12,7 @@ export const UserStatus = {
 export type UserStatus = (typeof UserStatus)[keyof typeof UserStatus];
 
 export const MediaStatus = {
+  UPLOADING: "UPLOADING",
   PENDING: "PENDING",
   READY: "READY",
   FAILED: "FAILED",

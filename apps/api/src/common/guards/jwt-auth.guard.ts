@@ -1,4 +1,4 @@
-import { type UserRole } from "@aurevia/shared";
+import { type AccessTokenClaims } from "@aurevia/shared";
 import {
   type CanActivate,
   type ExecutionContext,
@@ -10,14 +10,9 @@ import { JwtService } from "@nestjs/jwt";
 import { ConfigService } from "../../config/config.service";
 import { type AuthenticatedRequest, IS_PUBLIC_KEY } from "../decorators";
 
-interface AccessTokenPayload {
-  sub: string;
-  role: UserRole;
-}
-
 /**
  * Global guard: every HTTP route needs a valid Bearer access token unless marked `@Public()`.
- * Only verification lives here; issuing tokens (OTP login, refresh rotation) comes with the Auth module.
+ * On `@Public()` routes a valid token is still read (so handlers can personalise), but optional.
  */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -28,26 +23,35 @@ export class JwtAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    // TODO(auth): authenticate Socket.IO handshakes in RealtimeGateway instead of here.
+    // TODO(realtime): authenticate Socket.IO handshakes in RealtimeGateway.
     if (context.getType() !== "http") return true;
 
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
-    if (isPublic) return true;
-
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const [scheme, token] = (req.headers.authorization ?? "").split(" ");
-    if (scheme !== "Bearer" || !token) throw new UnauthorizedException("Missing access token");
+    const hasToken = scheme === "Bearer" && Boolean(token);
+
+    if (!hasToken) {
+      if (isPublic) return true;
+      throw new UnauthorizedException("Missing access token");
+    }
 
     try {
-      const payload = await this.jwt.verifyAsync<AccessTokenPayload>(token, {
+      const claims = await this.jwt.verifyAsync<AccessTokenClaims>(token!, {
         secret: this.config.get("JWT_ACCESS_SECRET"),
       });
-      req.user = { id: payload.sub, role: payload.role };
+      req.user = {
+        id: claims.sub,
+        roles: claims.roles ?? [],
+        activeRole: claims.activeRole ?? null,
+        sid: claims.sid,
+      };
       return true;
     } catch {
+      if (isPublic) return true;
       throw new UnauthorizedException("Invalid or expired access token");
     }
   }

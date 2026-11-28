@@ -1,8 +1,10 @@
 # Aurevia API (`apps/api`)
 
-This is the NestJS 11 backend for the Aurevia creator marketplace. It is currently a **foundation only**:
-config, logging, errors, Prisma, Redis, BullMQ, S3, mail, Socket.IO, the scheduler and health checks.
-Business modules (auth, users, creators, jobs, chat, payments) are built on top of it, one at a time.
+This is the NestJS 11 backend for the Aurevia creator marketplace. On top of the foundation (config, logging,
+errors, Prisma, Redis, BullMQ, S3, mail, Socket.IO, scheduler, health) it currently has these modules:
+**Auth** (phone OTP, multi-role), **Creators** (profile, onboarding, verification), **Media** (uploads +
+WebP processing), **Public** (creator profiles, lookups) and **Admin** (creator review). Jobs, chat and
+payments come next.
 
 ## Run locally
 
@@ -13,9 +15,48 @@ pnpm install
 cp apps/api/.env.example apps/api/.env   # defaults match docker-compose.yml
 docker compose up -d                     # postgres, redis, minio (+ bucket), mailpit
 pnpm db:migrate                          # apply migrations
-pnpm db:seed                             # lookup tables + settings (idempotent)
+pnpm db:seed                             # lookup tables + settings + admin (idempotent)
+pnpm db:seed:dev                         # optional: 20 sample creators (local only)
 pnpm --filter api dev                    # http://localhost:4000/api/v1 (watch mode)
 ```
+
+### Logging in locally (no SMS)
+
+`.env.example` uses `OTP_PROVIDER=static`, so no SMS is sent and no MSG91 account is needed:
+
+| Phone           | OTP      | Notes                                               |
+| --------------- | -------- | --------------------------------------------------- |
+| `+919999999991` | `123456` | new user → choose a role (`POST /auth/roles`)       |
+| `+919999999992` | `123456` | second test user                                    |
+| `+919999999993` | `123456` | **ADMIN** after `pnpm db:seed` (`SEED_ADMIN_PHONE`) |
+
+Any other number gets `OTP_PROVIDER_NOT_CONFIGURED`. The app **refuses to start** with
+`OTP_PROVIDER=static` in production. Switching to real SMS means setting `OTP_PROVIDER=msg91` plus
+`MSG91_AUTH_KEY` and `MSG91_TEMPLATE_ID`.
+
+```bash
+curl -X POST localhost:4000/api/v1/auth/otp/send   -H 'content-type: application/json' -d '{"phone":"+919999999991"}'
+curl -X POST localhost:4000/api/v1/auth/otp/verify -H 'content-type: application/json' -d '{"phone":"+919999999991","code":"123456"}'
+# → { accessToken, refreshToken, user, isNewUser }. Send "Authorization: Bearer <accessToken>".
+```
+
+### API overview (details in Swagger)
+
+| Area     | Endpoints                                                                                                                                                                                                                 |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth     | `POST /auth/otp/send`, `/otp/verify`, `/refresh`, `/logout`, `/roles`, `/active-role`, `GET /auth/me`                                                                                                                     |
+| Creators | `GET/PATCH /creators/me`, `username-available`, `me/username`, `me/onboarding-step`, `me/platforms`, `me/types`, `me/categories`, `me/rates`, `me/samples`, `me/payout`, `me/verification`, `me/dashboard` (role CREATOR) |
+| Media    | `POST /media/presign` → PUT the file to `uploadUrl` → `POST /media/:id/complete` → poll `GET /media/:id`                                                                                                                  |
+| Public   | `GET /public/creators/:username`, `GET /lookups` (no auth)                                                                                                                                                                |
+| Admin    | `GET /admin/creators`, `GET /admin/creators/:id`, `PATCH …/:id/verification`, `PATCH …/:id/status` (ADMIN)                                                                                                                |
+
+Auth rules: the access token is a 15-minute JWT (`sub`, `roles`, `activeRole`, `sid`). The refresh token rotates
+on every use, and reusing an old one revokes every session. CREATOR and BUSINESS routes need that role to be the
+**active** role, while ADMIN only needs to be among the user's roles.
+
+**Media bucket layout.** `uploads/…` holds the originals (private, may contain EXIF). `creators/…` holds the
+processed WebP images (public via `MEDIA_CDN_URL`). `private/…` holds verification screenshots, which only admins
+can see, through 5-minute signed URLs. In production, CloudFront must expose **only** the `creators/` prefix.
 
 | What                    | URL                                                                  |
 | ----------------------- | -------------------------------------------------------------------- |
@@ -84,6 +125,10 @@ packages/shared/src/creators.ts  # Zod schemas + inferred types (DTOs), exported
   `s3:PutObject/GetObject/ListBucket` on the bucket and `ses:SendEmail`. Clients upload directly with a presigned PUT
   (jpeg/png/webp, at most 5 MB, size is signed).
 - **Mail**: SES v2 (`MAIL_TRANSPORT=ses`, the default in production). Verify the sender domain in SES first.
+- **Secrets**: `FIELD_ENCRYPTION_KEY` encrypts PANs. Generate a fresh one (the app refuses the example key in
+  production) and **back it up**, because losing it makes stored PANs unreadable. `OTP_PROVIDER` must be `msg91`.
+- **CloudFront**: serve only the `creators/` prefix of the media bucket (originals and verification images stay
+  private). The media worker runs inside the API process (BullMQ, sharp, 1 libvips thread).
 - **Server setup (first time)**:
   1. Install Docker, then `git clone` the repo to `/opt/aurevia`.
   2. Create `deploy/api.env` and `deploy/db.env` from their `*.env.example` files (`chmod 600`).

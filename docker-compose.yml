@@ -68,7 +68,7 @@ services:
       timeout: 5s
       retries: 20
 
-  # One-shot: creates the media bucket and allows anonymous reads (stands in for CloudFront).
+  # One-shot: creates the media bucket and allows anonymous reads of creators/ (stands in for CloudFront).
   minio-init:
     image: cgr.dev/chainguard/minio:latest
     depends_on:
@@ -82,7 +82,10 @@ services:
       - |
         set -e
         mc mb --ignore-existing local/aurevia-media-dev
-        mc anonymous set download local/aurevia-media-dev
+        # Only processed public images are readable anonymously (like CloudFront in prod).
+        # uploads/ (originals with EXIF) and private/ (verification) need signed URLs.
+        mc anonymous set none local/aurevia-media-dev
+        mc anonymous set download local/aurevia-media-dev/creators
         echo "bucket aurevia-media-dev ready"
     restart: "no"
 

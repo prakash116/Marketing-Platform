@@ -18,6 +18,7 @@
     "format:check": "prettier --check .",
     "db:migrate": "pnpm --filter @aurevia/api db:migrate",
     "db:seed": "pnpm --filter @aurevia/api db:seed",
+    "db:seed:dev": "pnpm --filter @aurevia/api db:seed:dev",
     "db:studio": "pnpm --filter @aurevia/api db:studio"
   },
   "devDependencies": {
