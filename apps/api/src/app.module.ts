@@ -25,6 +25,7 @@ import { SchedulerModule } from "./infra/scheduler/scheduler.module";
 import { StorageModule } from "./infra/storage/storage.module";
 import { AuditModule } from "./modules/audit/audit.module";
 import { AuthModule } from "./modules/auth/auth.module";
+import { CreatorsModule } from "./modules/creators/creators.module";
 import { HealthModule } from "./modules/health/health.module";
 import { MediaModule } from "./modules/media/media.module";
 
@@ -66,6 +67,7 @@ import { MediaModule } from "./modules/media/media.module";
     HealthModule,
     AuthModule,
     MediaModule,
+    CreatorsModule,
   ],
   providers: [
     // Guards run in this order: rate limit → authenticate → authorise.
