@@ -1,13 +1,16 @@
 "use client";
 
 import { Mail } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
 import { toast } from "sonner";
+
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+
 import { GoogleIcon } from "./auth-icons";
+
+import type { Route } from "next";
+import type { CSSProperties, ReactNode } from "react";
 
 export const TOTAL_SIGNUP_STEPS = 3;
 

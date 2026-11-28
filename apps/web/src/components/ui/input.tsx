@@ -1,5 +1,6 @@
-import type { ComponentPropsWithoutRef } from "react";
 import { cn } from "@/lib/utils";
+
+import type { ComponentPropsWithoutRef } from "react";
 
 /** Field box shared by inputs and composite fields (e.g. the phone input). */
 export const fieldClass = cn(
@@ -24,6 +25,9 @@ export function Input({ className, ...props }: ComponentPropsWithoutRef<"input">
 
 export function FieldLabel({ className, ...props }: ComponentPropsWithoutRef<"label">) {
   return (
+    // Design-system primitive: the consumer passes htmlFor (or wraps its own control)
+    // through props, which this rule cannot see from here.
+    // eslint-disable-next-line jsx-a11y/label-has-associated-control
     <label
       className={cn("mb-1.5 block text-[13px] leading-5 font-semibold text-foreground", className)}
       {...props}

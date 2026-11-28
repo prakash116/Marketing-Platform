@@ -1,6 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+
 import { trustRecord } from "@/db/trust";
+
 import { TrustStrip } from "./trust-strip";
 
 describe("TrustStrip", () => {

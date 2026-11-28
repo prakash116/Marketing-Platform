@@ -1,18 +1,20 @@
 "use client";
 
+import { formatIndianMobile, OTP_RESEND_SECONDS } from "@aurevia/shared";
 import { useMutation } from "@tanstack/react-query";
 import { Loader2, MessageCircle } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
+
 import { FieldError } from "@/components/ui/input";
 import { isProd } from "@/config/env";
-import { formatIndianMobile } from "@/lib/phone";
 import { MOCK_OTP, sendOtp, verifyOtp, type OtpChannel } from "@/mocks/auth";
+
 import { StepHeading } from "./auth-parts";
 import { OTP_LENGTH, OtpInput, type OtpStatus } from "./otp-input";
 import { SUCCESS_HOLD_MS } from "./phone-step";
 import { StatusButton } from "./status-button";
 
-const RESEND_AFTER_S = 30;
+const RESEND_AFTER_S = OTP_RESEND_SECONDS;
 
 const subscribeNoop = () => () => {};
 // WebOTP (Android Chrome) can read the code from the SMS automatically.
@@ -36,7 +38,9 @@ export function CodeStep({ phone, onChangeNumber, onVerified }: CodeStepProps) {
     mutationFn: (value: string) => verifyOtp(phone, value),
     onSuccess: (result) => {
       setOtpStatus("success");
-      setTimeout(() => onVerified(result), SUCCESS_HOLD_MS + 200);
+      setTimeout(() => {
+        onVerified(result);
+      }, SUCCESS_HOLD_MS + 200);
     },
     onError: () => {
       setOtpStatus("error");
@@ -70,8 +74,12 @@ export function CodeStep({ phone, onChangeNumber, onVerified }: CodeStepProps) {
   // Resend countdown.
   useEffect(() => {
     if (secondsLeft <= 0) return;
-    const timer = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
-    return () => clearTimeout(timer);
+    const timer = setTimeout(() => {
+      setSecondsLeft((s) => s - 1);
+    }, 1000);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [secondsLeft]);
 
   // Read the code from the SMS where the browser supports it.
@@ -88,7 +96,9 @@ export function CodeStep({ phone, onChangeNumber, onVerified }: CodeStepProps) {
         if (credential?.code) onCodeChange(credential.code.slice(0, OTP_LENGTH));
       })
       .catch(() => {});
-    return () => abort.abort();
+    return () => {
+      abort.abort();
+    };
     // onCodeChange reads fresh state on every render; re-arming per render is not wanted.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [webOtp, channel]);
@@ -153,7 +163,9 @@ export function CodeStep({ phone, onChangeNumber, onVerified }: CodeStepProps) {
             ) : (
               <button
                 type="button"
-                onClick={() => resend.mutate("sms")}
+                onClick={() => {
+                  resend.mutate("sms");
+                }}
                 disabled={resend.isPending}
                 className="animate-fade-up cursor-pointer font-semibold text-primary hover:underline"
               >
@@ -166,7 +178,9 @@ export function CodeStep({ phone, onChangeNumber, onVerified }: CodeStepProps) {
         {channel === "sms" && !verified ? (
           <button
             type="button"
-            onClick={() => resend.mutate("whatsapp")}
+            onClick={() => {
+              resend.mutate("whatsapp");
+            }}
             disabled={resend.isPending}
             className="mt-5 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-success-border bg-success-soft text-[14px] font-semibold text-success-soft-foreground transition-colors hover:border-success disabled:opacity-60"
           >

@@ -13,11 +13,13 @@ import {
   type KeyboardEvent,
   type TouchEvent,
 } from "react";
+
 import { asRoute } from "@/components/site-header/nav-config";
 import { Button } from "@/components/ui/button";
 import { Heading, Text } from "@/components/ui/typography";
 import { cn } from "@/lib/utils";
 import type { HeroSlide } from "@/types/site";
+
 import { HeroVisual } from "./hero-visual";
 
 export const AUTOPLAY_MS = 7000;
@@ -31,7 +33,9 @@ function subscribeReducedMotion(onChange: () => void) {
   if (typeof window.matchMedia !== "function") return () => {};
   const query = window.matchMedia(REDUCED_MOTION);
   query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
+  return () => {
+    query.removeEventListener("change", onChange);
+  };
 }
 const getReducedMotion = () =>
   typeof window.matchMedia === "function" && window.matchMedia(REDUCED_MOTION).matches;
@@ -39,7 +43,9 @@ const getServerReducedMotion = () => true;
 
 function subscribeVisibility(onChange: () => void) {
   document.addEventListener("visibilitychange", onChange);
-  return () => document.removeEventListener("visibilitychange", onChange);
+  return () => {
+    document.removeEventListener("visibilitychange", onChange);
+  };
 }
 const getHidden = () => document.hidden;
 const getServerHidden = () => false;
@@ -83,14 +89,20 @@ export function HeroCarousel({ slides, interval = AUTOPLAY_MS }: HeroCarouselPro
   const playing = canAutoplay && !stopped && !hidden && !hovered && !keyboardFocus;
 
   const goTo = useCallback(
-    (index: number) => setActive(((index % count) + count) % count),
+    (index: number) => {
+      setActive(((index % count) + count) % count);
+    },
     [count],
   );
 
   useEffect(() => {
     if (!playing) return;
-    const timer = window.setTimeout(() => goTo(active + 1), interval);
-    return () => window.clearTimeout(timer);
+    const timer = window.setTimeout(() => {
+      goTo(active + 1);
+    }, interval);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [playing, active, interval, goTo]);
 
   if (count === 0) return null;
@@ -134,14 +146,14 @@ export function HeroCarousel({ slides, interval = AUTOPLAY_MS }: HeroCarouselPro
   const onFocus = (event: FocusEvent) => {
     let visible = false;
     try {
-      visible = (event.target as Element).matches(":focus-visible");
+      visible = event.target.matches(":focus-visible");
     } catch {
       visible = false;
     }
     if (visible) setKeyboardFocus(true);
   };
   const onBlur = (event: FocusEvent<HTMLDivElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setKeyboardFocus(false);
+    if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocus(false);
   };
 
   return (
@@ -175,8 +187,12 @@ export function HeroCarousel({ slides, interval = AUTOPLAY_MS }: HeroCarouselPro
               aria-selected={selected}
               aria-controls={panelId(index)}
               tabIndex={selected ? 0 : -1}
-              onClick={() => goTo(index)}
-              onKeyDown={(event) => onTabKeyDown(event, index)}
+              onClick={() => {
+                goTo(index);
+              }}
+              onKeyDown={(event) => {
+                onTabKeyDown(event, index);
+              }}
               className={cn(
                 "relative h-9 min-w-0 cursor-pointer truncate overflow-hidden rounded-full px-1 text-[12px] leading-5 font-semibold whitespace-nowrap transition-colors duration-150 min-[360px]:px-1.5 min-[360px]:text-[13px] sm:h-10 sm:px-4 sm:text-[14px]",
                 selected
@@ -241,7 +257,9 @@ export function HeroCarousel({ slides, interval = AUTOPLAY_MS }: HeroCarouselPro
           size="icon"
           className="rounded-full"
           aria-label="Previous slide"
-          onClick={() => goTo(active - 1)}
+          onClick={() => {
+            goTo(active - 1);
+          }}
         >
           <ChevronLeft aria-hidden="true" />
         </Button>
@@ -250,7 +268,9 @@ export function HeroCarousel({ slides, interval = AUTOPLAY_MS }: HeroCarouselPro
           size="icon"
           className="rounded-full"
           aria-label="Next slide"
-          onClick={() => goTo(active + 1)}
+          onClick={() => {
+            goTo(active + 1);
+          }}
         >
           <ChevronRight aria-hidden="true" />
         </Button>
@@ -260,7 +280,9 @@ export function HeroCarousel({ slides, interval = AUTOPLAY_MS }: HeroCarouselPro
             size="icon"
             className="rounded-full"
             aria-label={stopped ? "Play slideshow" : "Pause slideshow"}
-            onClick={() => setStopped((value) => !value)}
+            onClick={() => {
+              setStopped((value) => !value);
+            }}
           >
             {stopped ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
           </Button>

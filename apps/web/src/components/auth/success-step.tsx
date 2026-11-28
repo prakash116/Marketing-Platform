@@ -4,8 +4,10 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+
 import { Button } from "@/components/ui/button";
 import { businessTypes, type SignupDetails } from "@/mocks/auth";
+
 import { SuccessBurst } from "./auth-parts";
 
 const REDIRECT_AFTER_MS = 1200;
@@ -16,8 +18,12 @@ export function LoggedInStep() {
 
   useEffect(() => {
     // TODO: the API sets the httpOnly session cookie on verify; just navigate here.
-    const timer = setTimeout(() => router.push("/dashboard"), REDIRECT_AFTER_MS);
-    return () => clearTimeout(timer);
+    const timer = setTimeout(() => {
+      router.push("/dashboard");
+    }, REDIRECT_AFTER_MS);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [router]);
 
   return (

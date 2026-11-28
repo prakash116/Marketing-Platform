@@ -1,9 +1,11 @@
 "use client";
 
+import { OTP_LENGTH } from "@aurevia/shared";
 import { useEffect, useRef, type ClipboardEvent, type KeyboardEvent } from "react";
+
 import { cn } from "@/lib/utils";
 
-export const OTP_LENGTH = 6;
+export { OTP_LENGTH };
 
 export type OtpStatus = "idle" | "error" | "success";
 
@@ -29,6 +31,8 @@ export function OtpInput({ value, onChange, status, disabled, errorCount = 0 }: 
 
   useEffect(() => {
     if (!errorCount || !row.current) return;
+    // lib.dom types navigator.vibrate as always present; Safari and iOS do not implement it.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     navigator.vibrate?.(50);
     if (reduceMotion()) return;
     row.current.animate(
@@ -73,7 +77,11 @@ export function OtpInput({ value, onChange, status, disabled, errorCount = 0 }: 
       setDigits(0, digits.slice(0, OTP_LENGTH));
       return;
     }
-    const digit = typedOverDigit ? (digits[0] === old ? digits[1]! : digits[0]!) : digits;
+    const digit = typedOverDigit
+      ? digits[0] === old
+        ? (digits[1] ?? "")
+        : (digits[0] ?? "")
+      : digits;
     // Boxes fill left to right: a digit typed in a later empty box goes to the next free one.
     setDigits(Math.min(index, value.length), digit);
   };
@@ -122,10 +130,16 @@ export function OtpInput({ value, onChange, status, disabled, errorCount = 0 }: 
             value={digit}
             data-filled={digit ? "" : undefined}
             data-status={status === "idle" ? undefined : status}
-            onChange={(event) => onInput(index, event.target.value)}
-            onKeyDown={(event) => onKeyDown(index, event)}
+            onChange={(event) => {
+              onInput(index, event.target.value);
+            }}
+            onKeyDown={(event) => {
+              onKeyDown(index, event);
+            }}
             onPaste={onPaste}
-            onFocus={(event) => event.target.select()}
+            onFocus={(event) => {
+              event.target.select();
+            }}
             style={{ transitionDelay: status === "success" ? `${index * 40}ms` : undefined }}
             className={cn(
               "h-13 w-full min-w-0 flex-1 rounded-lg border border-input bg-card text-center font-display text-[22px] font-bold text-foreground caret-primary outline-none sm:h-14",

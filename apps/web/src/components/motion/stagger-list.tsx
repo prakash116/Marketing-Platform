@@ -1,12 +1,17 @@
 "use client";
 
 import { type HTMLMotionProps, m, type Variants } from "motion/react";
-import type { ReactNode } from "react";
+
 import { EASE_OUT_SOFT } from "./fade-in";
+
+import type { ReactNode } from "react";
 
 const listVariants: Variants = {
   hidden: {},
   show: {
+    // TODO(motion): migrate to `delayChildren: stagger(0.04)`. Deferred so this
+    // change touches no animation behaviour.
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
     transition: { staggerChildren: 0.04 },
   },
 };

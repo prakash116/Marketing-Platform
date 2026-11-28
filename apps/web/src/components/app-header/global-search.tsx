@@ -4,9 +4,11 @@ import { ArrowLeft, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Dialog, VisuallyHidden } from "radix-ui";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { searchResultsMock, type SearchGroup, type SearchResult } from "@/mocks/app-header";
+
 import { route } from "./app-routes";
 
 const groupOrder: SearchGroup[] = ["Campaigns", "Chats", "Creators", "Pages"];
@@ -55,7 +57,9 @@ export function GlobalSearch({ className }: { className?: string }) {
       }
     };
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [open]);
 
   useEffect(() => {
@@ -87,7 +91,9 @@ export function GlobalSearch({ className }: { className?: string }) {
       <div className={cn("flex min-w-0 flex-1 items-center", className)}>
         <button
           type="button"
-          onClick={() => changeOpen(true)}
+          onClick={() => {
+            changeOpen(true);
+          }}
           aria-keyshortcuts="Meta+K Control+K"
           className={cn(
             "hidden h-10 w-[320px] cursor-pointer items-center gap-2.5 rounded-md border border-border bg-muted px-3 text-left outline-none lg:flex xl:w-full xl:max-w-[440px]",
@@ -106,7 +112,9 @@ export function GlobalSearch({ className }: { className?: string }) {
           variant="ghost"
           size="icon"
           aria-label="Search"
-          onClick={() => changeOpen(true)}
+          onClick={() => {
+            changeOpen(true);
+          }}
           className="ml-auto lg:hidden [&_svg]:size-5"
         >
           <Search aria-hidden="true" />
@@ -204,13 +212,20 @@ export function GlobalSearch({ className }: { className?: string }) {
                     </p>
                     <ul role="group" aria-label={group}>
                       {items.map(({ result, index }) => (
+                        /* eslint-disable-next-line jsx-a11y/click-events-have-key-events --
+                           ARIA combobox pattern: keyboard handling lives on the input via
+                           aria-activedescendant, so the options carry no key listeners. */
                         <li
                           key={result.id}
                           id={optionId(index)}
                           role="option"
                           aria-selected={index === activeIndex}
-                          onPointerMove={() => setActiveIndex(index)}
-                          onClick={() => select(result)}
+                          onPointerMove={() => {
+                            setActiveIndex(index);
+                          }}
+                          onClick={() => {
+                            select(result);
+                          }}
                           className="flex min-h-10 cursor-pointer items-center rounded-md px-3 py-2 text-[14px] leading-5 text-text-secondary aria-selected:bg-muted aria-selected:text-foreground"
                         >
                           {result.label}

@@ -1,6 +1,7 @@
 "use client";
 
 import { type HTMLMotionProps, m } from "motion/react";
+
 import type { ReactNode } from "react";
 
 export const EASE_OUT_SOFT = [0.2, 0, 0, 1] as const;

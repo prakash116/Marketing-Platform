@@ -20,6 +20,7 @@ import {
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+
 import { cn } from "@/lib/utils";
 import {
   accountTypes,
@@ -32,6 +33,7 @@ import {
   type BusinessType,
   type SignupDetails,
 } from "@/mocks/auth";
+
 import { StepHeading, StepProgress } from "./auth-parts";
 import { ChipGroup, PrefixField, TextField } from "./form-fields";
 import { SUCCESS_HOLD_MS } from "./phone-step";
@@ -131,12 +133,19 @@ export function DetailsStep({
     mutationFn: createAccount,
     onSuccess: (details) => {
       setDone(true);
-      setTimeout(() => onCreated(details), SUCCESS_HOLD_MS);
+      setTimeout(() => {
+        onCreated(details);
+      }, SUCCESS_HOLD_MS);
     },
   });
 
   const status: ButtonStatus = done ? "success" : create.isPending ? "loading" : "idle";
-  const formProps: FormProps = { status, onSubmit: (details) => create.mutate(details) };
+  const formProps: FormProps = {
+    status,
+    onSubmit: (details) => {
+      create.mutate(details);
+    },
+  };
   const heading = headings[accountType];
 
   return (
@@ -193,7 +202,9 @@ function AccountTypePicker({
                 name="accountType"
                 value={type.value}
                 checked={value === type.value}
-                onChange={() => onChange(type.value)}
+                onChange={() => {
+                  onChange(type.value);
+                }}
                 className="peer sr-only"
               />
               <Icon className="size-5" aria-hidden="true" />
@@ -233,7 +244,9 @@ function BusinessForm({ status, onSubmit }: FormProps) {
   return (
     <form
       noValidate
-      onSubmit={handleSubmit((values) => onSubmit({ accountType: "business", ...values }))}
+      onSubmit={handleSubmit((values) => {
+        onSubmit({ accountType: "business", ...values });
+      })}
       className="space-y-4"
     >
       <TextField
@@ -274,7 +287,9 @@ function AgencyForm({ status, onSubmit }: FormProps) {
   return (
     <form
       noValidate
-      onSubmit={handleSubmit((values) => onSubmit({ accountType: "agency", ...values }))}
+      onSubmit={handleSubmit((values) => {
+        onSubmit({ accountType: "agency", ...values });
+      })}
       className="space-y-4"
     >
       <TextField
@@ -320,7 +335,9 @@ function CreatorForm({ status, onSubmit }: FormProps) {
   return (
     <form
       noValidate
-      onSubmit={handleSubmit((values) => onSubmit({ accountType: "creator", ...values }))}
+      onSubmit={handleSubmit((values) => {
+        onSubmit({ accountType: "creator", ...values });
+      })}
       className="space-y-4"
     >
       <TextField

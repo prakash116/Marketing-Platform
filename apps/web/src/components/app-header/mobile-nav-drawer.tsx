@@ -4,12 +4,14 @@ import { Keyboard, LifeBuoy, Menu, MessageCircle, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+
 import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent } from "@/components/ui/sheet";
 import { useAppHeaderData } from "@/hooks/use-app-header-data";
 import { useUiStore } from "@/stores/ui-store";
+
 import { appRoutes, whatsappSupportUrl } from "./app-routes";
 import { BusinessSwitcher } from "./business-switcher";
 import { showKeyboardShortcuts } from "./help-menu";
@@ -40,7 +42,9 @@ export function MobileNavDrawer() {
         size="icon"
         aria-label="Open menu"
         aria-expanded={open}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOpen(true);
+        }}
         className="-ml-1 lg:hidden [&_svg]:size-5"
       >
         <Menu aria-hidden="true" />

@@ -1,5 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+
 import { DynamicIcon } from "@/components/icons/dynamic-icon";
 import { asRoute } from "@/components/site-header/nav-config";
 import { Button } from "@/components/ui/button";

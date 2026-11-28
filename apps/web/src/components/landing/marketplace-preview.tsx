@@ -1,10 +1,12 @@
 import { ArrowRight, BadgeCheck, Clock, UsersRound } from "lucide-react";
 import Link from "next/link";
+
 import { asRoute } from "@/components/site-header/nav-config";
 import { Button } from "@/components/ui/button";
 import { Heading, Text, textVariants } from "@/components/ui/typography";
 import { cn, initials } from "@/lib/utils";
 import type { MarketplaceBrief, MarketplaceCreator, MarketplaceSection } from "@/types/site";
+
 import { toneClass } from "./tones";
 
 /**

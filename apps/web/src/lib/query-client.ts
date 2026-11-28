@@ -1,4 +1,5 @@
 import { defaultShouldDehydrateQuery, isServer, QueryClient } from "@tanstack/react-query";
+
 import { ApiError } from "@/lib/api/client";
 
 function makeQueryClient(): QueryClient {
@@ -30,6 +31,9 @@ let browserQueryClient: QueryClient | undefined;
  * Suspense re-renders do not throw the cache away.
  */
 export function getQueryClient(): QueryClient {
+  // TODO(tanstack): swap for environmentManager.isServer() once it is exported
+  // from a stable entry point.
+  // eslint-disable-next-line @typescript-eslint/no-deprecated
   if (isServer) return makeQueryClient();
   browserQueryClient ??= makeQueryClient();
   return browserQueryClient;

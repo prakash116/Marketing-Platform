@@ -5,5 +5,6 @@ export * from "./enums";
 export * from "./env";
 export * from "./media";
 export * from "./money";
+export * from "./phone";
 export * from "./schemas";
 export * from "./time";

@@ -1,11 +1,14 @@
 import { TrendingUp } from "lucide-react";
 import Image from "next/image";
-import type { CSSProperties, ReactNode } from "react";
+
 import { DynamicIcon } from "@/components/icons/dynamic-icon";
 import { withBasePath } from "@/lib/base-path";
 import { cn } from "@/lib/utils";
-import { toneClass } from "./tones";
 import type { HeroActivityCard, HeroVisual as HeroVisualData, SiteImage } from "@/types/site";
+
+import { toneClass } from "./tones";
+
+import type { CSSProperties, ReactNode } from "react";
 
 export interface HeroVisualProps {
   visual: HeroVisualData;

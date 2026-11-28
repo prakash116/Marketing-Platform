@@ -2,6 +2,7 @@
 
 import { Check, ChevronDown, Plus } from "lucide-react";
 import Link from "next/link";
+
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAppHeaderData } from "@/hooks/use-app-header-data";
 import { cn } from "@/lib/utils";
+
 import { appRoutes } from "./app-routes";
 
 function BusinessAvatar({ initials }: { initials: string }) {

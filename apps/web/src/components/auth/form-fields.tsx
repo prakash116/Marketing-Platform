@@ -1,10 +1,12 @@
 "use client";
 
 import { Check, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import type { FieldError as RhfFieldError, UseFormRegisterReturn } from "react-hook-form";
+
 import { FieldError, FieldLabel, Input, fieldClass } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+
+import type { ReactNode } from "react";
+import type { FieldError as RhfFieldError, UseFormRegisterReturn } from "react-hook-form";
 
 interface BaseFieldProps {
   id: string;

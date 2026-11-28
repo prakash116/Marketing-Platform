@@ -3,6 +3,7 @@
 import { CircleHelp, Keyboard, LifeBuoy, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
+
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -10,6 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+
 import { appRoutes, whatsappSupportUrl } from "./app-routes";
 
 export function showKeyboardShortcuts() {

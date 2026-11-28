@@ -1,10 +1,12 @@
 import { ArrowRight, CircleCheck } from "lucide-react";
 import Link from "next/link";
+
 import { DynamicIcon } from "@/components/icons/dynamic-icon";
 import { asRoute } from "@/components/site-header/nav-config";
 import { Heading, Text, textVariants } from "@/components/ui/typography";
 import { cn } from "@/lib/utils";
 import type { AudiencePath, AudienceSection } from "@/types/site";
+
 import { toneClass } from "./tones";
 
 /**

@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
 import { Heading, Text } from "@/components/ui/typography";
 import { appHeaderMock } from "@/mocks/app-header";
+
+import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Dashboard",

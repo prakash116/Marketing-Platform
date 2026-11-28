@@ -1,10 +1,12 @@
 "use client";
 
+import { formatIndianMobile, isValidIndianMobile, toMobileDigits } from "@aurevia/shared";
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { forwardRef, useId } from "react";
+
 import { FieldError, FieldLabel, fieldClass } from "@/components/ui/input";
-import { formatIndianMobile, isValidIndianMobile, toMobileDigits } from "@/lib/phone";
 import { cn } from "@/lib/utils";
+
 import { IndiaFlag } from "./auth-icons";
 
 export interface PhoneInputProps {
@@ -55,12 +57,17 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
           type="tel"
           inputMode="numeric"
           autoComplete="tel-national"
+          // Opt-in through a prop, and only set on the dedicated phone step where this is
+          // the sole input.
+          // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus={autoFocus}
           placeholder="Mobile number"
           aria-invalid={invalid || undefined}
           aria-describedby={invalid ? `${id}-error` : undefined}
           value={formatIndianMobile(value)}
-          onChange={(event) => onChange(toMobileDigits(event.target.value))}
+          onChange={(event) => {
+            onChange(toMobileDigits(event.target.value));
+          }}
           onBlur={onBlur}
           className="h-full min-w-0 flex-1 bg-transparent tracking-wide outline-none placeholder:tracking-normal placeholder:text-muted-foreground"
         />

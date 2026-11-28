@@ -1,6 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+
 import { marketplaceRecord } from "@/db/marketplace";
+
 import { MarketplacePreview } from "./marketplace-preview";
 
 describe("MarketplacePreview", () => {

@@ -40,6 +40,9 @@ import {
  * Importing each icon by name keeps the bundle small (no full lucide import).
  */
 export const icons = {
+  // lucide deprecated this icon as "obsolete", but INR badging is core to an
+  // India-first product.
+  // eslint-disable-next-line @typescript-eslint/no-deprecated
   "badge-indian-rupee": BadgeIndianRupee,
   "book-open": BookOpen,
   bot: Bot,

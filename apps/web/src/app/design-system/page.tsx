@@ -1,11 +1,13 @@
-import type { Metadata } from "next";
 import Link from "next/link";
+
 import { FadeIn } from "@/components/motion/fade-in";
 import { StaggerItem, StaggerList } from "@/components/motion/stagger-list";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Code, Heading, Kpi, Text, type TextTone } from "@/components/ui/typography";
 import { formatINR } from "@/lib/utils";
+
+import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Design system",
@@ -93,8 +95,8 @@ export default function DesignSystemPreviewPage() {
             </Text>
             <Heading level="h3">अभियान प्रदर्शन रिपोर्ट</Heading>
             <Text>
-              इस महीने आपके अभियानों ने ₹12,34,567 का राजस्व उत्पन्न किया। नोटो संस देवनागरी केवल
-              तभी लोड होता है जब हिंदी पाठ दिखाई देता है।
+              इस महीने आपके अभियानों ने ₹12,34,567 का राजस्व उत्पन्न किया। नोटो संस देवनागरी केवल तभी लोड होता
+              है जब हिंदी पाठ दिखाई देता है।
             </Text>
             <Text variant="small" tone="muted">
               पंक्ति-ऊँचाई 1.6 मात्राओं के लिए अतिरिक्त स्थान देती है।

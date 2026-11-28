@@ -1,8 +1,10 @@
 "use client";
 
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
-import type { ComponentPropsWithoutRef } from "react";
+
 import { cn } from "@/lib/utils";
+
+import type { ComponentPropsWithoutRef } from "react";
 
 export const DropdownMenu = DropdownMenuPrimitive.Root;
 export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;

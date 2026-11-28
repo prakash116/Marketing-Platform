@@ -1,15 +1,18 @@
 "use client";
 
+import { isValidIndianMobile } from "@aurevia/shared";
 import { useMutation } from "@tanstack/react-query";
 import { ShieldCheck, Smartphone } from "lucide-react";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
-import { isValidIndianMobile } from "@/lib/phone";
+import { useState, type SyntheticEvent } from "react";
+
 import { sendOtp } from "@/mocks/auth";
+
 import { EmailLink, GoogleButton, OrDivider, StepHeading, StepProgress } from "./auth-parts";
-import type { AuthVariant } from "./brand-panel";
 import { PhoneInput } from "./phone-input";
 import { StatusButton } from "./status-button";
+
+import type { AuthVariant } from "./brand-panel";
 
 /** How long the green "Code sent" state shows before the code screen. */
 export const SUCCESS_HOLD_MS = 600;
@@ -32,11 +35,13 @@ export function PhoneStep({ mode, initialPhone, onSent }: PhoneStepProps) {
     mutationFn: () => sendOtp(phone),
     onSuccess: () => {
       setSent(true);
-      setTimeout(() => onSent(phone), SUCCESS_HOLD_MS);
+      setTimeout(() => {
+        onSent(phone);
+      }, SUCCESS_HOLD_MS);
     },
   });
 
-  const onSubmit = (event: FormEvent) => {
+  const onSubmit = (event: SyntheticEvent) => {
     event.preventDefault();
     setTouched(true);
     if (valid && send.isIdle) send.mutate();
@@ -80,6 +85,9 @@ export function PhoneStep({ mode, initialPhone, onSent }: PhoneStepProps) {
           }}
           onBlur={() => phone && setTouched(true)}
           showError={touched}
+          // The phone field is the only input on this dedicated auth step, so focusing it is
+          // the expected behaviour rather than a focus trap.
+          // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus
         />
 
@@ -88,7 +96,9 @@ export function PhoneStep({ mode, initialPhone, onSent }: PhoneStepProps) {
             <input
               type="checkbox"
               checked={whatsappTips}
-              onChange={(event) => setWhatsappTips(event.target.checked)}
+              onChange={(event) => {
+                setWhatsappTips(event.target.checked);
+              }}
               className="size-4 cursor-pointer rounded accent-primary"
             />
             Send me tips and updates on WhatsApp

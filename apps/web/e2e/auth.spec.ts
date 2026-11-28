@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+
 import { gotoHydrated } from "./utils";
 
 // Mock rules (src/mocks/auth.ts): 98765 43210 is an existing account, any other

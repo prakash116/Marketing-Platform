@@ -1,11 +1,13 @@
 import { ArrowRight, CheckCheck, TrendingUp } from "lucide-react";
 import Link from "next/link";
+
 import { DynamicIcon } from "@/components/icons/dynamic-icon";
 import { asRoute } from "@/components/site-header/nav-config";
 import { Button } from "@/components/ui/button";
 import { Heading, Text, textVariants } from "@/components/ui/typography";
 import { cn } from "@/lib/utils";
 import type { FeatureItem, FeaturePreview, FeatureSection } from "@/types/site";
+
 import { toneClass } from "./tones";
 
 /**

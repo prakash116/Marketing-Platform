@@ -3,8 +3,10 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { Loader2 } from "lucide-react";
 import { Slot } from "radix-ui";
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
+
 import { cn } from "@/lib/utils";
+
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 const buttonVariants = cva(
   [

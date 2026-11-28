@@ -1,9 +1,11 @@
 "use client";
 
 import { ArrowRight, Check, Loader2 } from "lucide-react";
-import type { ReactNode } from "react";
+
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+
+import type { ReactNode } from "react";
 
 export type ButtonStatus = "idle" | "loading" | "success";
 

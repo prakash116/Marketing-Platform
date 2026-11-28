@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+
 import { Button } from "@/components/ui/button";
 import { Heading, Text } from "@/components/ui/typography";
 
@@ -12,7 +13,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
 
   const digest =
     typeof error === "object" && error !== null && "digest" in error
-      ? String((error as { digest?: string }).digest ?? "")
+      ? ((error as { digest?: string }).digest ?? "")
       : "";
 
   return (
@@ -31,7 +32,13 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
           Reference: {digest}
         </Text>
       ) : null}
-      <Button onClick={() => retry()}>Try again</Button>
+      <Button
+        onClick={() => {
+          retry();
+        }}
+      >
+        Try again
+      </Button>
     </main>
   );
 }

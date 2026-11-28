@@ -1,7 +1,11 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
+
 import { getIcon } from "@/components/icons/icon-registry";
+import type { SiteImage } from "@/types/site";
+
 import { audiencesRecord } from "./audiences";
 import { featuresRecord } from "./features";
 import { heroSlidesRecord } from "./hero-slides";
@@ -10,7 +14,6 @@ import { marketplaceRecord } from "./marketplace";
 import { servicesRecord } from "./services";
 import { siteHeaderRecord } from "./site-header";
 import { trustRecord } from "./trust";
-import type { SiteImage } from "@/types/site";
 
 /*
  * Guards for the mock records. When the real API replaces them, keep these

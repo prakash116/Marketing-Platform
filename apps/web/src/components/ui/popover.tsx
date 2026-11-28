@@ -1,8 +1,10 @@
 "use client";
 
 import { Popover as PopoverPrimitive } from "radix-ui";
-import type { ComponentPropsWithoutRef } from "react";
+
 import { cn } from "@/lib/utils";
+
+import type { ComponentPropsWithoutRef } from "react";
 
 export const Popover = PopoverPrimitive.Root;
 export const PopoverTrigger = PopoverPrimitive.Trigger;

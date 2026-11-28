@@ -1,6 +1,8 @@
-import type { LucideProps } from "lucide-react";
 import { createElement } from "react";
+
 import { getIcon } from "./icon-registry";
+
+import type { LucideProps } from "lucide-react";
 
 export interface DynamicIconProps extends LucideProps {
   /** Lucide icon name from API data, e.g. "message-circle". */

@@ -1,7 +1,8 @@
 import { Quote, TrendingUp } from "lucide-react";
 import Image from "next/image";
-import { withBasePath } from "@/lib/base-path";
+
 import { Kpi, Text, textVariants } from "@/components/ui/typography";
+import { withBasePath } from "@/lib/base-path";
 import { cn, initials } from "@/lib/utils";
 import type { TrustCustomer, TrustData, TrustTestimonial } from "@/types/site";
 

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+
 import { gotoHydrated } from "./utils";
 
 const featureTitles = [
@@ -109,7 +110,9 @@ test.describe("site header · desktop 1440", () => {
     const header = page.getByRole("banner");
     await expect(header).toHaveAttribute("data-transparent", "true");
 
-    await page.evaluate(() => window.scrollTo(0, 400));
+    await page.evaluate(() => {
+      window.scrollTo(0, 400);
+    });
     await expect(header).toHaveAttribute("data-scrolled", "true");
     await expect(header).not.toHaveAttribute("data-transparent", "true");
   });

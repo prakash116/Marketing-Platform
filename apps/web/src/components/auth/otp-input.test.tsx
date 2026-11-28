@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeAll, describe, expect, it } from "vitest";
+
 import { OtpInput, type OtpStatus } from "./otp-input";
 
 beforeAll(() => {

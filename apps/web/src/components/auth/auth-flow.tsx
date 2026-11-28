@@ -4,16 +4,19 @@ import { ArrowLeft } from "lucide-react";
 import { AnimatePresence, m } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
+
 import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { isAccountType, type AccountType, type SignupDetails } from "@/mocks/auth";
+
 import { TermsNote } from "./auth-parts";
-import type { AuthVariant } from "./brand-panel";
 import { CodeStep } from "./code-step";
 import { DetailsStep } from "./details-step";
 import { PhoneStep } from "./phone-step";
 import { AccountReadyStep, LoggedInStep } from "./success-step";
+
+import type { AuthVariant } from "./brand-panel";
 
 type Step =
   | { name: "phone" }
@@ -61,7 +64,9 @@ export function AuthFlow({ mode }: { mode: AuthVariant }) {
             variant="ghost"
             size="icon"
             aria-label="Back to mobile number"
-            onClick={() => go({ name: "phone" }, -1)}
+            onClick={() => {
+              go({ name: "phone" }, -1);
+            }}
             className="-ml-2 [&_svg]:size-5"
           >
             <ArrowLeft aria-hidden="true" />
@@ -109,19 +114,23 @@ export function AuthFlow({ mode }: { mode: AuthVariant }) {
               ) : step.name === "code" ? (
                 <CodeStep
                   phone={phone}
-                  onChangeNumber={() => go({ name: "phone" }, -1)}
-                  onVerified={({ isNewUser }) =>
+                  onChangeNumber={() => {
+                    go({ name: "phone" }, -1);
+                  }}
+                  onVerified={({ isNewUser }) => {
                     go(
                       isNewUser
                         ? { name: "details", initialType: typeFromUrl() }
                         : { name: "loggedIn" },
-                    )
-                  }
+                    );
+                  }}
                 />
               ) : step.name === "details" ? (
                 <DetailsStep
                   initialType={step.initialType}
-                  onCreated={(details) => go({ name: "ready", details })}
+                  onCreated={(details) => {
+                    go({ name: "ready", details });
+                  }}
                 />
               ) : step.name === "loggedIn" ? (
                 <LoggedInStep />

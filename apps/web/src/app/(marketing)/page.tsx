@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { AudiencePaths } from "@/components/landing/audience-paths";
 import { FeaturesSection } from "@/components/landing/features-section";
 import { HeroCarousel } from "@/components/landing/hero-carousel";
@@ -16,6 +15,8 @@ import {
   getServices,
   getTrust,
 } from "@/lib/api/site";
+
+import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: { absolute: `${BRAND_NAME} · All your marketing in one app` },

@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
 import { heroSlidesRecord } from "@/db/hero-slides";
+
 import { AUTOPLAY_MS, HeroCarousel } from "./hero-carousel";
 
 const selectedTab = () => screen.getByRole("tab", { selected: true });
@@ -86,11 +88,15 @@ describe("HeroCarousel", () => {
     vi.useFakeTimers();
     render(<HeroCarousel slides={heroSlidesRecord} />);
 
-    act(() => vi.advanceTimersByTime(AUTOPLAY_MS));
+    act(() => {
+      vi.advanceTimersByTime(AUTOPLAY_MS);
+    });
     expect(selectedTab()).toHaveAccessibleName("Creators");
 
     fireEvent.click(screen.getByRole("button", { name: "Pause slideshow" }));
-    act(() => vi.advanceTimersByTime(AUTOPLAY_MS * 3));
+    act(() => {
+      vi.advanceTimersByTime(AUTOPLAY_MS * 3);
+    });
     expect(selectedTab()).toHaveAccessibleName("Creators");
     expect(screen.getByRole("button", { name: "Play slideshow" })).toBeInTheDocument();
   });

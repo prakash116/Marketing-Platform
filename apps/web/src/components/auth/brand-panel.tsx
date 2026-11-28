@@ -1,7 +1,9 @@
 import { CircleCheck, ImageIcon, MessageCircle, TrendingUp } from "lucide-react";
-import type { ReactNode } from "react";
+
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
+
+import type { ReactNode } from "react";
 
 export type AuthVariant = "login" | "signup";
 

@@ -1,6 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+
 import { howItWorksRecord } from "@/db/how-it-works";
+
 import { HowItWorks } from "./how-it-works";
 
 describe("HowItWorks", () => {

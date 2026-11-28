@@ -60,16 +60,21 @@ export async function api<TResponse, TBody = unknown>(
 
   const url = path.startsWith("http") ? path : `${env.NEXT_PUBLIC_API_URL}${path}`;
 
+  // Build headers through the Headers class: `headers` is a HeadersInit, so it
+  // may be a Headers instance or a string[][] pair list, neither of which
+  // survives an object spread (they become numeric keys and the header is lost).
+  const requestHeaders = new Headers({ Accept: "application/json" });
+  if (body !== undefined) requestHeaders.set("Content-Type", "application/json");
+  for (const [name, headerValue] of new Headers(headers)) {
+    requestHeaders.set(name, headerValue);
+  }
+
   const response = await fetch(url, {
     ...rest,
     method,
     credentials: "include",
     signal: signal ?? AbortSignal.timeout(timeoutMs),
-    headers: {
-      Accept: "application/json",
-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-      ...headers,
-    },
+    headers: requestHeaders,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
 

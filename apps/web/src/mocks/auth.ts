@@ -8,6 +8,8 @@
  * and answers the same way for new and existing numbers.
  */
 
+import { OTP_RESEND_SECONDS } from "@aurevia/shared";
+
 /** Code accepted by the mock (shown on screen outside production). */
 export const MOCK_OTP = "123456";
 
@@ -118,7 +120,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function sendOtp(_phone: string, _channel: OtpChannel = "sms") {
   await wait(900);
-  return { resendAfter: 30 };
+  return { resendAfter: OTP_RESEND_SECONDS };
 }
 
 export async function verifyOtp(phone: string, code: string) {

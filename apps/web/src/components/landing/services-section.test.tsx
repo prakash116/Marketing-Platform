@@ -1,6 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+
 import { servicesRecord } from "@/db/services";
+
 import { ServicesSection } from "./services-section";
 
 describe("ServicesSection", () => {
