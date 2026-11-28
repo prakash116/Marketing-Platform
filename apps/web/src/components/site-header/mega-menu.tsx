@@ -1,12 +1,15 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { NavigationMenu } from "radix-ui";
-import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
+
 import { DynamicIcon } from "@/components/icons/dynamic-icon";
 import { getIcon } from "@/components/icons/icon-registry";
+import { cn } from "@/lib/utils";
 import type { SiteCta, SiteLink, SiteNavMenu } from "@/types/site";
+
 import { asRoute, isActivePath } from "./nav-config";
+
+import type { ReactNode } from "react";
 
 export interface MegaMenuProps {
   menu: SiteNavMenu;

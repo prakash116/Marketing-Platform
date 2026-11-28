@@ -20,14 +20,30 @@ export function buildLoggerParams(config: ConfigService): Params {
       customAttributeKeys: { reqId: "requestId" },
       quietReqLogger: true,
       autoLogging: { ignore: (req) => QUIET_PATHS.test(req.url ?? "") },
+      /*
+       * Nothing on this list may ever reach a log sink. `*.x` matches a key at any
+       * depth, so a nested `{ user: { upiId } }` is covered as well. Request bodies
+       * are not serialised at all (see the req serializer below), so this is a
+       * second line of defence for anything logged explicitly.
+       */
       redact: {
         paths: [
           "req.headers.authorization",
           "req.headers.cookie",
+          "req.headers['x-csrf-token']",
           'res.headers["set-cookie"]',
           "*.password",
           "*.otp",
+          "*.code",
           "*.token",
+          "*.accessToken",
+          "*.refreshToken",
+          "*.pan",
+          "*.panEncrypted",
+          "*.upiId",
+          "*.dateOfBirth",
+          "*.authorization",
+          "*.cookie",
         ],
         censor: "[redacted]",
       },

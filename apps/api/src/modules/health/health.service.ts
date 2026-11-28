@@ -12,9 +12,21 @@ export interface DependencyCheck {
   error?: string;
 }
 
+export interface ReadinessChecks {
+  database: DependencyCheck;
+  redis: DependencyCheck;
+  storage: DependencyCheck;
+}
+
 export interface ReadinessReport {
   status: "ok" | "error";
-  checks: { database: DependencyCheck; redis: DependencyCheck; storage: DependencyCheck };
+  /** Omitted for public callers: it names infrastructure and its failure modes. */
+  checks?: ReadinessChecks;
+}
+
+export interface ReadinessOptions {
+  /** Only true for a caller that presented HEALTH_INTERNAL_TOKEN. */
+  detailed?: boolean;
 }
 
 const CHECK_TIMEOUT_MS = 2_000;
@@ -38,7 +50,7 @@ export class HealthService {
   }
 
   /** 200 with the report when everything is up; 503 (standard error format) otherwise. */
-  async readiness(): Promise<ReadinessReport> {
+  async readiness({ detailed = false }: ReadinessOptions = {}): Promise<ReadinessReport> {
     const [database, redis, storage] = await Promise.all([
       this.check("database", () => this.prisma.$queryRaw`SELECT 1`),
       this.check("redis", () => this.redis.ping()),
@@ -51,10 +63,12 @@ export class HealthService {
         HttpStatus.SERVICE_UNAVAILABLE,
         ErrorCode.SERVICE_UNAVAILABLE,
         "One or more dependencies are unavailable",
-        { status: "error", checks } satisfies ReadinessReport,
+        // The status code already tells a monitor it is not ready; the detail of
+        // which dependency failed, and why, stays internal.
+        (detailed ? { status: "error", checks } : { status: "error" }) satisfies ReadinessReport,
       );
     }
-    return { status: "ok", checks };
+    return detailed ? { status: "ok", checks } : { status: "ok" };
   }
 
   private async check(name: string, fn: () => Promise<unknown>): Promise<DependencyCheck> {

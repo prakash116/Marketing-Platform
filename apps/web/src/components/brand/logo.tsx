@@ -1,8 +1,10 @@
-import type { Route } from "next";
-import Link from "next/link";
 import { Sparkles } from "lucide-react";
+import Link from "next/link";
+
 import { BRAND_NAME } from "@/config/brand";
 import { cn } from "@/lib/utils";
+
+import type { Route } from "next";
 
 export type LogoSize = 28 | 32 | 36;
 

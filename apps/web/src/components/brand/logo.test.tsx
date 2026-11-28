@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+
 import { BRAND_NAME } from "@/config/brand";
+
 import { Logo } from "./logo";
 
 describe("Logo", () => {

@@ -1,8 +1,10 @@
 import Link from "next/link";
+
 import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { getSiteHeader } from "@/lib/api/site";
+
 import { DesktopNav } from "./desktop-nav";
 import { MobileMenu } from "./mobile-menu";
 import { authLinks } from "./nav-config";

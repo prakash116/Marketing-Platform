@@ -25,14 +25,21 @@ export interface AppHeaderData {
   unreadNotifications: number;
 }
 
+const primaryBusiness: HeaderBusiness = {
+  id: "biz_sharma",
+  name: "Sharma Sweets",
+  initials: "SS",
+  plan: "Starter",
+};
+
 const businesses: HeaderBusiness[] = [
-  { id: "biz_sharma", name: "Sharma Sweets", initials: "SS", plan: "Starter" },
+  primaryBusiness,
   { id: "biz_glow", name: "Glow Salon", initials: "GS", plan: "Growth" },
   { id: "biz_fitzone", name: "FitZone Gym", initials: "FG", plan: "Pro" },
 ];
 
 export const appHeaderMock: AppHeaderData = {
-  business: businesses[0]!,
+  business: primaryBusiness,
   businesses,
   user: { name: "Amit Kumar", initials: "AK", email: "amit@sharmasweets.in" },
   waCredits: 1240,

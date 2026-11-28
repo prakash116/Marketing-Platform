@@ -1,4 +1,5 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
+
 import { appHeaderMock, type AppHeaderData } from "@/mocks/app-header";
 
 export const appHeaderQuery = queryOptions({

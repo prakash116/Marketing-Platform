@@ -127,6 +127,8 @@ export function next({ tsconfigRootDir }) {
         "@typescript-eslint/no-non-null-assertion": "off",
         "@typescript-eslint/unbound-method": "off",
         "no-console": "off",
+        // A test for URL sanitising has to name the dangerous schemes it rejects.
+        "no-script-url": "off",
       },
     },
     // Plain-JS config and script files are not in the app's TS project, so

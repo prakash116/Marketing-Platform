@@ -5,10 +5,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NavigationMenu } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
+
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
-import { MegaMenu } from "./mega-menu";
 import type { SiteLink, SiteNavItem } from "@/types/site";
+
+import { MegaMenu } from "./mega-menu";
 import { asRoute, isActivePath } from "./nav-config";
 
 const itemClass = cn(
@@ -44,7 +46,9 @@ export function DesktopNav({ nav, about, className }: DesktopNavProps) {
       triggers.current.get(value)?.focus();
     };
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [value]);
 
   const closedGuards = (id: string) => {

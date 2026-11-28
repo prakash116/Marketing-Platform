@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { isActivePath } from "./nav-config";
 
 describe("isActivePath", () => {

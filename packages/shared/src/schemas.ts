@@ -2,19 +2,35 @@ import { z } from "zod";
 
 import { INDIAN_MOBILE_NATIONAL, INDIA_COUNTRY_CODE } from "./phone";
 
+/**
+ * Hard ceiling on page size for every paginated route.
+ *
+ * A caller-controlled `limit` is a denial-of-service lever: one request asking
+ * for 10000 rows can cost more than a thousand normal ones. 50 is the cap, and
+ * it lives here so no route can quietly raise its own.
+ */
+export const MAX_PAGE_LIMIT = 50;
+export const DEFAULT_PAGE_LIMIT = 20;
+
 /** `?page=1&limit=20` */
 export const pageQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  limit: z.coerce.number().int().min(1).max(MAX_PAGE_LIMIT).default(DEFAULT_PAGE_LIMIT),
 });
 export type PageQuery = z.infer<typeof pageQuerySchema>;
 
 /** `?cursor=abc&limit=20` */
 export const cursorQuerySchema = z.object({
   cursor: z.string().min(1).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  limit: z.coerce.number().int().min(1).max(MAX_PAGE_LIMIT).default(DEFAULT_PAGE_LIMIT),
 });
 export type CursorQuery = z.infer<typeof cursorQuerySchema>;
+
+/**
+ * Every id in the Prisma schema is a `cuid()`, so a route that accepts an id
+ * accepts only that shape — malformed input never reaches the query layer.
+ */
+export const cuidSchema = z.cuid("must be a valid resource id");
 
 /**
  * Indian mobile number in E.164 form, e.g. +919876543210.

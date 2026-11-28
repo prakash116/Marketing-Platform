@@ -6,6 +6,7 @@ import { Logger } from "nestjs-pino";
 import { REQUEST_ID_HEADER } from "./common/utils/request-id";
 import { ConfigService } from "./config/config.service";
 import { RedisIoAdapter } from "./infra/realtime/redis-io.adapter";
+import { basicAuth } from "./common/middleware/basic-auth";
 
 export const API_PREFIX = "api/v1";
 export const BODY_LIMIT = "1mb";
@@ -25,7 +26,25 @@ export function configureApp(app: NestExpressApplication): NestExpressApplicatio
   app.useBodyParser("json", { limit: BODY_LIMIT });
   app.useBodyParser("urlencoded", { limit: BODY_LIMIT, extended: true });
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      /*
+       * The API only ever returns JSON, so a CSP protects nothing here (there is
+       * no document for a browser to execute) while adding a header to every
+       * response. The web app carries the CSP that matters; see
+       * apps/web/src/config/security-headers.ts.
+       */
+      contentSecurityPolicy: false,
+      // 1 year, subdomains included, so api.<domain> is pinned to HTTPS too.
+      hsts: { maxAge: 31_536_000, includeSubDomains: true, preload: true },
+      // Stops a browser from treating a JSON response as something else.
+      noSniff: true,
+      referrerPolicy: { policy: "no-referrer" },
+      crossOriginResourcePolicy: { policy: "same-site" },
+      // Deprecated and can introduce vulnerabilities; helmet disables it by default.
+      xXssProtection: true,
+    }),
+  );
   app.enableCors({
     origin: config.get("CORS_ORIGINS"),
     credentials: true,
@@ -37,6 +56,16 @@ export function configureApp(app: NestExpressApplication): NestExpressApplicatio
   app.useWebSocketAdapter(ioAdapter);
 
   if (config.swaggerEnabled) {
+    /*
+     * Swagger lists every route, schema and error code. In development it is
+     * open; anywhere else SWAGGER_PASSWORD is mandatory (enforced at boot by
+     * env.schema.ts) and /docs sits behind basic auth.
+     */
+    const swaggerPassword = config.get("SWAGGER_PASSWORD");
+    if (swaggerPassword) {
+      app.use(["/docs", "/docs/json"], basicAuth(config.get("SWAGGER_USER"), swaggerPassword));
+    }
+
     const document = SwaggerModule.createDocument(
       app,
       new DocumentBuilder()

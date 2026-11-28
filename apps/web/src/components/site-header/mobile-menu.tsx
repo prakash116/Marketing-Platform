@@ -5,13 +5,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Accordion } from "radix-ui";
 import { useState } from "react";
+
 import { Logo } from "@/components/brand/logo";
+import { DynamicIcon } from "@/components/icons/dynamic-icon";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { DynamicIcon } from "@/components/icons/dynamic-icon";
 import type { SiteLink, SiteNavItem } from "@/types/site";
+
 import { asRoute, authLinks, isActivePath } from "./nav-config";
 
 /** Full-screen navigation sheet for viewports below 1024px. */

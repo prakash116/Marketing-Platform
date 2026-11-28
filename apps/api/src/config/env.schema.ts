@@ -25,7 +25,18 @@ export const envSchema = z
     CORS_ORIGINS: zCommaList,
     /** Defaults to on outside production, off in production. */
     SWAGGER_ENABLED: zBooleanString.optional(),
+    /** Basic-auth credentials for /docs. Required whenever Swagger is on outside development. */
+    SWAGGER_USER: z.string().min(1).default("aurevia"),
+    SWAGGER_PASSWORD: z.string().min(12).optional(),
+    /**
+     * Number of proxy hops to trust for X-Forwarded-For. 0 means "trust nobody",
+     * so req.ip is the socket address. Behind one nginx this must be 1: any
+     * higher and a client could spoof its own IP by sending its own XFF header,
+     * which would let it evade every per-IP rate limit.
+     */
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    /** Gates the dependency detail of /health/ready. Unset means never expose it. */
+    HEALTH_INTERNAL_TOKEN: z.string().min(16).optional(),
 
     DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, "must be a postgresql:// URL"),
     REDIS_URL: z.string().regex(/^rediss?:\/\//, "must be a redis:// or rediss:// URL"),
@@ -122,6 +133,37 @@ export const envSchema = z
         code: "custom",
         path: ["FIELD_ENCRYPTION_KEY"],
         message: "the .env.example key must not be used in production",
+      });
+    }
+    // A wildcard origin with credentials:true lets any site read authenticated
+    // responses. Refuse it everywhere, not only in production: a staging box
+    // with "*" is just as readable by an attacker's page.
+    if (env.CORS_ORIGINS.includes("*")) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["CORS_ORIGINS"],
+        message: 'must list explicit origins; "*" is never allowed with credentials',
+      });
+    }
+    // Swagger documents every route and schema. Outside local development it has
+    // to sit behind basic auth.
+    const swaggerOn = env.SWAGGER_ENABLED ?? env.NODE_ENV !== "production";
+    if (swaggerOn && env.NODE_ENV !== "development" && !env.SWAGGER_PASSWORD) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SWAGGER_PASSWORD"],
+        message: "required when SWAGGER_ENABLED=true outside development (12+ chars)",
+      });
+    }
+    // Behind a proxy the real client IP only arrives in X-Forwarded-For, and
+    // with TRUST_PROXY=0 Express ignores it, so every request would be rate
+    // limited as though it came from nginx itself.
+    if (env.NODE_ENV === "production" && env.TRUST_PROXY === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["TRUST_PROXY"],
+        message:
+          "must be the number of proxy hops (nginx => 1) in production, or rate limits see only the proxy IP",
       });
     }
     if (env.NODE_ENV === "production") {

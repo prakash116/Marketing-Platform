@@ -2,13 +2,16 @@
 
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore, type ComponentPropsWithoutRef } from "react";
+
 import { cn } from "@/lib/utils";
 
 const SCROLL_THRESHOLD = 8;
 
 function subscribe(onChange: () => void) {
   window.addEventListener("scroll", onChange, { passive: true });
-  return () => window.removeEventListener("scroll", onChange);
+  return () => {
+    window.removeEventListener("scroll", onChange);
+  };
 }
 
 const getScrolled = () => window.scrollY > SCROLL_THRESHOLD;
