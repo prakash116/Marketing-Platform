@@ -26,7 +26,19 @@ enum UserStatus {
   @@map("user_status")
 }
 
+enum MediaPurpose {
+  AVATAR
+  COVER
+  SAMPLE
+  VERIFICATION
+
+  @@map("media_purpose")
+}
+
 enum MediaStatus {
+  /// Presigned, waiting for the client upload.
+  UPLOADING
+  /// Uploaded, being processed by the media worker.
   PENDING
   READY
   FAILED
@@ -95,17 +107,24 @@ model Setting {
 }
 
 model MediaFile {
-  id        String      @id @default(cuid())
-  ownerId   String      @map("owner_id")
-  /// S3 object key, e.g. media/<ownerId>/<id>.jpg
-  key       String      @unique
-  mimeType  String      @map("mime_type")
-  sizeBytes Int         @map("size_bytes")
+  id        String        @id @default(cuid())
+  ownerId   String        @map("owner_id")
+  /// Private S3 key of the uploaded original, e.g. uploads/<userId>/avatar/<id>.jpg
+  key       String        @unique
+  mimeType  String        @map("mime_type")
+  sizeBytes Int           @map("size_bytes")
+  /// Of the (EXIF-oriented) original.
   width     Int?
   height    Int?
-  status    MediaStatus @default(PENDING)
-  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  status    MediaStatus   @default(UPLOADING)
+  purpose   MediaPurpose?
+  /// Private media (verification screenshots) is only served through short-lived signed URLs.
+  isPrivate Boolean       @default(false) @map("is_private")
+  /// Processed WebP versions: { "main": { key, width, height }, "thumb"?: {...} }
+  variants  Json?
+  error     String?
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   owner     User             @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   avatarFor CreatorProfile[] @relation("CreatorAvatar")

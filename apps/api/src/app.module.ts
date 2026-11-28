@@ -26,6 +26,7 @@ import { StorageModule } from "./infra/storage/storage.module";
 import { AuditModule } from "./modules/audit/audit.module";
 import { AuthModule } from "./modules/auth/auth.module";
 import { HealthModule } from "./modules/health/health.module";
+import { MediaModule } from "./modules/media/media.module";
 
 @Module({
   imports: [
@@ -64,6 +65,7 @@ import { HealthModule } from "./modules/health/health.module";
     AuditModule,
     HealthModule,
     AuthModule,
+    MediaModule,
   ],
   providers: [
     // Guards run in this order: rate limit → authenticate → authorise.

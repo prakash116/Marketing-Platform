@@ -1,7 +1,9 @@
 import { ALLOWED_IMAGE_TYPES, ErrorCode, MAX_IMAGE_BYTES } from "@aurevia/shared";
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
+  HeadObjectCommand,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
@@ -124,6 +126,45 @@ export class StorageService implements OnApplicationShutdown {
   /** Used by readiness checks. */
   async checkBucket(): Promise<void> {
     await this.client.send(new HeadBucketCommand({ Bucket: this.bucket }));
+  }
+
+  /** Object metadata, or null if it does not exist. */
+  async head(key: string): Promise<{ sizeBytes: number; contentType: string | null } | null> {
+    try {
+      const res = await this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }));
+      return { sizeBytes: res.ContentLength ?? 0, contentType: res.ContentType ?? null };
+    } catch (err) {
+      const status = (err as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+      if (status === 404 || (err as Error).name === "NotFound") return null;
+      throw err;
+    }
+  }
+
+  async getBuffer(key: string): Promise<Buffer> {
+    const res = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+    if (!res.Body) throw new Error(`Empty body for ${key}`);
+    return Buffer.from(await res.Body.transformToByteArray());
+  }
+
+  async put(
+    key: string,
+    body: Buffer,
+    contentType: string,
+    cacheControl = "public, max-age=31536000, immutable",
+  ): Promise<void> {
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: body,
+        ContentType: contentType,
+        CacheControl: cacheControl,
+      }),
+    );
+  }
+
+  async delete(key: string): Promise<void> {
+    await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
   }
 
   onApplicationShutdown(): void {

@@ -7,12 +7,12 @@ export const TEST_OTP = process.env.OTP_STATIC_CODE ?? "123456";
 
 /**
  * A fresh test phone from the e2e pool (+919000000001…99), unique across all spec files of a
- * run: Jest isolates module state per file, but `process.env` is shared with --runInBand.
+ * run. Jest isolates module state and process.env per file, so the counter lives in Redis
+ * (global setup flushes the test db, so every run starts at 1).
  */
-export function testPhone(): string {
-  const n = Number(process.env.E2E_PHONE_SEQ ?? "0") + 1;
+export async function testPhone(app: INestApplication): Promise<string> {
+  const n = await app.get(RedisService).client.incr("e2e:phone-seq");
   if (n > 99) throw new Error("e2e test phone pool exhausted (99)");
-  process.env.E2E_PHONE_SEQ = String(n);
   return `+9190000000${String(n).padStart(2, "0")}`;
 }
 

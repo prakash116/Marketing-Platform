@@ -20,7 +20,7 @@ describe("Auth (e2e)", () => {
   const api = () => request(app.getHttpServer());
 
   it("full flow: send → verify (new user) → me → add CREATOR → switch role → refresh → logout", async () => {
-    const phone = testPhone();
+    const phone = await testPhone(app);
     await resetOtpState(app, phone);
 
     // send
@@ -143,7 +143,7 @@ describe("Auth (e2e)", () => {
   });
 
   it("reusing a rotated refresh token revokes every session", async () => {
-    const phone = testPhone();
+    const phone = await testPhone(app);
     await resetOtpState(app, phone);
     await api().post("/api/v1/auth/otp/send").send({ phone }).expect(200);
     const { body } = await api()
@@ -168,7 +168,7 @@ describe("Auth (e2e)", () => {
   });
 
   it("5 wrong codes block the phone for 15 minutes", async () => {
-    const phone = testPhone();
+    const phone = await testPhone(app);
     await resetOtpState(app, phone);
     await api().post("/api/v1/auth/otp/send").send({ phone }).expect(200);
     for (let i = 0; i < 4; i++) {
