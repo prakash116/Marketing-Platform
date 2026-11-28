@@ -72,6 +72,11 @@ describe("Auth (e2e)", () => {
       .send({ role: "CREATOR" })
       .expect(200);
     expect(creator.body.data.user).toMatchObject({ roles: ["CREATOR"], activeRole: "CREATOR" });
+    // an empty creator profile was created with the role
+    expect(creator.body.data.user.profiles).toMatchObject({
+      creator: { username: null, onboardingStep: 0, status: "DRAFT" },
+      business: null,
+    });
 
     // add BUSINESS too, then switch back to CREATOR
     const business = await api()
@@ -83,6 +88,7 @@ describe("Auth (e2e)", () => {
       roles: ["CREATOR", "BUSINESS"],
       activeRole: "BUSINESS",
     });
+    expect(business.body.data.user.profiles.business).toEqual({ id: expect.any(String) });
     const switched = await api()
       .post("/api/v1/auth/active-role")
       .set(bearer(business.body.data.accessToken))

@@ -14,6 +14,7 @@ import { TimeoutInterceptor } from "./common/interceptors/timeout.interceptor";
 import { ConfigModule } from "./config/config.module";
 import { ConfigService } from "./config/config.service";
 import { buildLoggerParams } from "./infra/logger/logger.config";
+import { CryptoModule } from "./infra/crypto/crypto.module";
 import { MailModule } from "./infra/mail/mail.module";
 import { PrismaModule } from "./infra/prisma/prisma.module";
 import { QueueModule } from "./infra/queue/queue.module";
@@ -52,6 +53,7 @@ import { HealthModule } from "./modules/health/health.module";
         signOptions: { expiresIn: config.get("JWT_ACCESS_TTL") as `${number}m` },
       }),
     }),
+    CryptoModule,
     QueueModule,
     StorageModule,
     MailModule,

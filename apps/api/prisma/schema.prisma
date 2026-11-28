@@ -50,28 +50,31 @@ model User {
   /// Soft delete: filter `deletedAt: null` in queries.
   deletedAt   DateTime?  @map("deleted_at") @db.Timestamptz(3)
 
-  refreshTokens RefreshToken[]
-  mediaFiles    MediaFile[]
-  auditLogs     AuditLog[]
+  refreshTokens       RefreshToken[]
+  mediaFiles          MediaFile[]
+  auditLogs           AuditLog[]
+  creatorProfile      CreatorProfile?
+  businessProfile     BusinessProfile?
+  verificationReviews VerificationRequest[] @relation("VerificationReviewer")
 
   @@index([deletedAt])
   @@map("users")
 }
 
 model RefreshToken {
-  id        String    @id @default(cuid())
-  userId    String    @map("user_id")
+  id           String    @id @default(cuid())
+  userId       String    @map("user_id")
   /// SHA-256 of the token. The raw token is never stored.
-  tokenHash String    @unique @map("token_hash")
-  userAgent String?   @map("user_agent")
-  ip        String?
-  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
-  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  tokenHash    String    @unique @map("token_hash")
+  userAgent    String?   @map("user_agent")
+  ip           String?
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(3)
   /// Set when this token was rotated. Presenting a rotated token again = theft → revoke all.
   /// (A token revoked by logout has revokedAt but no replacedById: it is simply invalid.)
-  replacedById String? @map("replaced_by_id")
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  replacedById String?   @map("replaced_by_id")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -104,7 +107,10 @@ model MediaFile {
   createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  owner     User             @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  avatarFor CreatorProfile[] @relation("CreatorAvatar")
+  coverFor  CreatorProfile[] @relation("CreatorCover")
+  samples   CreatorSample[]
 
   @@index([ownerId])
   @@index([status])
@@ -142,6 +148,8 @@ model CreatorType {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  profiles CreatorProfileType[]
+
   @@map("creator_types")
 }
 
@@ -153,6 +161,8 @@ model Category {
   isActive  Boolean  @default(true) @map("is_active")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  profiles CreatorProfileCategory[]
 
   @@map("categories")
 }
@@ -167,7 +177,287 @@ model City {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  creators CreatorProfile[]
+
   @@unique([name, state])
   @@index([state])
   @@map("cities")
+}
+
+// ---------- business (minimal; extended by the Business module) ----------
+
+model BusinessProfile {
+  id           String   @id @default(cuid())
+  userId       String   @unique @map("user_id")
+  businessName String?  @map("business_name")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("business_profiles")
+}
+
+// ---------- creators ----------
+
+enum CreatorStatus {
+  DRAFT
+  ACTIVE
+  SUSPENDED
+
+  @@map("creator_status")
+}
+
+/// NOTE: declaration order is the Postgres sort order. PENDING comes first on purpose so the
+/// admin list can show pending reviews first with a plain ORDER BY verification_status.
+enum VerificationStatus {
+  PENDING
+  NONE
+  VERIFIED
+  REJECTED
+
+  @@map("verification_status")
+}
+
+enum VerificationRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+
+  @@map("verification_request_status")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  NON_BINARY
+  PREFER_NOT_TO_SAY
+
+  @@map("gender")
+}
+
+enum Platform {
+  INSTAGRAM
+  YOUTUBE
+  FACEBOOK
+  MOJ
+  JOSH
+  LINKEDIN
+  X
+  SNAPCHAT
+  OTHER
+
+  @@map("platform")
+}
+
+enum Deliverable {
+  INSTA_REEL
+  INSTA_STORY
+  INSTA_POST
+  YT_VIDEO
+  YT_SHORT
+  STORE_VISIT
+  EVENT_APPEARANCE
+  UGC_VIDEO
+  CUSTOM
+
+  @@map("deliverable")
+}
+
+enum SampleKind {
+  IMAGE
+  LINK
+
+  @@map("sample_kind")
+}
+
+model CreatorProfile {
+  id                    String             @id @default(cuid())
+  userId                String             @unique @map("user_id")
+  /// Lowercase, 3-30 chars of a-z 0-9 . _ (null until chosen in onboarding).
+  username              String?            @unique
+  displayName           String?            @map("display_name")
+  bio                   String?            @db.VarChar(500)
+  avatarMediaId         String?            @map("avatar_media_id")
+  coverMediaId          String?            @map("cover_media_id")
+  cityId                String?            @map("city_id")
+  /// ISO 639 codes, e.g. ["hi", "en", "pa"].
+  languages             String[]           @default([])
+  gender                Gender?
+  /// Optional, never shown publicly.
+  dateOfBirth           DateTime?          @map("date_of_birth") @db.Date
+  status                CreatorStatus      @default(DRAFT)
+  /// Wizard progress 0-6.
+  onboardingStep        Int                @default(0) @map("onboarding_step")
+  onboardingCompletedAt DateTime?          @map("onboarding_completed_at") @db.Timestamptz(3)
+  usernameChangedAt     DateTime?          @map("username_changed_at") @db.Timestamptz(3)
+  verificationStatus    VerificationStatus @default(NONE) @map("verification_status")
+  completionPercent     Int                @default(0) @map("completion_percent")
+  /// Denormalised sum of CreatorPlatform.followers.
+  totalFollowers        Int                @default(0) @map("total_followers")
+  /// Set by admins when suspending or re-activating.
+  statusReason          String?            @map("status_reason")
+  createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user                 User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  avatar               MediaFile?               @relation("CreatorAvatar", fields: [avatarMediaId], references: [id], onDelete: SetNull)
+  cover                MediaFile?               @relation("CreatorCover", fields: [coverMediaId], references: [id], onDelete: SetNull)
+  city                 City?                    @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  platforms            CreatorPlatform[]
+  types                CreatorProfileType[]
+  categories           CreatorProfileCategory[]
+  rates                CreatorRate[]
+  samples              CreatorSample[]
+  payout               CreatorPayoutDetails?
+  verificationRequests VerificationRequest[]
+  portfolio            PortfolioSettings?
+
+  @@index([cityId])
+  @@index([verificationStatus])
+  @@index([totalFollowers])
+  @@index([status])
+  @@index([avatarMediaId])
+  @@index([coverMediaId])
+  @@index([languages], type: Gin)
+  @@map("creator_profiles")
+}
+
+model CreatorPlatform {
+  id        String   @id @default(cuid())
+  creatorId String   @map("creator_id")
+  platform  Platform
+  handle    String
+  url       String
+  followers Int
+  avgViews  Int?     @map("avg_views")
+  isPrimary Boolean  @default(false) @map("is_primary")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@unique([creatorId, platform, handle])
+  @@map("creator_platforms")
+}
+
+model CreatorProfileType {
+  creatorId     String   @map("creator_id")
+  creatorTypeId String   @map("creator_type_id")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  creator     CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  creatorType CreatorType    @relation(fields: [creatorTypeId], references: [id], onDelete: Restrict)
+
+  @@id([creatorId, creatorTypeId])
+  @@index([creatorTypeId])
+  @@map("creator_profile_types")
+}
+
+model CreatorProfileCategory {
+  creatorId  String   @map("creator_id")
+  categoryId String   @map("category_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  creator  CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  category Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@id([creatorId, categoryId])
+  @@index([categoryId])
+  @@map("creator_profile_categories")
+}
+
+model CreatorRate {
+  id          String      @id @default(cuid())
+  creatorId   String      @map("creator_id")
+  deliverable Deliverable
+  /// Required when deliverable = CUSTOM.
+  customLabel String?     @map("custom_label")
+  /// Integer paise.
+  pricePaise  Int         @map("price_paise")
+  note        String?
+  order       Int         @default(0)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@index([creatorId])
+  @@map("creator_rates")
+}
+
+model CreatorSample {
+  id        String     @id @default(cuid())
+  creatorId String     @map("creator_id")
+  kind      SampleKind
+  mediaId   String?    @map("media_id")
+  url       String?
+  title     String?
+  platform  Platform?
+  order     Int        @default(0)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  media   MediaFile?     @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@index([creatorId])
+  @@index([mediaId])
+  @@map("creator_samples")
+}
+
+model CreatorPayoutDetails {
+  id           String   @id @default(cuid())
+  creatorId    String   @unique @map("creator_id")
+  upiId        String   @map("upi_id")
+  /// AES-256-GCM with FIELD_ENCRYPTION_KEY. Never returned by the API (responses show ABCDE****F).
+  panEncrypted String   @map("pan_encrypted")
+  panLast4     String   @map("pan_last4")
+  gstin        String?
+  legalName    String   @map("legal_name")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@map("creator_payout_details")
+}
+
+model VerificationRequest {
+  id                 String                    @id @default(cuid())
+  creatorId          String                    @map("creator_id")
+  screenshotMediaIds String[]                  @map("screenshot_media_ids")
+  note               String?
+  status             VerificationRequestStatus @default(PENDING)
+  reviewedById       String?                   @map("reviewed_by_id")
+  reviewReason       String?                   @map("review_reason")
+  reviewedAt         DateTime?                 @map("reviewed_at") @db.Timestamptz(3)
+  createdAt          DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  creator    CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  reviewedBy User?          @relation("VerificationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([creatorId, status])
+  @@index([status])
+  @@index([reviewedById])
+  @@map("verification_requests")
+}
+
+/// Kept for the portfolio editor (comes later). Created with every creator profile.
+model PortfolioSettings {
+  id         String   @id @default(cuid())
+  creatorId  String   @unique @map("creator_id")
+  template   String   @default("classic")
+  themeColor String?  @map("theme_color")
+  /// [{ "key": "about", "visible": true }, ...] in display order.
+  sections   Json     @default("[]")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@map("portfolio_settings")
 }

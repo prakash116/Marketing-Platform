@@ -9,6 +9,13 @@ import { z } from "zod";
 
 const WEAK_SECRETS = new Set(["change-me", "change-me-too", "secret"]);
 
+/** The dev key committed in .env.example. Production must never use it. */
+export const EXAMPLE_FIELD_ENCRYPTION_KEY = "N++dFWuq/2roiOu/pF1QpL/E8Bvd/J1lAkDtQd+AgwA=";
+
+const zEncryptionKey = z
+  .string()
+  .refine((v) => Buffer.from(v, "base64").length === 32, "must be 32 bytes, base64-encoded");
+
 export const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -55,6 +62,9 @@ export const envSchema = z
     MSG91_AUTH_KEY: z.string().optional(),
     MSG91_TEMPLATE_ID: z.string().optional(),
     MSG91_BASE_URL: z.url().default("https://control.msg91.com"),
+
+    /** AES-256-GCM key for sensitive columns (PAN). 32 bytes, base64. */
+    FIELD_ENCRYPTION_KEY: zEncryptionKey,
 
     SENTRY_DSN: z.url().optional(),
     LOG_LEVEL: z
@@ -103,6 +113,16 @@ export const envSchema = z
           });
         }
       }
+    }
+    if (
+      env.NODE_ENV === "production" &&
+      env.FIELD_ENCRYPTION_KEY === EXAMPLE_FIELD_ENCRYPTION_KEY
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["FIELD_ENCRYPTION_KEY"],
+        message: "the .env.example key must not be used in production",
+      });
     }
     if (env.NODE_ENV === "production") {
       for (const key of ["JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET"] as const) {

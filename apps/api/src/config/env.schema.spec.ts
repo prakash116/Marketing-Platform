@@ -1,5 +1,5 @@
 import { EnvValidationError } from "@aurevia/shared";
-import { validateEnv } from "./env.schema";
+import { EXAMPLE_FIELD_ENCRYPTION_KEY, validateEnv } from "./env.schema";
 
 const valid = {
   NODE_ENV: "development",
@@ -16,6 +16,7 @@ const valid = {
   JWT_REFRESH_SECRET: "change-me-too",
   OTP_STATIC_CODE: "123456",
   OTP_TEST_PHONES: "+919999999991,+919999999992",
+  FIELD_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
 };
 
 const strongProd = {
@@ -66,6 +67,21 @@ describe("validateEnv", () => {
         }).OTP_PROVIDER,
       ).toBe("msg91");
     });
+  });
+
+  it("FIELD_ENCRYPTION_KEY must be 32 bytes and not the example key in production", () => {
+    expect(() => validateEnv({ ...valid, FIELD_ENCRYPTION_KEY: "c2hvcnQ=" })).toThrow(
+      /FIELD_ENCRYPTION_KEY/,
+    );
+    expect(() =>
+      validateEnv({
+        ...strongProd,
+        OTP_PROVIDER: "msg91",
+        MSG91_AUTH_KEY: "k",
+        MSG91_TEMPLATE_ID: "t",
+        FIELD_ENCRYPTION_KEY: EXAMPLE_FIELD_ENCRYPTION_KEY,
+      }),
+    ).toThrow(/must not be used in production/);
   });
 
   it("rejects weak JWT secrets in production", () => {
