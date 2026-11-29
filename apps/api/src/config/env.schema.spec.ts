@@ -90,8 +90,10 @@ describe("validateEnv", () => {
       );
     });
 
-    it("requires SWAGGER_PASSWORD when Swagger is on outside development", () => {
+    it("requires SWAGGER_PASSWORD only when Swagger is on in production", () => {
       expect(() => validateEnv({ ...prodOk, SWAGGER_ENABLED: "true" })).toThrow(/SWAGGER_PASSWORD/);
+      // Swagger off in production needs no password.
+      expect(() => validateEnv({ ...prodOk, SWAGGER_ENABLED: "false" })).not.toThrow();
       expect(
         validateEnv({
           ...prodOk,
@@ -99,8 +101,11 @@ describe("validateEnv", () => {
           SWAGGER_PASSWORD: "a-long-enough-password",
         }).SWAGGER_PASSWORD,
       ).toBe("a-long-enough-password");
-      // Local development may serve the docs openly.
+      // A laptop and a CI runner may serve the docs openly: neither is reachable.
       expect(() => validateEnv({ ...valid, SWAGGER_ENABLED: "true" })).not.toThrow();
+      expect(() =>
+        validateEnv({ ...valid, NODE_ENV: "test", SWAGGER_ENABLED: "true" }),
+      ).not.toThrow();
       // A short password is not a password.
       expect(() =>
         validateEnv({ ...prodOk, SWAGGER_ENABLED: "true", SWAGGER_PASSWORD: "short" }),

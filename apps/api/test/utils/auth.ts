@@ -16,6 +16,24 @@ export async function testPhone(app: INestApplication): Promise<string> {
   return `+9190000000${String(n).padStart(2, "0")}`;
 }
 
+/**
+ * Clear @nestjs/throttler counters.
+ *
+ * The per-route limits on /auth/* and /media/presign are deliberately tight
+ * (5 OTP sends per minute per IP), and every spec in the suite comes from the
+ * same IP, so without this the sixth login in a minute gets a 429 instead of
+ * testing what it meant to. Keys are written by
+ * @nest-lab/throttler-storage-redis and look like `{<hash>:default}:hits`.
+ *
+ * throttler.e2e-spec.ts asserts the limits still work, so clearing them here
+ * cannot hide a broken throttler.
+ */
+export async function resetRateLimits(app: INestApplication): Promise<void> {
+  const redis = app.get(RedisService).client;
+  const keys = await redis.keys("{*}:*");
+  if (keys.length) await redis.del(...keys);
+}
+
 /** Remove OTP cooldown / counters / blocks for a phone so specs don't depend on each other. */
 export async function resetOtpState(app: INestApplication, phone: string): Promise<void> {
   const redis = app.get(RedisService).client;
@@ -23,6 +41,7 @@ export async function resetOtpState(app: INestApplication, phone: string): Promi
   if (keys.length) await redis.del(...keys);
   const ipKeys = await redis.keys("otp:hour:ip:*");
   if (ipKeys.length) await redis.del(...ipKeys);
+  await resetRateLimits(app);
 }
 
 /** Full OTP login. Returns the verify response (tokens + user). */

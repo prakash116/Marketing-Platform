@@ -22,21 +22,53 @@ describe("Health & error format (e2e)", () => {
     expect(res.headers["x-request-id"]).toEqual(expect.any(String));
   });
 
-  it("GET /api/v1/health/ready reports DB, Redis and S3 status", async () => {
+  it("GET /api/v1/health/ready tells the public the status and nothing else", async () => {
     const res = await request(app.getHttpServer()).get("/api/v1/health/ready");
-    // In CI MinIO may not run; DB and Redis must always be up.
+    const payload = res.status === 200 ? res.body.data : res.body.error.details;
+
+    // The per-dependency detail names infrastructure and its failure modes, so
+    // it is only for a caller holding HEALTH_INTERNAL_TOKEN. A load balancer
+    // needs the status code, nothing more.
+    expect(payload.checks).toBeUndefined();
+
+    if (res.status === 200) {
+      expect(res.body).toMatchObject({ success: true, data: { status: "ok" } });
+    } else {
+      expect(res.status).toBe(503);
+      expect(res.body.error.code).toBe("SERVICE_UNAVAILABLE");
+    }
+  });
+
+  it("GET /api/v1/health/ready reports DB, Redis and S3 detail to an internal caller", async () => {
+    const token = process.env.HEALTH_INTERNAL_TOKEN;
+    if (!token) {
+      // setup-env.ts sets this for the suite; skip rather than assert nothing.
+      return;
+    }
+    const res = await request(app.getHttpServer())
+      .get("/api/v1/health/ready")
+      .set("x-internal-token", token);
     const report = res.status === 200 ? res.body.data : res.body.error.details;
+
+    // In CI MinIO may not run; DB and Redis must always be up.
     expect(report.checks.database).toMatchObject({ status: "up", latencyMs: expect.any(Number) });
     expect(report.checks.redis).toMatchObject({ status: "up" });
     expect(["up", "down"]).toContain(report.checks.storage.status);
 
     if (report.checks.storage.status === "up") {
       expect(res.status).toBe(200);
-      expect(res.body).toMatchObject({ success: true, data: { status: "ok" } });
     } else {
       expect(res.status).toBe(503);
       expect(res.body.error.code).toBe("SERVICE_UNAVAILABLE");
     }
+  });
+
+  it("ignores a wrong internal token rather than trusting its presence", async () => {
+    const res = await request(app.getHttpServer())
+      .get("/api/v1/health/ready")
+      .set("x-internal-token", "not-the-token");
+    const payload = res.status === 200 ? res.body.data : res.body.error.details;
+    expect(payload.checks).toBeUndefined();
   });
 
   it("unknown route returns the standard error format with requestId", async () => {

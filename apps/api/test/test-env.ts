@@ -41,6 +41,9 @@ export function applyTestEnv(): void {
   ].join(",");
 
   process.env.NODE_ENV = "test";
+  // Lets health.e2e-spec.ts assert both sides of the readiness gate: what the
+  // public sees, and the dependency detail an internal caller gets.
+  process.env.HEALTH_INTERNAL_TOKEN ??= "e2e-health-internal-token-0123456789";
   process.env.LOG_LEVEL = process.env.TEST_LOG_LEVEL ?? "silent";
   process.env.SWAGGER_ENABLED = "true";
   process.env.DATABASE_URL =

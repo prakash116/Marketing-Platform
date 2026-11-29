@@ -145,10 +145,14 @@ export const envSchema = z
         message: 'must list explicit origins; "*" is never allowed with credentials',
       });
     }
-    // Swagger documents every route and schema. Outside local development it has
-    // to sit behind basic auth.
+    // Swagger documents every route, schema and error code, so a deployed
+    // instance must sit behind basic auth. Only NODE_ENV=production is a
+    // deployed instance: staging runs with NODE_ENV=production too, while
+    // "development" and "test" are a laptop and a CI test runner, where the
+    // docs are not reachable from anywhere and a password would only be a
+    // fixture every test has to carry.
     const swaggerOn = env.SWAGGER_ENABLED ?? env.NODE_ENV !== "production";
-    if (swaggerOn && env.NODE_ENV !== "development" && !env.SWAGGER_PASSWORD) {
+    if (swaggerOn && env.NODE_ENV === "production" && !env.SWAGGER_PASSWORD) {
       ctx.addIssue({
         code: "custom",
         path: ["SWAGGER_PASSWORD"],
