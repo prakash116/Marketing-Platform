@@ -46,6 +46,16 @@ export function MarketplacePreview({ section }: { section: MarketplaceSection })
             <PanelHeading id="creators-panel" title="Creators near you" for="For businesses" />
             <ul
               aria-labelledby="creators-panel"
+              // Below `sm` this list scrolls horizontally. A scroll container
+              // that nothing can focus is unreachable by keyboard, so it takes
+              // tabIndex={0} and becomes arrow-key scrollable. No visual change.
+              //
+              // The two a11y linters disagree here: axe requires a scrollable
+              // region to be focusable (scrollable-region-focusable, serious),
+              // while jsx-a11y objects to tabIndex on a non-interactive element.
+              // axe is describing what a keyboard user can actually do, so it wins.
+              // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+              tabIndex={0}
               className="-mx-4 mt-4 flex snap-x snap-mandatory scroll-px-4 scrollbar-none gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
             >
               {section.creators.map((creator) => (
