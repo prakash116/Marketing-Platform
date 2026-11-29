@@ -1,0 +1,328 @@
+name: Deploy
+
+# Manual only, on purpose. Nothing reaches production until someone runs this.
+#
+# To deploy automatically on every push to main once the team agrees, add:
+#   push:
+#     branches: [main]
+# and replace the `inputs.target` references below with a literal "both".
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which services to deploy
+        required: true
+        default: both
+        type: choice
+        options: [api, web, both]
+      skip_backup:
+        description: Skip the pre-deploy database backup (NOT recommended)
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  # Never let two deploys touch the same host at once.
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  TURBO_TELEMETRY_DISABLED: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Work out what to build, and the tags, once. Every later job reads these.
+  # ---------------------------------------------------------------------------
+  plan:
+    name: Plan
+    runs-on: ubuntu-24.04
+    outputs:
+      deploy_api: ${{ steps.plan.outputs.deploy_api }}
+      deploy_web: ${{ steps.plan.outputs.deploy_web }}
+      sha: ${{ steps.plan.outputs.sha }}
+      image_base: ${{ steps.plan.outputs.image_base }}
+    steps:
+      - id: plan
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          case "$TARGET" in
+            api)  echo "deploy_api=true"  >> "$GITHUB_OUTPUT"; echo "deploy_web=false" >> "$GITHUB_OUTPUT" ;;
+            web)  echo "deploy_api=false" >> "$GITHUB_OUTPUT"; echo "deploy_web=true"  >> "$GITHUB_OUTPUT" ;;
+            both) echo "deploy_api=true"  >> "$GITHUB_OUTPUT"; echo "deploy_web=true"  >> "$GITHUB_OUTPUT" ;;
+            *) echo "Unknown target: $TARGET" >&2; exit 1 ;;
+          esac
+          echo "sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          # Lowercase: GHCR rejects uppercase in a repository name.
+          echo "image_base=${REGISTRY}/$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+  # ---------------------------------------------------------------------------
+  # Build and push multi-arch images. arm64 is the deploy target (t4g); amd64
+  # is built too so the same tag runs on a developer laptop or an x86 runner.
+  # ---------------------------------------------------------------------------
+  build:
+    name: Build ${{ matrix.app }}
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - app: api
+            dockerfile: docker/api.Dockerfile
+            enabled: ${{ needs.plan.outputs.deploy_api }}
+          - app: web
+            dockerfile: docker/web.Dockerfile
+            enabled: ${{ needs.plan.outputs.deploy_web }}
+    steps:
+      - name: Skip when not selected
+        if: matrix.enabled != 'true'
+        run: echo "${{ matrix.app }} not selected; nothing to build."
+
+      - uses: actions/checkout@v4
+        if: matrix.enabled == 'true'
+
+      - uses: docker/setup-qemu-action@v3
+        if: matrix.enabled == 'true'
+
+      - uses: docker/setup-buildx-action@v3
+        if: matrix.enabled == 'true'
+
+      - uses: docker/login-action@v3
+        if: matrix.enabled == 'true'
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        if: matrix.enabled == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/arm64,linux/amd64
+          push: true
+          provenance: false
+          tags: |
+            ${{ needs.plan.outputs.image_base }}/aurevia-${{ matrix.app }}:${{ needs.plan.outputs.sha }}
+            ${{ needs.plan.outputs.image_base }}/aurevia-${{ matrix.app }}:latest
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,scope=${{ matrix.app }},mode=max
+          # NEXT_PUBLIC_* values are inlined into the client bundle at build
+          # time, so the web image has to be built with the real ones.
+          build-args: |
+            NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL }}
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_APP_ENV=production
+            NEXT_PUBLIC_MEDIA_CDN_URL=${{ vars.NEXT_PUBLIC_MEDIA_CDN_URL }}
+            NEXT_PUBLIC_SENTRY_DSN=${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
+            NEXT_PUBLIC_POSTHOG_KEY=${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
+            NEXT_PUBLIC_POSTHOG_HOST=${{ vars.NEXT_PUBLIC_POSTHOG_HOST }}
+          secrets: |
+            sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
+
+  # ---------------------------------------------------------------------------
+  # Back the database up to S3 before touching the API. Runs first and blocks
+  # the deploy if it fails: a deploy without a restore point is not a deploy.
+  # ---------------------------------------------------------------------------
+  backup:
+    name: Backup database
+    needs: [plan, build]
+    if: needs.plan.outputs.deploy_api == 'true' && !inputs.skip_backup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: pg_dump to S3
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          command_timeout: 25m
+          script_stop: true
+          script: |
+            set -euo pipefail
+            cd /opt/aurevia
+            STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+            FILE="aurevia-${STAMP}-pre-${{ needs.plan.outputs.sha }}.sql.gz"
+
+            # Dump from inside the container, so the client version always
+            # matches the server version.
+            docker compose -f deploy/docker-compose.prod.yml exec -T postgres \
+              sh -lc 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --clean --if-exists' \
+              | gzip -9 > "/tmp/${FILE}"
+
+            # An empty or truncated dump must not be treated as a backup.
+            SIZE="$(stat -c %s "/tmp/${FILE}")"
+            echo "dump size: ${SIZE} bytes"
+            if [ "$SIZE" -lt 1024 ]; then
+              echo "Dump is suspiciously small; refusing to continue." >&2
+              exit 1
+            fi
+            gzip -t "/tmp/${FILE}"
+
+            aws s3 cp "/tmp/${FILE}" "s3://${{ secrets.BACKUP_S3_BUCKET }}/postgres/${FILE}" \
+              --storage-class STANDARD_IA
+            rm -f "/tmp/${FILE}"
+            echo "backed up to s3://${{ secrets.BACKUP_S3_BUCKET }}/postgres/${FILE}"
+
+  # ---------------------------------------------------------------------------
+  # Pull the new tags, restart the selected services, wait for health, and roll
+  # back to the previous tag if health does not come up.
+  # ---------------------------------------------------------------------------
+  deploy:
+    name: Deploy to EC2
+    needs: [plan, build, backup]
+    # `always()` so a skipped backup job (web-only deploy) does not skip this,
+    # but a *failed* backup still stops it.
+    if: always() && needs.build.result == 'success' && needs.backup.result != 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    outputs:
+      status: ${{ steps.release.outputs.status }}
+    steps:
+      - id: release
+        uses: appleboy/ssh-action@v1
+        env:
+          SHA: ${{ needs.plan.outputs.sha }}
+          DEPLOY_API: ${{ needs.plan.outputs.deploy_api }}
+          DEPLOY_WEB: ${{ needs.plan.outputs.deploy_web }}
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          envs: SHA,DEPLOY_API,DEPLOY_WEB
+          command_timeout: 25m
+          script_stop: true
+          script: |
+            set -euo pipefail
+            cd /opt/aurevia
+            COMPOSE="docker compose -f deploy/docker-compose.prod.yml"
+            ENV_FILE=deploy/.deploy.env
+            touch "$ENV_FILE"
+
+            # Remember the tags that are live now, so a rollback has somewhere
+            # to go. Written before anything changes.
+            PREV_API="$(grep -E '^API_IMAGE_TAG=' "$ENV_FILE" | cut -d= -f2 || true)"
+            PREV_WEB="$(grep -E '^WEB_IMAGE_TAG=' "$ENV_FILE" | cut -d= -f2 || true)"
+            PREV_API="${PREV_API:-latest}"
+            PREV_WEB="${PREV_WEB:-latest}"
+            echo "previous tags: api=${PREV_API} web=${PREV_WEB}"
+
+            SERVICES=""
+            [ "$DEPLOY_API" = "true" ] && SERVICES="$SERVICES api"
+            [ "$DEPLOY_WEB" = "true" ] && SERVICES="$SERVICES web"
+            SERVICES="$(echo "$SERVICES" | xargs)"
+            echo "deploying: ${SERVICES} at ${SHA}"
+
+            write_tags() {
+              {
+                echo "API_IMAGE_TAG=$1"
+                echo "WEB_IMAGE_TAG=$2"
+              } > "$ENV_FILE"
+            }
+
+            NEW_API="$PREV_API"; NEW_WEB="$PREV_WEB"
+            [ "$DEPLOY_API" = "true" ] && NEW_API="$SHA"
+            [ "$DEPLOY_WEB" = "true" ] && NEW_WEB="$SHA"
+            write_tags "$NEW_API" "$NEW_WEB"
+
+            # Compose reads the tags from this env file.
+            export $(grep -v '^#' "$ENV_FILE" | xargs)
+
+            $COMPOSE pull $SERVICES
+
+            # Migrations run before the new API serves traffic. `migrate deploy`
+            # only applies committed migrations and never resets anything.
+            if [ "$DEPLOY_API" = "true" ]; then
+              $COMPOSE run --rm --no-deps api node_modules/.bin/prisma migrate deploy
+            fi
+
+            $COMPOSE up -d --no-deps $SERVICES
+
+            # Wait for the container healthchecks baked into both images.
+            healthy() {
+              local svc="$1"
+              local cid
+              cid="$($COMPOSE ps -q "$svc")"
+              [ -n "$cid" ] || return 1
+              [ "$(docker inspect -f '{{.State.Health.Status}}' "$cid")" = "healthy" ]
+            }
+
+            FAILED=""
+            for svc in $SERVICES; do
+              echo "waiting for ${svc} to become healthy..."
+              OK=""
+              for i in $(seq 1 60); do
+                if healthy "$svc"; then OK="yes"; break; fi
+                sleep 5
+              done
+              if [ -z "$OK" ]; then
+                echo "::error::${svc} did not become healthy"
+                docker logs --tail 100 "$($COMPOSE ps -q "$svc")" || true
+                FAILED="$FAILED $svc"
+              fi
+            done
+
+            if [ -n "$FAILED" ]; then
+              echo "::warning::rolling back to api=${PREV_API} web=${PREV_WEB}"
+              write_tags "$PREV_API" "$PREV_WEB"
+              export $(grep -v '^#' "$ENV_FILE" | xargs)
+              $COMPOSE pull $SERVICES || true
+              $COMPOSE up -d --no-deps $SERVICES
+              for svc in $SERVICES; do
+                for i in $(seq 1 60); do
+                  if healthy "$svc"; then break; fi
+                  sleep 5
+                done
+              done
+              echo "status=rolled-back" >> "$GITHUB_OUTPUT"
+              echo "::error::deploy failed health checks and was rolled back"
+              exit 1
+            fi
+
+            # Only reached when every selected service is healthy.
+            $COMPOSE exec -T nginx nginx -s reload || true
+            docker image prune -f --filter "until=168h" || true
+            echo "status=deployed" >> "$GITHUB_OUTPUT"
+            echo "deployed ${SERVICES} at ${SHA}"
+
+  # ---------------------------------------------------------------------------
+  # One summary, whatever happened.
+  # ---------------------------------------------------------------------------
+  summary:
+    name: Summary
+    needs: [plan, build, backup, deploy]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Write summary
+        run: |
+          {
+            echo "## Deploy ${{ needs.deploy.result }}"
+            echo
+            echo "| | |"
+            echo "| --- | --- |"
+            echo "| Target | \`${{ inputs.target }}\` |"
+            echo "| Commit | \`${{ github.sha }}\` |"
+            echo "| Image tag | \`${{ needs.plan.outputs.sha }}\` |"
+            echo "| Build | ${{ needs.build.result }} |"
+            echo "| Backup | ${{ needs.backup.result }} |"
+            echo "| Deploy | ${{ needs.deploy.result }} |"
+            echo "| Outcome | ${{ needs.deploy.outputs.status || 'n/a' }} |"
+            echo "| Actor | @${{ github.actor }} |"
+            echo
+            if [ "${{ needs.deploy.outputs.status }}" = "rolled-back" ]; then
+              echo "> The new images failed their health checks and the previous tags were restored."
+              echo "> Check the deploy job log for the container output that explains why."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
