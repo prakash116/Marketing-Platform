@@ -28,13 +28,22 @@ const serverEnvSchema = z.object({
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
+/** Same reason as in env.ts: an empty string is not an unset variable to Zod. */
+function omitBlank(source: Record<string, string | undefined>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(source).filter(([, value]) => value !== undefined && value !== ""),
+  ) as Record<string, string>;
+}
+
 function loadServerEnv(): ServerEnv {
-  const parsed = serverEnvSchema.safeParse({
-    API_INTERNAL_URL: process.env.API_INTERNAL_URL,
-    AUTH_COOKIE_DOMAIN: process.env.AUTH_COOKIE_DOMAIN,
-    SENTRY_ORG: process.env.SENTRY_ORG,
-    SENTRY_PROJECT: process.env.SENTRY_PROJECT,
-  });
+  const parsed = serverEnvSchema.safeParse(
+    omitBlank({
+      API_INTERNAL_URL: process.env.API_INTERNAL_URL,
+      AUTH_COOKIE_DOMAIN: process.env.AUTH_COOKIE_DOMAIN,
+      SENTRY_ORG: process.env.SENTRY_ORG,
+      SENTRY_PROJECT: process.env.SENTRY_PROJECT,
+    }),
+  );
 
   if (!parsed.success) {
     const lines = parsed.error.issues.map(

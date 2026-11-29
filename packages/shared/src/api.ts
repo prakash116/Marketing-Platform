@@ -90,3 +90,18 @@ export interface ValidationIssue {
   message: string;
   code: string;
 }
+
+/**
+ * Global prefix every HTTP route is mounted under (`app.setGlobalPrefix`).
+ *
+ * It lives here because both sides need it and they must not disagree: the API
+ * mounts it, and the web app's server-side proxy routes and browser client
+ * prepend it. Getting this wrong is a 404 that only shows up at runtime.
+ */
+export const API_VERSION_PREFIX = "api/v1";
+
+/** `"/auth/otp/send"` -> `"/api/v1/auth/otp/send"`. */
+export function apiPath(path: string): string {
+  const suffix = path.startsWith("/") ? path : `/${path}`;
+  return `/${API_VERSION_PREFIX}${suffix}`;
+}

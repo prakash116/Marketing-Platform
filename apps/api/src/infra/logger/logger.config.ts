@@ -10,8 +10,25 @@ const QUIET_PATHS = /^\/api\/v\d+\/health(\/|$)/;
  * line and in the `x-request-id` response header. Request bodies are never serialised; for auth
  * routes the query string is dropped too (OTP codes, tokens).
  */
+/**
+ * pino-pretty is a devDependency, so it is absent from the production image
+ * (built with `pnpm deploy --prod`). Asking pino for a transport that cannot be
+ * resolved is a hard boot crash — "unable to determine transport target for
+ * pino-pretty" — which means the image could not run with NODE_ENV=development
+ * at all. Pretty output is a developer convenience and must never be the
+ * difference between booting and not, so it is used only when actually present.
+ */
+function prettyTransportAvailable(): boolean {
+  try {
+    require.resolve("pino-pretty");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function buildLoggerParams(config: ConfigService): Params {
-  const pretty = config.get("NODE_ENV") === "development";
+  const pretty = config.get("NODE_ENV") === "development" && prettyTransportAvailable();
   return {
     pinoHttp: {
       level: config.get("LOG_LEVEL"),

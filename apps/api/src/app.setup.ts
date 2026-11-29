@@ -1,4 +1,5 @@
 import "./common/utils/bigint-json";
+import { API_VERSION_PREFIX } from "@aurevia/shared";
 import { type NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import helmet from "helmet";
@@ -8,7 +9,8 @@ import { ConfigService } from "./config/config.service";
 import { RedisIoAdapter } from "./infra/realtime/redis-io.adapter";
 import { basicAuth } from "./common/middleware/basic-auth";
 
-export const API_PREFIX = "api/v1";
+/** Re-exported from @aurevia/shared so the web app and the API cannot disagree. */
+export const API_PREFIX = API_VERSION_PREFIX;
 export const BODY_LIMIT = "1mb";
 
 /**

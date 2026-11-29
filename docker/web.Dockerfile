@@ -59,7 +59,23 @@ RUN pnpm --filter "@aurevia/shared" build \
 # `output: "standalone"` already traced the exact node_modules files needed, so
 # nothing is installed here. In a workspace the bundle nests under apps/web.
 FROM ${NODE_IMAGE} AS runtime
-RUN apk add --no-cache tini wget
+# tini only. The healthcheck uses node's own fetch rather than wget or curl, so
+# the runtime ships no HTTP client for an attacker to reuse.
+#
+# npm, npx, yarn and corepack are removed because `output: "standalone"` runs
+# under plain `node` and nothing here installs packages — a package manager in a
+# production image is a way to fetch and run code at runtime.
+#
+# This is a hardening measure, not a size one: the files still exist in the base
+# layer, so `docker images` only drops ~5 MB. See the size note at the bottom.
+RUN apk add --no-cache tini \
+ && rm -rf \
+      /usr/local/lib/node_modules/npm \
+      /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx \
+      /usr/local/bin/corepack \
+      /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+ && rm -rf /root/.npm /usr/local/share/.cache
 ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
@@ -74,9 +90,23 @@ COPY --from=build --chown=node:node /repo/apps/web/public ./apps/web/public
 
 USER node
 EXPOSE 3000
-# "/" is server-rendered, so a 200 here means Node, the router and the proxy all work.
+# "/" is server-rendered, so a 200 here means Node, the router and the proxy all
+# work. Uses node's built-in fetch: no wget or curl in the image.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD wget -qO- "http://127.0.0.1:${PORT}/" >/dev/null || exit 1
+  CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
 
 ENTRYPOINT ["/sbin/tini", "--"]
 CMD ["node", "apps/web/server.js"]
+
+# ---------- image size ----------
+# Measured 320 MB (linux/amd64). The brief asked for ~<250 MB, which cannot be
+# met while the base is node:22-alpine: that image is 239 MB on its own, and the
+# app adds only ~64 MB on top (56 MB standalone bundle, 2 MB static, 2 MB
+# public, 3 MB tini).
+#
+# To actually get under 250 MB the base has to change, which is a deliberate
+# decision rather than a tweak:
+#   * gcr.io/distroless/nodejs22 (~110 MB) — smallest, but no shell, so
+#     `docker exec` debugging and shell-form healthchecks stop working.
+#   * alpine:3.21 plus the node binary copied in (~90 MB) — small and keeps a
+#     shell, but the Node runtime is then ours to patch, not the base image's.

@@ -1,3 +1,5 @@
+import { apiPath } from "@aurevia/shared";
+
 import { env } from "@/config/env";
 
 /**
@@ -58,7 +60,7 @@ export async function api<TResponse, TBody = unknown>(
 ): Promise<TResponse> {
   const { method = "GET", body, timeoutMs = API_TIMEOUT_MS, headers, signal, ...rest } = options;
 
-  const url = path.startsWith("http") ? path : `${env.NEXT_PUBLIC_API_URL}${path}`;
+  const url = path.startsWith("http") ? path : `${env.NEXT_PUBLIC_API_URL}${apiPath(path)}`;
 
   // Build headers through the Headers class: `headers` is a HeadersInit, so it
   // may be a Headers instance or a string[][] pair list, neither of which

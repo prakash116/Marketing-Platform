@@ -1,5 +1,6 @@
 import "server-only";
 
+import { apiPath } from "@aurevia/shared";
 import { NextResponse } from "next/server";
 
 import { env } from "@/config/env";
@@ -60,7 +61,8 @@ export async function callApi({ path, body, accessToken }: ApiCall): Promise<Api
   const headers = new Headers({ "Content-Type": "application/json" });
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
 
-  const response = await fetch(`${serverEnv.API_INTERNAL_URL}${path}`, {
+  // `path` is written without the global prefix, e.g. "/auth/otp/send".
+  const response = await fetch(`${serverEnv.API_INTERNAL_URL}${apiPath(path)}`, {
     method: "POST",
     headers,
     body: JSON.stringify(body ?? {}),
