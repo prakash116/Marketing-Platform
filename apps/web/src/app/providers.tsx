@@ -5,6 +5,7 @@ import { ThemeProvider } from "next-themes";
 import { Toaster } from "sonner";
 
 import { MotionProvider } from "@/components/motion/motion-provider";
+import { AnalyticsProvider } from "@/lib/analytics/posthog-provider";
 import { getQueryClient } from "@/lib/query-client";
 
 import type { ReactNode } from "react";
@@ -25,15 +26,17 @@ export function Providers({ children, nonce }: { children: ReactNode; nonce?: st
       nonce={nonce}
     >
       <QueryClientProvider client={queryClient}>
-        <MotionProvider>
-          {children}
-          <Toaster
-            position="top-right"
-            closeButton
-            richColors
-            toastOptions={{ className: "animate-toast-in font-sans" }}
-          />
-        </MotionProvider>
+        <AnalyticsProvider>
+          <MotionProvider>
+            {children}
+            <Toaster
+              position="top-right"
+              closeButton
+              richColors
+              toastOptions={{ className: "animate-toast-in font-sans" }}
+            />
+          </MotionProvider>
+        </AnalyticsProvider>
       </QueryClientProvider>
     </ThemeProvider>
   );

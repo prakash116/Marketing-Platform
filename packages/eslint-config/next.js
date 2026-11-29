@@ -6,7 +6,15 @@ import tseslint from "typescript-eslint";
 // eslint-config-next already registers the `jsx-a11y` and `import` plugins.
 // Re-registering either is a hard ESLint error ("Cannot redefine plugin"), so we
 // take jsx-a11y's recommended *rules* and leave plugin registration to Next.
-const { plugins: _a11yPlugins, ...jsxA11yRecommended } = jsxA11y.flatConfigs.recommended;
+const { plugins: _a11yPlugins, ...a11yRecommended } = jsxA11y.flatConfigs.recommended;
+
+/**
+ * Scoped to files that can contain JSX. Without `files` this object would apply to
+ * every file, including plain .cjs/.mjs config files that eslint-config-next
+ * does not match -- and because the plugin is registered by *its* config
+ * objects, ESLint would fail with "could not find plugin jsx-a11y" there.
+ */
+const jsxA11yRecommended = { files: ["**/*.jsx", "**/*.tsx"], ...a11yRecommended };
 
 /**
  * Next.js App Router flavour.
@@ -35,6 +43,13 @@ export function next({ tsconfigRootDir }) {
     ...tseslint.configs.strictTypeChecked,
     jsxA11yRecommended,
     {
+      /*
+       * Same glob eslint-config-next uses to register the react, react-hooks,
+       * @next/next and import plugins (note: NOT .cjs). Rules referencing those
+       * plugins must be scoped identically, or ESLint errors with "could not
+       * find plugin react" the moment the project gains, say, a .cjs config file.
+       */
+      files: ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
       languageOptions: {
         parserOptions: { projectService: true, tsconfigRootDir },
       },

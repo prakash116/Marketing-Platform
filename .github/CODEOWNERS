@@ -1,6 +1,18 @@
-# Replace @your-org/frontend-team with the real GitHub team before enabling
-# "Require review from Code Owners" in branch protection.
-*                       @your-org/frontend-team
+# Every change needs the owner's review once "Require review from Code Owners"
+# is enabled in branch protection (see deploy/README.md for the settings list).
+*                           @prakash116
 
-/.github/               @your-org/frontend-team
-/src/config/            @your-org/frontend-team
+# Security-sensitive surfaces: headers and CSP, auth cookies and CSRF, env
+# schemas and boot guards, CI and deploy. Called out so a change here is never
+# reviewed as an ordinary one.
+/.github/                   @prakash116
+/deploy/                    @prakash116
+/docker/                    @prakash116
+/apps/web/src/proxy.ts      @prakash116
+/apps/web/src/config/       @prakash116
+/apps/web/src/lib/auth/     @prakash116
+/apps/web/src/app/api/      @prakash116
+/apps/api/src/config/       @prakash116
+/apps/api/src/common/       @prakash116
+/apps/api/prisma/           @prakash116
+/packages/shared/           @prakash116

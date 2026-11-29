@@ -1,0 +1,9 @@
+{
+  "//": "First-load JS budgets in KB (raw, not gzipped). Set from the measured size + 20% headroom on 2026-11-29. Checked by scripts/check-bundle-budget.mjs; see that file before raising a number.",
+  "routes": {
+    "/(marketing)/page": {
+      "firstLoadKb": 651,
+      "note": "home page"
+    }
+  }
+}

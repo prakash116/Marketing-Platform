@@ -1,4 +1,7 @@
 import bundleAnalyzer from "@next/bundle-analyzer";
+// @sentry/nextjs v11 moved withSentryConfig to the ./config subpath; importing
+// it from the package root resolves to the runtime SDK, which does not export it.
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 // Importing env validates every NEXT_PUBLIC_* variable, so a missing or
 // malformed one fails the build here rather than a page at runtime.
@@ -76,4 +79,20 @@ const withBundleAnalyzer = bundleAnalyzer({
   openAnalyzer: false,
 });
 
-export default withBundleAnalyzer(nextConfig);
+/**
+ * Sentry wraps the build to upload source maps, so a stack trace from the
+ * minified bundle is readable. It is a no-op without SENTRY_AUTH_TOKEN, which
+ * only the deploy workflow has, so local and CI builds are unaffected.
+ */
+export default withSentryConfig(withBundleAnalyzer(nextConfig), {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+
+  // Upload maps, then delete them from the deployed output: they would
+  // otherwise let anyone reconstruct the source from the public bundle.
+  sourcemaps: { deleteSourcemapsAfterUpload: true },
+
+  silent: !process.env.CI,
+  telemetry: false,
+});

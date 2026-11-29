@@ -1,5 +1,8 @@
 version: 2
+
 updates:
+  # One pnpm workspace: Dependabot reads the root manifest plus every package in
+  # pnpm-workspace.yaml, so a single npm entry covers apps/* and packages/*.
   - package-ecosystem: npm
     directory: /
     schedule:
@@ -8,16 +11,23 @@ updates:
       time: "09:00"
       timezone: Asia/Kolkata
     open-pull-requests-limit: 10
-    groups:
-      minor-and-patch:
-        update-types: ["minor", "patch"]
+    versioning-strategy: increase
     labels: ["dependencies"]
     commit-message:
       prefix: "chore(deps)"
+      prefix-development: "chore(deps-dev)"
+    groups:
+      # Patch and minor bumps are reviewed as one PR; majors come separately so
+      # each one can be read on its own.
+      minor-and-patch:
+        update-types: ["minor", "patch"]
     ignore:
-      # Stay on ESLint 9 and TypeScript 5 until eslint-config-next and its plugins support the majors.
+      # eslint-config-next and its plugins do not support ESLint 10 yet, and
+      # apps/web pins ESLint 9 because of it. Revisit when Next.js ships support.
       - dependency-name: "eslint"
         update-types: ["version-update:semver-major"]
+      # TypeScript majors change type-checking behaviour across every package;
+      # upgrade deliberately, not in an automated PR.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
 
@@ -31,3 +41,19 @@ updates:
     labels: ["dependencies", "ci"]
     commit-message:
       prefix: "ci(deps)"
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Base images for both app images.
+  - package-ecosystem: docker
+    directories:
+      - /docker
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Kolkata
+    labels: ["dependencies", "docker"]
+    commit-message:
+      prefix: "build(docker)"

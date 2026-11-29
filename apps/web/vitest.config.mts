@@ -25,6 +25,11 @@ export default defineConfig({
         "src/mocks/**",
         "src/db/**",
         "src/proxy.ts",
+        // Bootstrapping glue with no branching logic of its own: Sentry/PostHog
+        // initialisation. The logic that *does* branch (consent) is covered.
+        "src/instrumentation.ts",
+        "src/instrumentation-client.ts",
+        "src/lib/analytics/posthog-provider.tsx",
       ],
       /*
        * A ratchet, not an aspiration: these are set just under the coverage the
