@@ -15,3 +15,27 @@ allowBuilds:
   prisma: true
   sharp: true
   unrs-resolver: true
+
+# Transitive advisories that are reachable only through the Prisma CLI config
+# loader (@prisma/config), never through code the server runs at request time.
+overrides:
+  # GHSA-7589-6fvf-x4pw: ReDoS in Schema.TemplateLiteral, patched in 3.22.1.
+  # Bounded below 4: an unbounded ">=3.22.1" resolves to effect 4.x, which
+  # @prisma/config cannot use (prisma generate then dies with
+  # "TypeError: members.map is not a function").
+  effect: ">=3.22.1 <4"
+
+auditConfig:
+  # GHSA-ggr8-5vv4-36mx (high): stack exhaustion in deepmerge-ts < 8.0.0, via
+  # prisma > @prisma/config. Accepted, with a reason rather than a blanket
+  # --audit-level bump:
+  #   * not reachable at runtime. It is used by the Prisma CLI when it reads
+  #     prisma.config.ts, i.e. during `prisma generate` and `migrate`, which run
+  #     in CI and in the deploy step on inputs we control -- not on user input.
+  #   * the attack needs a recursive object graph in that config file.
+  #   * cannot be fixed here: forcing deepmerge-ts >= 8 breaks `prisma generate`
+  #     with "TypeError: members.map is not a function" (verified 2026-11-29),
+  #     because @prisma/config depends on the v7 API.
+  # Remove this entry once prisma ships a release that depends on v8.
+  ignoreGhsas:
+    - GHSA-ggr8-5vv4-36mx
