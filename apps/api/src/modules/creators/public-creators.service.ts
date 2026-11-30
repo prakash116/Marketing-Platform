@@ -9,8 +9,10 @@ import {
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { CacheKeys, CacheTtl } from "../../common/cache-keys";
 import { AppException } from "../../common/exceptions/app.exception";
+import { type RequestMeta } from "../../common/utils/request-meta";
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import { RedisService } from "../../infra/redis/redis.service";
+import { ProfileViewsService } from "../profile-views/profile-views.service";
 import { creatorInclude } from "./creator.include";
 import { CreatorSerializer } from "./creator.serializer";
 import { normalizeUsername } from "./username";
@@ -21,15 +23,36 @@ export class PublicCreatorsService {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly serializer: CreatorSerializer,
+    private readonly profileViews: ProfileViewsService,
   ) {}
 
-  /** Only ACTIVE creators. Cached 10 min; every profile change clears the cache. */
-  async getProfile(rawUsername: string): Promise<PublicCreatorProfile> {
+  /**
+   * Only ACTIVE creators. Cached 10 min; every profile change clears the cache.
+   *
+   * The view is recorded even on a cache hit (the whole point of counting views is traffic,
+   * which happens on every request, not only when the DB is actually queried), but never for
+   * the creator looking at their own page, and never twice for the same viewer on the same day.
+   */
+  async getProfile(
+    rawUsername: string,
+    meta: RequestMeta,
+    viewerUserId?: string,
+  ): Promise<PublicCreatorProfile> {
     const username = normalizeUsername(rawUsername);
     const cached = await this.redis.cacheGet<PublicCreatorProfile>(
       CacheKeys.publicCreator(username),
     );
-    if (cached) return cached;
+    if (cached) {
+      // The cached payload has no id (it is the public, allow-listed shape), so recording the
+      // view on a cache hit needs this one small lookup — cheaper than denormalising an id
+      // into every cached profile just for this.
+      const creator = await this.prisma.creatorProfile.findFirst({
+        where: { username },
+        select: { id: true },
+      });
+      if (creator) await this.profileViews.record(creator.id, meta, viewerUserId);
+      return cached;
+    }
 
     const profile = await this.prisma.creatorProfile.findFirst({
       where: { username, status: "ACTIVE", user: { deletedAt: null, status: "ACTIVE" } },
@@ -44,6 +67,7 @@ export class PublicCreatorsService {
     }
     const view = this.serializer.toPublic(profile);
     await this.redis.cacheSet(CacheKeys.publicCreator(username), view, CacheTtl.publicCreator);
+    await this.profileViews.record(profile.id, meta, viewerUserId);
     return view;
   }
 

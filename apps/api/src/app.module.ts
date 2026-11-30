@@ -29,11 +29,13 @@ import { AuthModule } from "./modules/auth/auth.module";
 import { BusinessModule } from "./modules/business/business.module";
 import { ChatModule } from "./modules/chat/chat.module";
 import { CreatorsModule } from "./modules/creators/creators.module";
+import { DashboardModule } from "./modules/dashboard/dashboard.module";
 import { HealthModule } from "./modules/health/health.module";
 import { JobsModule } from "./modules/jobs/jobs.module";
 import { MediaModule } from "./modules/media/media.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
 import { PaymentsModule } from "./modules/payments/payments.module";
+import { ProfileViewsModule } from "./modules/profile-views/profile-views.module";
 
 @Module({
   imports: [
@@ -80,6 +82,8 @@ import { PaymentsModule } from "./modules/payments/payments.module";
     JobsModule,
     ChatModule,
     PaymentsModule,
+    ProfileViewsModule,
+    DashboardModule,
   ],
   providers: [
     // Guards run in this order: rate limit → authenticate → authorise.

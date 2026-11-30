@@ -259,15 +259,6 @@ export class CreatorsController {
     return this.creators.getVerification(userId);
   }
 
-  // ---------- dashboard ----------
-
-  @Get("me/dashboard")
-  @ApiOperation({
-    summary: "Dashboard summary",
-    description:
-      "Completion, missing items, verification, portfolio URL. Views/jobs/earnings are placeholders for later modules.",
-  })
-  dashboard(@CurrentUser("id") userId: string) {
-    return this.creators.dashboard(userId);
-  }
+  // Dashboard: GET /creators/me/dashboard moved to DashboardController once Jobs, Chat,
+  // Notifications and ProfileViews existed to aggregate (see modules/dashboard).
 }
