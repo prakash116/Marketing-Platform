@@ -429,6 +429,7 @@ export class JobsService {
       deliverBy: c.deliverBy.toISOString(),
       revisionCount: c.revisionCount,
       timeline,
+      deliveries: c.deliveries.map((d) => this.toDeliveryView(d)),
       createdAt: c.createdAt.toISOString(),
     };
   }

@@ -296,6 +296,8 @@ export interface ContractView {
   deliverBy: string;
   revisionCount: number;
   timeline: ContractTimelineEntry[];
+  /** Newest first — what the creator submitted and (once reviewed) the business's feedback. */
+  deliveries: DeliveryView[];
   createdAt: string;
 }
 
