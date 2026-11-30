@@ -25,8 +25,10 @@ import { SchedulerModule } from "./infra/scheduler/scheduler.module";
 import { StorageModule } from "./infra/storage/storage.module";
 import { AuditModule } from "./modules/audit/audit.module";
 import { AuthModule } from "./modules/auth/auth.module";
+import { BusinessModule } from "./modules/business/business.module";
 import { CreatorsModule } from "./modules/creators/creators.module";
 import { HealthModule } from "./modules/health/health.module";
+import { JobsModule } from "./modules/jobs/jobs.module";
 import { MediaModule } from "./modules/media/media.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
 
@@ -70,6 +72,8 @@ import { NotificationsModule } from "./modules/notifications/notifications.modul
     MediaModule,
     NotificationsModule,
     CreatorsModule,
+    BusinessModule,
+    JobsModule,
   ],
   providers: [
     // Guards run in this order: rate limit → authenticate → authorise.
