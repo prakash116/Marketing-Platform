@@ -158,6 +158,15 @@ export interface PayoutTransactionView {
   createdAt: string;
 }
 
+/** Row in the admin's "payouts due" list — an APPROVED contract waiting to be paid out. */
+export interface PayoutDueItem {
+  contractId: string;
+  jobTitle: string;
+  creatorName: string | null;
+  businessName: string | null;
+  breakdown: PayoutBreakdown;
+}
+
 export interface EarningsSummary {
   lifetimeNetPaise: number;
   pendingPaise: number;

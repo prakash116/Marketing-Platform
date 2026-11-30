@@ -6,6 +6,7 @@ import {
   ErrorCode,
   NotificationType,
   type PaymentView,
+  type PayoutDueItem,
   type PayoutTransactionView,
   type RecordPayoutInput,
   type RejectPaymentInput,
@@ -25,14 +26,6 @@ const paymentNotFound = () =>
   new AppException(HttpStatus.NOT_FOUND, ErrorCode.PROFILE_NOT_FOUND, "Payment not found");
 const contractNotFound = () =>
   new AppException(HttpStatus.NOT_FOUND, ErrorCode.PROFILE_NOT_FOUND, "Contract not found");
-
-export interface PayoutDueItem {
-  contractId: string;
-  jobTitle: string;
-  creatorName: string | null;
-  businessName: string | null;
-  breakdown: ReturnType<typeof computePayoutBreakdown>;
-}
 
 @Injectable()
 export class AdminPaymentsService {

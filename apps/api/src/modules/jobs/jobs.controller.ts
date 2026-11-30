@@ -1,12 +1,14 @@
 import {
   type ApplicationListQuery,
   type ApplyToJobInput,
+  type ContractListQuery,
   type CursorQuery,
   type JobListQuery,
   type SubmitDeliveryInput,
   UserRole,
   applicationListQuerySchema,
   applyToJobSchema,
+  contractListQuerySchema,
   cursorQuerySchema,
   jobListQuerySchema,
   submitDeliverySchema,
@@ -100,11 +102,11 @@ export class JobsController {
   }
 
   @Get("creators/me/contracts")
-  @ApiZodQuery(cursorQuerySchema)
-  @ApiOperation({ summary: "My active/past contracts" })
+  @ApiZodQuery(contractListQuerySchema)
+  @ApiOperation({ summary: "My active/past contracts", description: "?status= filters by ContractStatus." })
   myContracts(
     @CurrentUser("id") userId: string,
-    @Query(new ZodValidationPipe(cursorQuerySchema)) query: CursorQuery,
+    @Query(new ZodValidationPipe(contractListQuerySchema)) query: ContractListQuery,
   ) {
     return this.jobs.myContracts(userId, query);
   }

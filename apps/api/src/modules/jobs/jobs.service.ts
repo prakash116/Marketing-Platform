@@ -2,6 +2,7 @@ import {
   type ApplyToJobInput,
   type ApplicationListQuery,
   ApplicationStatus,
+  type ContractListQuery,
   type ContractTimelineEntry,
   type ContractView,
   ContractStatus,
@@ -320,7 +321,7 @@ export class JobsService {
 
   async myContracts(
     creatorUserId: string,
-    query: CursorQuery & { status?: ContractStatus },
+    query: ContractListQuery,
   ): Promise<Paginated<ContractView, CursorMeta>> {
     const creator = await this.creators.findProfile(creatorUserId);
     const rows = await this.prisma.contract.findMany({
