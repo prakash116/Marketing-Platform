@@ -3,8 +3,11 @@
 This is the NestJS 11 backend for the Aurevia creator marketplace. On top of the foundation (config, logging,
 errors, Prisma, Redis, BullMQ, S3, mail, Socket.IO, scheduler, health) it currently has these modules:
 **Auth** (phone OTP, multi-role), **Creators** (profile, onboarding, verification), **Media** (uploads +
-WebP processing), **Public** (creator profiles, lookups) and **Admin** (creator review). Jobs, chat and
-payments come next.
+WebP processing), **Public** (creator profiles, lookups), **Admin** (creator review), **Business** (minimal
+business profile), **Jobs** (post/apply/hire/deliver/review, with an auto-approve scheduler), **Chat** (real-time
+messaging with contact-detail masking), **Payments** (UPI-link + UTR submission, admin verification, payouts,
+invoices) and **Notifications** (in-app + email). See
+[docs/creator-dashboard-audit.md](../../docs/creator-dashboard-audit.md) for what's built vs. still a TODO.
 
 ## Run locally
 
@@ -24,11 +27,18 @@ pnpm --filter api dev                    # http://localhost:4000/api/v1 (watch m
 
 `.env.example` uses `OTP_PROVIDER=static`, so no SMS is sent and no MSG91 account is needed:
 
-| Phone           | OTP      | Notes                                               |
-| --------------- | -------- | --------------------------------------------------- |
-| `+919999999991` | `123456` | new user → choose a role (`POST /auth/roles`)       |
-| `+919999999992` | `123456` | second test user                                    |
-| `+919999999993` | `123456` | **ADMIN** after `pnpm db:seed` (`SEED_ADMIN_PHONE`) |
+| Phone           | OTP      | Notes                                                                                                                |
+| --------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
+| `+919999999991` | `123456` | new user → choose a role (`POST /auth/roles`)                                                                        |
+| `+919999999992` | `123456` | second test user                                                                                                     |
+| `+919999999993` | `123456` | **ADMIN** after `pnpm db:seed` (`SEED_ADMIN_PHONE`)                                                                  |
+| `+919900000001` | `123456` | **BUSINESS** "Spice Route Kitchen" after `pnpm db:seed:dev`                                                          |
+| `+919900000002` | `123456` | **BUSINESS** "Glow Beauty Studio" after `pnpm db:seed:dev`                                                           |
+| `+918000000001` | `123456` | **CREATOR** "Aarav Mehta" (hero account with an active contract, chat and earnings history) after `pnpm db:seed:dev` |
+
+`pnpm db:seed:dev` also prints this exact table (with current role notes) after it runs, and seeds 9 contracts —
+one at every resting `ContractStatus` — plus jobs, applications, invites, conversations, payments, payouts,
+invoices and notifications to match.
 
 Any other number gets `OTP_PROVIDER_NOT_CONFIGURED`. The app **refuses to start** with
 `OTP_PROVIDER=static` in production. Switching to real SMS means setting `OTP_PROVIDER=msg91` plus
@@ -42,13 +52,19 @@ curl -X POST localhost:4000/api/v1/auth/otp/verify -H 'content-type: application
 
 ### API overview (details in Swagger)
 
-| Area     | Endpoints                                                                                                                                                                                                                 |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Auth     | `POST /auth/otp/send`, `/otp/verify`, `/refresh`, `/logout`, `/roles`, `/active-role`, `GET /auth/me`                                                                                                                     |
-| Creators | `GET/PATCH /creators/me`, `username-available`, `me/username`, `me/onboarding-step`, `me/platforms`, `me/types`, `me/categories`, `me/rates`, `me/samples`, `me/payout`, `me/verification`, `me/dashboard` (role CREATOR) |
-| Media    | `POST /media/presign` → PUT the file to `uploadUrl` → `POST /media/:id/complete` → poll `GET /media/:id`                                                                                                                  |
-| Public   | `GET /public/creators/:username`, `GET /lookups` (no auth)                                                                                                                                                                |
-| Admin    | `GET /admin/creators`, `GET /admin/creators/:id`, `PATCH …/:id/verification`, `PATCH …/:id/status` (ADMIN)                                                                                                                |
+| Area          | Endpoints                                                                                                                                                                                                                                                                                     |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth          | `POST /auth/otp/send`, `/otp/verify`, `/refresh`, `/logout`, `/roles`, `/active-role`, `GET /auth/me`                                                                                                                                                                                         |
+| Creators      | `GET/PATCH /creators/me`, `username-available`, `me/username`, `me/onboarding-step`, `me/platforms`, `me/types`, `me/categories`, `me/rates`, `me/samples`, `me/payout`, `me/verification`, `GET /creators/me/dashboard` (role CREATOR)                                                       |
+| Media         | `POST /media/presign` → PUT the file to `uploadUrl` → `POST /media/:id/complete` → poll `GET /media/:id`                                                                                                                                                                                      |
+| Public        | `GET /public/creators/:username`, `GET /lookups` (no auth)                                                                                                                                                                                                                                    |
+| Business      | `GET/PUT /business/me` (role BUSINESS)                                                                                                                                                                                                                                                        |
+| Jobs          | `GET /jobs`, `GET /jobs/:id`, `POST /jobs/:id/apply`, `POST /applications/:id/withdraw`, `GET /creators/me/applications`, `/invites`, `/contracts`, `POST /invites/:id/accept`, `/decline`, `GET /contracts/:id` (CREATOR or BUSINESS), `POST /contracts/:id/deliveries` (CREATOR)            |
+| Business jobs | `POST /business/jobs`, `GET /business/jobs`, `POST …/:id/close`, `GET …/:id/applicants`, `POST …/:id/applicants/:applicationId`, `POST …/:id/invites`, `GET …/:id/contracts`, `POST /business/contracts/:id/review` (role BUSINESS)                                                           |
+| Chat          | `GET /conversations`, `GET/POST /conversations/:id/messages`, `POST /conversations/:id/read` — plus Socket.IO events on the same `/realtime` namespace                                                                                                                                        |
+| Payments      | `GET/POST /business/contracts/:id/payment` (BUSINESS); `GET /admin/payments`, `POST …/:id/verify`, `/reject`, `GET /admin/payouts-due`, `POST /admin/contracts/:id/payout` (ADMIN); `GET /creators/me/earnings/summary`, `/ledger`, `/creators/me/payouts`, `GET /payouts/:id/slip` (CREATOR) |
+| Notifications | `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/:id/read`, `/read-all`, `GET/PUT /me/notification-preferences`                                                                                                                                                  |
+| Admin         | `GET /admin/creators`, `GET /admin/creators/:id`, `PATCH …/:id/verification`, `PATCH …/:id/status` (ADMIN)                                                                                                                                                                                    |
 
 Auth rules: the access token is a 15-minute JWT (`sub`, `roles`, `activeRole`, `sid`). The refresh token rotates
 on every use, and reusing an old one revokes every session. CREATOR and BUSINESS routes need that role to be the
