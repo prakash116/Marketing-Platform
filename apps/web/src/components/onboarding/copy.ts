@@ -1,0 +1,93 @@
+/** User-facing strings for the onboarding wizard (`/creator/onboarding`). */
+export const onboardingCopy = {
+  title: "Set up your creator profile",
+  stepLabel: (step: number, total: number) => `Step ${step} of ${total}`,
+  back: "Back",
+  next: "Next",
+  skip: "Skip for now",
+  finish: "Finish",
+  saving: "Saving…",
+
+  steps: {
+    basics: "Basics",
+    username: "Username",
+    platforms: "Platforms",
+    niche: "Type & niche",
+    rates: "Rate card",
+    payout: "Payout",
+  },
+
+  basics: {
+    heading: "Tell us about you",
+    subheading: "Businesses see this first.",
+    avatarLabel: "Profile photo",
+    avatarHint: "Required to publish your profile.",
+    uploading: "Uploading…",
+    changePhoto: "Change photo",
+    displayName: "Display name",
+    displayNamePlaceholder: "Priya Sharma",
+    bio: "Short bio",
+    bioPlaceholder: "Food creator in Delhi, sharing honest reviews of new restaurants.",
+    city: "City",
+    cityPlaceholder: "Select your city",
+    languages: "Languages you create in",
+  },
+
+  username: {
+    heading: "Choose your username",
+    subheading: "This becomes your public link: aurevia.in/c/username",
+    label: "Username",
+    checking: "Checking…",
+    available: "Available",
+    taken: "That username is taken.",
+    reserved: "That username can't be used.",
+  },
+
+  platforms: {
+    heading: "Add your social platforms",
+    subheading: "Add at least one — this is what businesses check first.",
+    platform: "Platform",
+    handle: "Handle",
+    handlePlaceholder: "yourhandle",
+    url: "Profile URL",
+    urlPlaceholder: "https://instagram.com/yourhandle",
+    followers: "Followers",
+    add: "Add platform",
+    added: "Added",
+    remove: "Remove",
+    empty: "No platforms added yet.",
+  },
+
+  niche: {
+    heading: "What kind of creator are you?",
+    subheading: "Pick up to 5 of each — this is how businesses find you.",
+    types: "Creator type",
+    categories: "Content categories",
+  },
+
+  rates: {
+    heading: "Set your rate card",
+    subheading: "Shown publicly — businesses see this before they ever message you.",
+    deliverable: "Deliverable",
+    customLabel: "Label",
+    customLabelPlaceholder: "e.g. Reel + 3 stories bundle",
+    price: "Price",
+    note: "Note (optional)",
+    add: "Add a rate",
+    remove: "Remove",
+    empty: "Add at least one rate to publish your profile.",
+  },
+
+  payout: {
+    heading: "Payout details",
+    subheading: "Optional for now — you'll need this before your first payout.",
+    upiId: "UPI ID",
+    upiIdPlaceholder: "yourname@bank",
+    pan: "PAN",
+    panPlaceholder: "ABCDE1234F",
+    legalName: "Legal name (as per PAN)",
+    legalNamePlaceholder: "Priya Sharma",
+    gstin: "GSTIN (optional)",
+    gstinPlaceholder: "22AAAAA0000A1Z5",
+  },
+};
