@@ -603,7 +603,14 @@ export interface UsernameAvailability {
   suggestion?: string;
 }
 
-export interface CreatorDashboard {
+/**
+ * The full `CreatorDashboard` type (jobs-for-you, pending actions, recent messages and
+ * notifications) now lives in `./dashboard`. It composes types from `jobs.ts`/`chat.ts`/
+ * `notifications.ts`, which in turn import `Deliverable` etc. from this file — defining it
+ * here would make that a circular import. `CreatorDashboardCore` is the subset this file can
+ * describe on its own.
+ */
+export interface CreatorDashboardCore {
   displayName: string | null;
   username: string | null;
   completionPercent: number;
@@ -612,9 +619,6 @@ export interface CreatorDashboard {
   verificationReason: string | null;
   status: CreatorStatus;
   portfolioUrl: string | null;
-  profileViews: number;
-  jobsForYou: unknown[];
-  earnings: { totalPaise: number; pendingPaise: number };
 }
 
 /** Public profile: no phone, email, payout, date of birth or internal state. */

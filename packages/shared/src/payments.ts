@@ -1,0 +1,174 @@
+import { z } from "zod";
+
+import { cuidSchema, cursorQuerySchema, enumValues } from "./schemas";
+
+export const PaymentStatus = {
+  SUBMITTED: "SUBMITTED",
+  VERIFIED: "VERIFIED",
+  REJECTED: "REJECTED",
+} as const;
+export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus];
+
+export const PayoutStatus = { PENDING: "PENDING", PAID: "PAID" } as const;
+export type PayoutStatus = (typeof PayoutStatus)[keyof typeof PayoutStatus];
+
+const UTR_REGEX = /^[A-Za-z0-9]{6,30}$/;
+
+export const submitPaymentSchema = z.object({
+  utr: z.string().trim().regex(UTR_REGEX, "must be a valid UTR / transaction reference"),
+  screenshotMediaId: cuidSchema.optional(),
+});
+export type SubmitPaymentInput = z.infer<typeof submitPaymentSchema>;
+
+export const rejectPaymentSchema = z.object({
+  reason: z.string().trim().min(1).max(500),
+});
+export type RejectPaymentInput = z.infer<typeof rejectPaymentSchema>;
+
+export const recordPayoutSchema = z.object({
+  utr: z.string().trim().regex(UTR_REGEX, "must be a valid UTR / transaction reference"),
+});
+export type RecordPayoutInput = z.infer<typeof recordPayoutSchema>;
+
+export const earningsLedgerQuerySchema = cursorQuerySchema;
+export type EarningsLedgerQuery = z.infer<typeof earningsLedgerQuerySchema>;
+
+export const payoutListQuerySchema = cursorQuerySchema.extend({
+  status: z.enum(enumValues(PayoutStatus)).optional(),
+});
+export type PayoutListQuery = z.infer<typeof payoutListQuerySchema>;
+
+// ---------------------------------------------------------------------------------------------
+// Money math
+//
+// Every function here is pure (no DB, no Date.now()) so it can be unit-tested directly against
+// fixed inputs. `rates` always comes from the `Setting` table at runtime — nothing here hardcodes
+// a percentage, only the formula. All amounts are integer paise; `percentOf` rounds to the
+// nearest paisa rather than truncating, so rounding error cannot systematically favour one side.
+// ---------------------------------------------------------------------------------------------
+
+export interface PaymentRates {
+  /** GST on the platform's own fee — the taxable service Aurevia supplies, not the
+   *  creator's content, which is between the business and the creator. */
+  gstPercent: number;
+  /** Aurevia's fee, charged to the business on top of the agreed contract amount. */
+  platformFeePercent: number;
+  /** Aurevia's commission, deducted from the creator's payout. */
+  creatorCommissionPercent: number;
+  /** TDS withheld from the creator's payout per Section 194J-style professional fees. */
+  tdsPercent: number;
+}
+
+/** Seeded into the `Setting` table (key `payment_rates`); an admin can change these at runtime. */
+export const DEFAULT_PAYMENT_RATES: PaymentRates = {
+  gstPercent: 18,
+  platformFeePercent: 10,
+  creatorCommissionPercent: 15,
+  tdsPercent: 10,
+};
+
+export const PAYMENT_RATES_SETTING_KEY = "payment_rates";
+
+function percentOf(amountPaise: number, percent: number): number {
+  return Math.round((amountPaise * percent) / 100);
+}
+
+export interface PaymentBreakdown {
+  amountPaise: number;
+  platformFeePaise: number;
+  gstPaise: number;
+  totalPaise: number;
+}
+
+/** What the business owes to start a contract. */
+export function computePaymentBreakdown(
+  agreedPaise: number,
+  rates: PaymentRates,
+): PaymentBreakdown {
+  const platformFeePaise = percentOf(agreedPaise, rates.platformFeePercent);
+  const gstPaise = percentOf(platformFeePaise, rates.gstPercent);
+  return {
+    amountPaise: agreedPaise,
+    platformFeePaise,
+    gstPaise,
+    totalPaise: agreedPaise + platformFeePaise + gstPaise,
+  };
+}
+
+export interface PayoutBreakdown {
+  grossPaise: number;
+  commissionPaise: number;
+  tdsPaise: number;
+  netPaise: number;
+}
+
+/** What the creator actually receives once the business's payment is approved. */
+export function computePayoutBreakdown(agreedPaise: number, rates: PaymentRates): PayoutBreakdown {
+  const commissionPaise = percentOf(agreedPaise, rates.creatorCommissionPercent);
+  const tdsPaise = percentOf(agreedPaise, rates.tdsPercent);
+  return {
+    grossPaise: agreedPaise,
+    commissionPaise,
+    tdsPaise,
+    netPaise: agreedPaise - commissionPaise - tdsPaise,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// View / response types
+// ---------------------------------------------------------------------------------------------
+
+export interface PaymentView {
+  id: string;
+  contractId: string;
+  amountPaise: number;
+  gstPaise: number;
+  platformFeePaise: number;
+  totalPaise: number;
+  utr: string;
+  screenshotMediaId: string | null;
+  status: PaymentStatus;
+  createdAt: string;
+}
+
+export interface PayoutTransactionView {
+  id: string;
+  contractId: string;
+  jobTitle: string;
+  grossPaise: number;
+  commissionPaise: number;
+  tdsPaise: number;
+  netPaise: number;
+  utr: string | null;
+  status: PayoutStatus;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export interface EarningsSummary {
+  lifetimeNetPaise: number;
+  pendingPaise: number;
+  paidThisMonthPaise: number;
+}
+
+export interface EarningsLedgerEntry {
+  contractId: string;
+  jobTitle: string;
+  grossPaise: number;
+  commissionPaise: number;
+  tdsPaise: number;
+  netPaise: number;
+  contractStatus: string;
+  payoutStatus: PayoutStatus | null;
+  createdAt: string;
+}
+
+export interface InvoiceView {
+  id: string;
+  number: string;
+  contractId: string;
+  lines: unknown;
+  totals: unknown;
+  pdfUrl: string | null;
+  createdAt: string;
+}

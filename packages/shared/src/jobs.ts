@@ -1,0 +1,311 @@
+import { z } from "zod";
+
+import { Deliverable } from "./creator";
+import { cuidSchema, cursorQuerySchema, enumValues } from "./schemas";
+
+// ---------------------------------------------------------------------------------------------
+// Enums (values must match the Prisma enums; apps/api has a test for that)
+// ---------------------------------------------------------------------------------------------
+
+export const JobStatus = {
+  DRAFT: "DRAFT",
+  OPEN: "OPEN",
+  IN_PROGRESS: "IN_PROGRESS",
+  COMPLETED: "COMPLETED",
+  CLOSED: "CLOSED",
+  CANCELLED: "CANCELLED",
+} as const;
+export type JobStatus = (typeof JobStatus)[keyof typeof JobStatus];
+
+export const ApplicationStatus = {
+  APPLIED: "APPLIED",
+  SHORTLISTED: "SHORTLISTED",
+  HIRED: "HIRED",
+  REJECTED: "REJECTED",
+  WITHDRAWN: "WITHDRAWN",
+} as const;
+export type ApplicationStatus = (typeof ApplicationStatus)[keyof typeof ApplicationStatus];
+
+export const InviteStatus = {
+  PENDING: "PENDING",
+  ACCEPTED: "ACCEPTED",
+  DECLINED: "DECLINED",
+  EXPIRED: "EXPIRED",
+} as const;
+export type InviteStatus = (typeof InviteStatus)[keyof typeof InviteStatus];
+
+/**
+ * Declaration order doubles as the timeline order shown in the UI (Hired -> Payment
+ * confirmed -> Work submitted -> Approved -> Paid), except for the two side branches
+ * (REVISION_REQUESTED loops back to ACTIVE; DISPUTED/CANCELLED end the contract).
+ */
+export const ContractStatus = {
+  AWAITING_PAYMENT: "AWAITING_PAYMENT",
+  PAYMENT_SUBMITTED: "PAYMENT_SUBMITTED",
+  ACTIVE: "ACTIVE",
+  DELIVERED: "DELIVERED",
+  REVISION_REQUESTED: "REVISION_REQUESTED",
+  APPROVED: "APPROVED",
+  PAYOUT_PENDING: "PAYOUT_PENDING",
+  PAID_OUT: "PAID_OUT",
+  DISPUTED: "DISPUTED",
+  CANCELLED: "CANCELLED",
+} as const;
+export type ContractStatus = (typeof ContractStatus)[keyof typeof ContractStatus];
+
+export const DeliveryStatus = {
+  SUBMITTED: "SUBMITTED",
+  APPROVED: "APPROVED",
+  REVISION_REQUESTED: "REVISION_REQUESTED",
+} as const;
+export type DeliveryStatus = (typeof DeliveryStatus)[keyof typeof DeliveryStatus];
+
+/**
+ * Valid forward transitions for `Contract.status`. Enforced server-side
+ * (`contract-state.ts`); exported so the frontend can decide which actions to
+ * show without guessing, and so a unit test can assert every edge here is
+ * actually reachable by some service method.
+ */
+export const CONTRACT_TRANSITIONS: Record<ContractStatus, readonly ContractStatus[]> = {
+  AWAITING_PAYMENT: [ContractStatus.PAYMENT_SUBMITTED, ContractStatus.CANCELLED],
+  PAYMENT_SUBMITTED: [ContractStatus.ACTIVE, ContractStatus.AWAITING_PAYMENT],
+  ACTIVE: [ContractStatus.DELIVERED, ContractStatus.DISPUTED, ContractStatus.CANCELLED],
+  DELIVERED: [ContractStatus.APPROVED, ContractStatus.REVISION_REQUESTED, ContractStatus.DISPUTED],
+  REVISION_REQUESTED: [ContractStatus.DELIVERED, ContractStatus.DISPUTED],
+  APPROVED: [ContractStatus.PAYOUT_PENDING],
+  PAYOUT_PENDING: [ContractStatus.PAID_OUT],
+  PAID_OUT: [],
+  DISPUTED: [ContractStatus.CANCELLED, ContractStatus.ACTIVE],
+  CANCELLED: [],
+};
+
+export const JOB_LIMITS = {
+  titleMax: 120,
+  descriptionMax: 4000,
+  messageMax: 1000,
+  maxRevisions: 2,
+  deliveryLinksMax: 10,
+  deliveryMediaMax: 10,
+  budgetMinPaise: 100,
+  /** ₹10 lakh, in paise — a generous ceiling for a single creator job. */
+  budgetMaxPaise: 1_000_000_00,
+} as const;
+
+// ---------------------------------------------------------------------------------------------
+// Business: create / list a job
+// ---------------------------------------------------------------------------------------------
+
+export const createJobSchema = z
+  .object({
+    title: z.string().trim().min(3).max(JOB_LIMITS.titleMax),
+    description: z.string().trim().min(10).max(JOB_LIMITS.descriptionMax),
+    deliverables: z
+      .array(z.enum(enumValues(Deliverable)))
+      .min(1)
+      .max(10),
+    creatorTypeIds: z.array(cuidSchema).max(10).default([]),
+    categoryIds: z.array(cuidSchema).max(10).default([]),
+    /** Omitted or null = remote/any city. */
+    cityId: cuidSchema.nullable().optional(),
+    budgetMinPaise: z.number().int().min(JOB_LIMITS.budgetMinPaise).max(JOB_LIMITS.budgetMaxPaise),
+    budgetMaxPaise: z.number().int().min(JOB_LIMITS.budgetMinPaise).max(JOB_LIMITS.budgetMaxPaise),
+    creatorsNeeded: z.number().int().min(1).max(50).default(1),
+    applyBy: z.coerce.date(),
+    deliverBy: z.coerce.date(),
+  })
+  .refine((v) => v.budgetMinPaise <= v.budgetMaxPaise, {
+    message: "budgetMinPaise must be <= budgetMaxPaise",
+    path: ["budgetMaxPaise"],
+  })
+  .refine((v) => v.applyBy.getTime() < v.deliverBy.getTime(), {
+    message: "applyBy must be before deliverBy",
+    path: ["deliverBy"],
+  });
+export type CreateJobInput = z.infer<typeof createJobSchema>;
+
+export const JOB_SORT = { NEWEST: "newest", BUDGET: "budget" } as const;
+export type JobSort = (typeof JOB_SORT)[keyof typeof JOB_SORT];
+
+/** `GET /jobs` filters. Creator-facing: only ever returns OPEN jobs server-side. */
+export const jobListQuerySchema = cursorQuerySchema.extend({
+  q: z.string().trim().min(1).max(100).optional(),
+  cityId: cuidSchema.optional(),
+  categoryId: cuidSchema.optional(),
+  creatorTypeId: cuidSchema.optional(),
+  deliverable: z.enum(enumValues(Deliverable)).optional(),
+  minBudget: z.coerce.number().int().min(0).optional(),
+  sort: z.enum(enumValues(JOB_SORT)).default(JOB_SORT.NEWEST),
+});
+export type JobListQuery = z.infer<typeof jobListQuerySchema>;
+
+export const businessJobListQuerySchema = cursorQuerySchema.extend({
+  status: z.enum(enumValues(JobStatus)).optional(),
+});
+export type BusinessJobListQuery = z.infer<typeof businessJobListQuerySchema>;
+
+// ---------------------------------------------------------------------------------------------
+// Creator: apply / withdraw
+// ---------------------------------------------------------------------------------------------
+
+export const applyToJobSchema = z.object({
+  message: z.string().trim().min(1).max(JOB_LIMITS.messageMax),
+  quotePaise: z.number().int().min(JOB_LIMITS.budgetMinPaise).max(JOB_LIMITS.budgetMaxPaise),
+});
+export type ApplyToJobInput = z.infer<typeof applyToJobSchema>;
+
+export const applicationListQuerySchema = cursorQuerySchema.extend({
+  status: z.enum(enumValues(ApplicationStatus)).optional(),
+});
+export type ApplicationListQuery = z.infer<typeof applicationListQuerySchema>;
+
+// ---------------------------------------------------------------------------------------------
+// Invites
+// ---------------------------------------------------------------------------------------------
+
+export const inviteCreatorSchema = z.object({
+  creatorId: cuidSchema,
+  message: z.string().trim().max(JOB_LIMITS.messageMax).optional(),
+});
+export type InviteCreatorInput = z.infer<typeof inviteCreatorSchema>;
+
+// ---------------------------------------------------------------------------------------------
+// Business: review applicants / hire
+// ---------------------------------------------------------------------------------------------
+
+export const ApplicantAction = {
+  SHORTLIST: "SHORTLIST",
+  REJECT: "REJECT",
+  HIRE: "HIRE",
+} as const;
+export type ApplicantAction = (typeof ApplicantAction)[keyof typeof ApplicantAction];
+
+export const applicantActionSchema = z.object({
+  action: z.enum(enumValues(ApplicantAction)),
+});
+export type ApplicantActionInput = z.infer<typeof applicantActionSchema>;
+
+// ---------------------------------------------------------------------------------------------
+// Deliveries
+// ---------------------------------------------------------------------------------------------
+
+export const submitDeliverySchema = z.object({
+  links: z.array(z.url()).max(JOB_LIMITS.deliveryLinksMax).default([]),
+  mediaIds: z.array(cuidSchema).max(JOB_LIMITS.deliveryMediaMax).default([]),
+  note: z.string().trim().max(2000).optional(),
+});
+export type SubmitDeliveryInput = z.infer<typeof submitDeliverySchema>;
+
+export const ReviewAction = { APPROVE: "APPROVE", REQUEST_REVISION: "REQUEST_REVISION" } as const;
+export type ReviewAction = (typeof ReviewAction)[keyof typeof ReviewAction];
+
+export const reviewDeliverySchema = z
+  .object({
+    action: z.enum(enumValues(ReviewAction)),
+    feedback: z.string().trim().max(2000).optional(),
+  })
+  .refine((v) => v.action !== ReviewAction.REQUEST_REVISION || Boolean(v.feedback), {
+    message: "feedback is required when requesting a revision",
+    path: ["feedback"],
+  });
+export type ReviewDeliveryInput = z.infer<typeof reviewDeliverySchema>;
+
+// ---------------------------------------------------------------------------------------------
+// View / response types
+// ---------------------------------------------------------------------------------------------
+
+export interface JobCityView {
+  id: string;
+  name: string;
+  state: string;
+}
+
+export interface JobBusinessView {
+  id: string;
+  businessName: string | null;
+  logoUrl: string | null;
+}
+
+/** Card shown in "Find jobs" / "Jobs for you" lists. */
+export interface JobListItem {
+  id: string;
+  title: string;
+  business: JobBusinessView;
+  city: JobCityView | null;
+  deliverables: Deliverable[];
+  budgetMinPaise: number;
+  budgetMaxPaise: number;
+  applyBy: string;
+  createdAt: string;
+}
+
+export interface JobDetail extends JobListItem {
+  description: string;
+  creatorsNeeded: number;
+  deliverBy: string;
+  status: JobStatus;
+  /** Present only when the caller is a creator with an existing application. */
+  myApplication: MyApplicationView | null;
+}
+
+export interface MyApplicationView {
+  id: string;
+  jobId: string;
+  message: string;
+  quotePaise: number;
+  status: ApplicationStatus;
+  createdAt: string;
+}
+
+/** Row in the business's "applicants for this job" list. */
+export interface ApplicantView {
+  applicationId: string;
+  creator: {
+    id: string;
+    username: string | null;
+    displayName: string | null;
+    avatarUrl: string | null;
+    totalFollowers: number;
+    isVerified: boolean;
+  };
+  message: string;
+  quotePaise: number;
+  status: ApplicationStatus;
+  createdAt: string;
+}
+
+export interface InviteView {
+  id: string;
+  job: Pick<JobListItem, "id" | "title" | "business">;
+  message: string | null;
+  status: InviteStatus;
+  createdAt: string;
+}
+
+export interface ContractTimelineEntry {
+  status: ContractStatus;
+  at: string;
+}
+
+export interface ContractView {
+  id: string;
+  job: Pick<JobListItem, "id" | "title">;
+  creator: { id: string; username: string | null; displayName: string | null };
+  business: JobBusinessView;
+  agreedPaise: number;
+  status: ContractStatus;
+  deliverBy: string;
+  revisionCount: number;
+  timeline: ContractTimelineEntry[];
+  createdAt: string;
+}
+
+export interface DeliveryView {
+  id: string;
+  contractId: string;
+  links: string[];
+  mediaIds: string[];
+  note: string | null;
+  status: DeliveryStatus;
+  feedback: string | null;
+  createdAt: string;
+}

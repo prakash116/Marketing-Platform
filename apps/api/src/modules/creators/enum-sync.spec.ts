@@ -19,6 +19,15 @@ describe("shared enums match Prisma enums", () => {
     ["Platform", shared.Platform, $Enums.Platform],
     ["Deliverable", shared.Deliverable, $Enums.Deliverable],
     ["SampleKind", shared.SampleKind, $Enums.SampleKind],
+    // creator-dashboard: jobs, chat, payments, notifications
+    ["JobStatus", shared.JobStatus, $Enums.JobStatus],
+    ["ApplicationStatus", shared.ApplicationStatus, $Enums.ApplicationStatus],
+    ["InviteStatus", shared.InviteStatus, $Enums.InviteStatus],
+    ["ContractStatus", shared.ContractStatus, $Enums.ContractStatus],
+    ["DeliveryStatus", shared.DeliveryStatus, $Enums.DeliveryStatus],
+    ["PaymentStatus", shared.PaymentStatus, $Enums.PaymentStatus],
+    ["PayoutStatus", shared.PayoutStatus, $Enums.PayoutStatus],
+    ["NotificationType", shared.NotificationType, $Enums.NotificationType],
   ];
 
   it.each(pairs)("%s", (_name, sharedEnum, prismaEnum) => {

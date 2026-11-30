@@ -77,10 +77,21 @@ export class CreatorsService {
       verificationReason: latest?.status === "REJECTED" ? latest.reviewReason : null,
       status: p.status,
       portfolioUrl: this.serializer.portfolioUrl(p.username),
-      // Placeholders until the Jobs / Earnings / Analytics modules exist.
-      profileViews: 0,
+      // TODO(creator-dashboard): wired to real data once JobsService, ChatService,
+      // NotificationsService and ProfileViewsService exist — see
+      // docs/creator-dashboard-audit.md section D. Placeholders keep the shape correct
+      // (and the build green) in the meantime.
+      stats: {
+        profileViews30d: 0,
+        profileViewsChangePercent: null,
+        applicationsSent: 0,
+        activeJobs: 0,
+        earningsThisMonthPaise: 0,
+      },
       jobsForYou: [],
-      earnings: { totalPaise: 0, pendingPaise: 0 },
+      pendingActions: [],
+      recentMessages: [],
+      recentNotifications: [],
     };
   }
 
