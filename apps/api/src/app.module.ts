@@ -26,6 +26,7 @@ import { StorageModule } from "./infra/storage/storage.module";
 import { AuditModule } from "./modules/audit/audit.module";
 import { AuthModule } from "./modules/auth/auth.module";
 import { BusinessModule } from "./modules/business/business.module";
+import { ChatModule } from "./modules/chat/chat.module";
 import { CreatorsModule } from "./modules/creators/creators.module";
 import { HealthModule } from "./modules/health/health.module";
 import { JobsModule } from "./modules/jobs/jobs.module";
@@ -74,6 +75,7 @@ import { NotificationsModule } from "./modules/notifications/notifications.modul
     CreatorsModule,
     BusinessModule,
     JobsModule,
+    ChatModule,
   ],
   providers: [
     // Guards run in this order: rate limit → authenticate → authorise.

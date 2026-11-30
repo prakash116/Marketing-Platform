@@ -29,6 +29,7 @@ import { BusinessService } from "../business/business.service";
 import { MediaService } from "../media/media.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { assertTransition } from "./contract-state";
+import { ensureConversation } from "./ensure-conversation";
 import { contractInclude, jobListInclude } from "./jobs.include";
 import { JobsService } from "./jobs.service";
 
@@ -234,21 +235,11 @@ export class BusinessJobsService {
           status: ContractStatus.AWAITING_PAYMENT,
         },
       });
-      await tx.conversation.upsert({
-        where: {
-          creatorId_businessId_jobId: {
-            creatorId: application.creatorId,
-            businessId: business.id,
-            jobId,
-          },
-        },
-        create: {
-          creatorId: application.creatorId,
-          businessId: business.id,
-          jobId,
-          contractId: contract.id,
-        },
-        update: { contractId: contract.id },
+      await ensureConversation(tx, {
+        creatorId: application.creatorId,
+        businessId: business.id,
+        jobId,
+        contractId: contract.id,
       });
       const hiredCount = await tx.contract.count({ where: { jobId } });
       if (hiredCount >= job.creatorsNeeded) {
@@ -283,15 +274,18 @@ export class BusinessJobsService {
       );
     }
 
-    await this.prisma.jobInvite.upsert({
-      where: { jobId_creatorId: { jobId, creatorId: input.creatorId } },
-      create: {
-        jobId,
-        creatorId: input.creatorId,
-        message: input.message,
-        status: InviteStatus.PENDING,
-      },
-      update: { status: InviteStatus.PENDING, message: input.message },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.jobInvite.upsert({
+        where: { jobId_creatorId: { jobId, creatorId: input.creatorId } },
+        create: {
+          jobId,
+          creatorId: input.creatorId,
+          message: input.message,
+          status: InviteStatus.PENDING,
+        },
+        update: { status: InviteStatus.PENDING, message: input.message },
+      });
+      await ensureConversation(tx, { creatorId: input.creatorId, businessId: business.id, jobId });
     });
     await this.notifications.notify({
       userId: creator.userId,

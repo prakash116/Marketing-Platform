@@ -28,6 +28,7 @@ import { AuditService } from "../audit/audit.service";
 import { CreatorsService } from "../creators/creators.service";
 import { MediaService } from "../media/media.service";
 import { assertTransition } from "./contract-state";
+import { ensureConversation } from "./ensure-conversation";
 import {
   type ContractWithRelations,
   type JobWithRelations,
@@ -174,13 +175,17 @@ export class JobsService {
     }
 
     try {
-      const application = await this.prisma.jobApplication.create({
-        data: {
-          jobId,
-          creatorId: creator.id,
-          message: input.message,
-          quotePaise: input.quotePaise,
-        },
+      const application = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.jobApplication.create({
+          data: {
+            jobId,
+            creatorId: creator.id,
+            message: input.message,
+            quotePaise: input.quotePaise,
+          },
+        });
+        await ensureConversation(tx, { creatorId: creator.id, businessId: job.businessId, jobId });
+        return created;
       });
       return this.toApplicationView(application);
     } catch (err) {
