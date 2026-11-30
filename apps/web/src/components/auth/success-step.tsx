@@ -1,38 +1,45 @@
 "use client";
 
+import { UserRole } from "@aurevia/shared";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
-import { businessTypes, type SignupDetails } from "@/mocks/auth";
+import { roleHomePath } from "@/lib/auth/role-routes";
 
 import { SuccessBurst } from "./auth-parts";
+import { loggedInStep, readyStep, type SelfAssignableRole } from "./copy";
 
 const REDIRECT_AFTER_MS = 1200;
 
-/** Returning user: tick + confetti, then straight to the dashboard after 1.2s. */
-export function LoggedInStep() {
+/**
+ * Returning user: tick + confetti, then straight to their dashboard.
+ * `activeRole` is null only for the edge case of an existing user who
+ * verified before ever picking a role — that sends them into onboarding too.
+ */
+export function LoggedInStep({ activeRole }: { activeRole: UserRole | null }) {
   const router = useRouter();
 
   useEffect(() => {
-    // TODO: the API sets the httpOnly session cookie on verify; just navigate here.
     const timer = setTimeout(() => {
-      router.push("/dashboard");
+      router.push(roleHomePath(activeRole));
     }, REDIRECT_AFTER_MS);
     return () => {
       clearTimeout(timer);
     };
-  }, [router]);
+  }, [router, activeRole]);
 
   return (
     <div className="flex flex-col items-center text-center" role="status">
       <SuccessBurst />
       <h1 className="font-display text-[28px] leading-9 font-bold text-foreground">
-        You&apos;re in!
+        {activeRole ? loggedInStep.heading : loggedInStep.noRoleHeading}
       </h1>
-      <p className="mt-1 text-[14px] text-muted-foreground">Taking you to your dashboard…</p>
+      <p className="mt-1 text-[14px] text-muted-foreground">
+        {activeRole ? loggedInStep.redirecting : loggedInStep.noRoleRedirecting}
+      </p>
       <span className="mt-6 h-1 w-24 overflow-hidden rounded-full bg-muted">
         <span className="block h-full origin-left animate-grow-x rounded-full bg-primary" />
       </span>
@@ -40,55 +47,22 @@ export function LoggedInStep() {
   );
 }
 
-/** What the ready screen says for each account type. */
-function readyCopy(details: SignupDetails): { summary: string; next: string; nextHint: string } {
-  switch (details.accountType) {
-    case "business": {
-      const typeLabel =
-        businessTypes.find((type) => type.value === details.type)?.label.toLowerCase() ??
-        "business";
-      return {
-        summary: `${details.businessName} is set up with ${typeLabel} templates.`,
-        next: "Next: connect WhatsApp + Instagram",
-        nextHint: "About 2 minutes · you can skip",
-      };
-    }
-    case "agency":
-      return {
-        summary: `${details.agencyName} is ready for your clients.`,
-        next: "Next: add your first client business",
-        nextHint: "About 1 minute · add more any time",
-      };
-    case "creator":
-      return {
-        summary: `Brands in ${details.city} can now find @${details.instagram}.`,
-        next: "Next: finish your creator profile",
-        nextHint: "Add your rates and past work · about 3 minutes",
-      };
-  }
-}
-
-/** New account: step 3 of 3, ready screen with the next step for its type. */
-export function AccountReadyStep({ details }: { details: SignupDetails }) {
-  const copy = readyCopy(details);
+/** New account, step 3 of 3: ready screen with the next step for the chosen role. */
+export function AccountReadyStep({ role }: { role: SelfAssignableRole }) {
+  const copy = readyStep[role];
+  const next = role === UserRole.CREATOR ? "/creator/onboarding" : roleHomePath(role);
 
   return (
     <div className="flex flex-col items-center text-center" role="status">
       <SuccessBurst />
       <h1 className="font-display text-[28px] leading-9 font-bold text-foreground">
-        Your account is ready!
+        {copy.heading}
       </h1>
       <p className="mt-1 max-w-72 text-[14px] text-muted-foreground">{copy.summary}</p>
 
-      <div className="mt-6 w-full rounded-lg bg-muted px-4 py-3 text-left">
-        <p className="text-[13px] font-semibold text-foreground">{copy.next}</p>
-        <p className="text-[12px] text-muted-foreground">{copy.nextHint}</p>
-      </div>
-
-      {/* TODO: point at the onboarding flow once it exists. */}
       <Button size="lg" className="mt-8 w-full text-[15px]" asChild>
-        <Link href="/dashboard">
-          Start setup
+        <Link href={next}>
+          {copy.cta}
           <ArrowRight aria-hidden="true" />
         </Link>
       </Button>

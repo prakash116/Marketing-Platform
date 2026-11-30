@@ -6,7 +6,7 @@ import { ShieldCheck, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { useState, type SyntheticEvent } from "react";
 
-import { sendOtp } from "@/mocks/auth";
+import { sendOtp } from "@/lib/auth/session";
 
 import { EmailLink, GoogleButton, OrDivider, StepHeading, StepProgress } from "./auth-parts";
 import { PhoneInput } from "./phone-input";
@@ -27,12 +27,10 @@ export function PhoneStep({ mode, initialPhone, onSent }: PhoneStepProps) {
   const [phone, setPhone] = useState(initialPhone);
   const [touched, setTouched] = useState(false);
   const [sent, setSent] = useState(false);
-  // TODO: send this preference with the sign-up once the API exists.
-  const [whatsappTips, setWhatsappTips] = useState(true);
   const valid = isValidIndianMobile(phone);
 
   const send = useMutation({
-    mutationFn: () => sendOtp(phone),
+    mutationFn: () => sendOtp(`+91${phone}`),
     onSuccess: () => {
       setSent(true);
       setTimeout(() => {
@@ -90,20 +88,6 @@ export function PhoneStep({ mode, initialPhone, onSent }: PhoneStepProps) {
           // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus
         />
-
-        {isSignup ? (
-          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-[13px] text-text-secondary">
-            <input
-              type="checkbox"
-              checked={whatsappTips}
-              onChange={(event) => {
-                setWhatsappTips(event.target.checked);
-              }}
-              className="size-4 cursor-pointer rounded accent-primary"
-            />
-            Send me tips and updates on WhatsApp
-          </label>
-        ) : null}
 
         <StatusButton
           type="submit"
