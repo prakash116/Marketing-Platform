@@ -59,15 +59,28 @@ export interface PaymentRates {
   tdsPercent: number;
 }
 
-/** Seeded into the `Setting` table (key `payment_rates`); an admin can change these at runtime. */
+/**
+ * Four separate `Setting` rows (not one combined row) — `prisma/seed.ts`'s `SETTINGS` constant
+ * already seeds exactly these keys, and keeping them separate lets an admin change one rate
+ * (say, a GST change) with a single-row update rather than a read-modify-write of a JSON blob.
+ */
+export const PAYMENT_RATE_SETTING_KEYS = {
+  gstPercent: "gst_percent",
+  platformFeePercent: "business_commission_percent",
+  creatorCommissionPercent: "creator_commission_percent",
+  tdsPercent: "tds_percent",
+} satisfies Record<keyof PaymentRates, string>;
+
+export const INVOICE_PREFIX_SETTING_KEY = "invoice_prefix";
+
+/** Used only if a Setting row is ever missing — the seed always creates it, so this is a
+ *  last-resort fallback, not the source of truth. */
 export const DEFAULT_PAYMENT_RATES: PaymentRates = {
   gstPercent: 18,
   platformFeePercent: 10,
-  creatorCommissionPercent: 15,
-  tdsPercent: 10,
+  creatorCommissionPercent: 10,
+  tdsPercent: 1,
 };
-
-export const PAYMENT_RATES_SETTING_KEY = "payment_rates";
 
 function percentOf(amountPaise: number, percent: number): number {
   return Math.round((amountPaise * percent) / 100);
@@ -171,4 +184,50 @@ export interface InvoiceView {
   totals: unknown;
   pdfUrl: string | null;
   createdAt: string;
+}
+
+/**
+ * Structured data for a payout slip. The frontend renders this as a printable page (browser
+ * print-to-PDF) rather than the API generating a binary PDF — a deliberate scope cut from the
+ * spec's BullMQ + headless-renderer + S3 pipeline, recorded in docs/creator-dashboard-audit.md.
+ */
+export interface PayoutSlipView {
+  payoutId: string;
+  jobTitle: string;
+  businessName: string | null;
+  grossPaise: number;
+  commissionPaise: number;
+  tdsPaise: number;
+  netPaise: number;
+  utr: string | null;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+/** Builds a `upi://pay` deep link any UPI app can open directly, amount in rupees (not paise). */
+export function buildUpiLink(input: {
+  payeeVpa: string;
+  payeeName: string;
+  amountPaise: number;
+  note: string;
+}): string {
+  const params = new URLSearchParams({
+    pa: input.payeeVpa,
+    pn: input.payeeName,
+    am: (input.amountPaise / 100).toFixed(2),
+    cu: "INR",
+    tn: input.note,
+  });
+  return `upi://pay?${params.toString()}`;
+}
+
+/** What a business sees on the "pay for this contract" page. */
+export interface PaymentPageView {
+  contractId: string;
+  jobTitle: string;
+  breakdown: PaymentBreakdown;
+  companyUpiId: string;
+  companyUpiName: string;
+  /** `upi://pay?...` deep link a UPI app can open directly. */
+  upiLink: string;
 }

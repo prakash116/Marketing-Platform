@@ -20,6 +20,7 @@ import { PrismaModule } from "./infra/prisma/prisma.module";
 import { QueueModule } from "./infra/queue/queue.module";
 import { RealtimeModule } from "./infra/realtime/realtime.module";
 import { RedisModule } from "./infra/redis/redis.module";
+import { SettingsModule } from "./infra/settings/settings.module";
 import { RedisService } from "./infra/redis/redis.service";
 import { SchedulerModule } from "./infra/scheduler/scheduler.module";
 import { StorageModule } from "./infra/storage/storage.module";
@@ -32,6 +33,7 @@ import { HealthModule } from "./modules/health/health.module";
 import { JobsModule } from "./modules/jobs/jobs.module";
 import { MediaModule } from "./modules/media/media.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
+import { PaymentsModule } from "./modules/payments/payments.module";
 
 @Module({
   imports: [
@@ -42,6 +44,7 @@ import { NotificationsModule } from "./modules/notifications/notifications.modul
     // ---- infrastructure ----
     PrismaModule,
     RedisModule,
+    SettingsModule,
     ThrottlerModule.forRootAsync({
       inject: [ConfigService, RedisService],
       useFactory: (config: ConfigService, redis: RedisService) => ({
@@ -76,6 +79,7 @@ import { NotificationsModule } from "./modules/notifications/notifications.modul
     BusinessModule,
     JobsModule,
     ChatModule,
+    PaymentsModule,
   ],
   providers: [
     // Guards run in this order: rate limit → authenticate → authorise.

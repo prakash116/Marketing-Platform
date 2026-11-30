@@ -1,4 +1,9 @@
-import { type PaymentRates, computePaymentBreakdown, computePayoutBreakdown } from "./payments";
+import {
+  type PaymentRates,
+  buildUpiLink,
+  computePaymentBreakdown,
+  computePayoutBreakdown,
+} from "./payments";
 
 const rates: PaymentRates = {
   gstPercent: 18,
@@ -76,5 +81,22 @@ describe("computePayoutBreakdown", () => {
       tdsPercent: 0,
     });
     expect(result.netPaise).toBe(1_000_000);
+  });
+});
+
+describe("buildUpiLink", () => {
+  it("builds a upi://pay link with the amount converted to rupees", () => {
+    const link = buildUpiLink({
+      payeeVpa: "aurevia@upi",
+      payeeName: "Aurevia",
+      amountPaise: 111800,
+      note: "Contract c1",
+    });
+    expect(link).toBe("upi://pay?pa=aurevia%40upi&pn=Aurevia&am=1118.00&cu=INR&tn=Contract+c1");
+  });
+
+  it("always formats the amount with exactly 2 decimal places", () => {
+    const link = buildUpiLink({ payeeVpa: "a@b", payeeName: "A", amountPaise: 100, note: "x" });
+    expect(link).toContain("am=1.00");
   });
 });

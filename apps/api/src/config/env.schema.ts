@@ -77,6 +77,11 @@ export const envSchema = z
     /** AES-256-GCM key for sensitive columns (PAN). 32 bytes, base64. */
     FIELD_ENCRYPTION_KEY: zEncryptionKey,
 
+    /** The company's own UPI handle a business pays into. Shown on the payment page as a
+     *  QR/link; there is no payment gateway in this build (see docs/creator-dashboard-audit.md). */
+    COMPANY_UPI_ID: z.string().min(3).default("aurevia@upi"),
+    COMPANY_UPI_NAME: z.string().min(1).default("Aurevia"),
+
     SENTRY_DSN: z.url().optional(),
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
