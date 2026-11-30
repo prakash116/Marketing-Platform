@@ -23,7 +23,9 @@ export class JwtAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    // TODO(realtime): authenticate Socket.IO handshakes in RealtimeGateway.
+    // Socket.IO handshakes are authenticated in RealtimeGateway#handleConnection instead:
+    // this guard only runs for HTTP routes (ws contexts never reach it as @nestjs/websockets
+    // doesn't route through APP_GUARD the way HTTP controllers do).
     if (context.getType() !== "http") return true;
 
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [

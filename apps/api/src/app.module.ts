@@ -28,6 +28,7 @@ import { AuthModule } from "./modules/auth/auth.module";
 import { CreatorsModule } from "./modules/creators/creators.module";
 import { HealthModule } from "./modules/health/health.module";
 import { MediaModule } from "./modules/media/media.module";
+import { NotificationsModule } from "./modules/notifications/notifications.module";
 
 @Module({
   imports: [
@@ -67,6 +68,7 @@ import { MediaModule } from "./modules/media/media.module";
     HealthModule,
     AuthModule,
     MediaModule,
+    NotificationsModule,
     CreatorsModule,
   ],
   providers: [
