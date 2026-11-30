@@ -199,9 +199,10 @@ describe("NotificationsService read/write operations", () => {
     await service.notify({ userId: "u1", type: NotificationType.HIRED, title: "c", body: "d" });
     realtime.emitted.length = 0;
 
-    await service.markRead("u1", prisma.rows[0].id);
-    expect(prisma.rows[0].readAt).not.toBeNull();
-    expect(prisma.rows[1].readAt).toBeNull();
+    const [first, second] = prisma.rows;
+    await service.markRead("u1", first!.id);
+    expect(first!.readAt).not.toBeNull();
+    expect(second!.readAt).toBeNull();
     expect(realtime.emitted.at(-1)).toMatchObject({
       event: "unread:update",
       payload: { notifications: 1 },
