@@ -96,4 +96,5 @@ jobs:
         run: pnpm build
 
       - name: e2e tests
-        run: pnpm test:e2e
+        # API only: the web Playwright suite runs in ci.yml (e2e (web)), which installs browsers.
+        run: pnpm --filter @aurevia/api test:e2e
