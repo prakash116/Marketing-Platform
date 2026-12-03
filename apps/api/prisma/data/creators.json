@@ -1,0 +1,757 @@
+{
+  "creators": [
+    {
+      "phone": "+918100000001",
+      "username": "priya.eats",
+      "displayName": "Priya Sharma",
+      "bio": "Delhi food blogger. Street food, cafés and honest reviews — 3 reels a week.",
+      "city": "Delhi",
+      "languages": ["hi", "en"],
+      "gender": "FEMALE",
+      "dateOfBirth": "1997-05-14",
+      "avatar": "images/priya.eats.webp",
+      "cover": "https://picsum.photos/seed/priya-cover/1600/600",
+      "creatorTypes": ["Food Blogger", "Content Creator"],
+      "categories": ["Food & Restaurants"],
+      "platforms": [
+        {
+          "platform": "INSTAGRAM",
+          "handle": "priya.eats",
+          "url": "https://instagram.com/priya.eats",
+          "followers": 184000,
+          "avgViews": 52000,
+          "isPrimary": true
+        },
+        {
+          "platform": "YOUTUBE",
+          "handle": "priyaeats",
+          "url": "https://youtube.com/@priyaeats",
+          "followers": 41000,
+          "avgViews": 18000
+        }
+      ],
+      "rates": [
+        {
+          "deliverable": "INSTA_REEL",
+          "pricePaise": 1500000,
+          "note": "30–60s, 1 revision"
+        },
+        {
+          "deliverable": "INSTA_STORY",
+          "pricePaise": 400000,
+          "note": "3-frame story with link"
+        },
+        {
+          "deliverable": "STORE_VISIT",
+          "pricePaise": 800000,
+          "note": "Visit + 2 stories"
+        },
+        {
+          "deliverable": "CUSTOM",
+          "customLabel": "Menu tasting event",
+          "pricePaise": 2500000,
+          "note": "Up to 3 hours"
+        }
+      ],
+      "samples": [
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/priya-1/1080/1350",
+          "title": "Chandni Chowk food walk"
+        },
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/priya-2/1080/1350",
+          "title": "Café launch, Hauz Khas"
+        },
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/priya-3/1080/1350",
+          "title": "Winter menu shoot"
+        },
+        {
+          "kind": "LINK",
+          "url": "https://instagram.com/reel/priya-momo-trail",
+          "title": "Momo trail reel"
+        }
+      ],
+      "payout": {
+        "upiId": "priya.sharma@okhdfc",
+        "pan": "ABCPS1234D",
+        "legalName": "Priya Sharma"
+      },
+      "verified": true
+    },
+    {
+      "phone": "+918100000002",
+      "username": "rahul.fitlife",
+      "displayName": "Rahul Verma",
+      "bio": "Certified trainer. Home workouts, gym reviews and no-nonsense nutrition.",
+      "city": "Mumbai",
+      "languages": ["en", "hi", "mr"],
+      "gender": "MALE",
+      "dateOfBirth": "1994-11-02",
+      "avatar": "images/rahul.fitlife.webp",
+      "cover": "https://picsum.photos/seed/rahul-cover/1600/600",
+      "creatorTypes": ["Content Creator", "UGC Creator"],
+      "categories": ["Fitness & Gym", "Health & Clinics"],
+      "platforms": [
+        {
+          "platform": "INSTAGRAM",
+          "handle": "rahul.fitlife",
+          "url": "https://instagram.com/rahul.fitlife",
+          "followers": 96000,
+          "avgViews": 30000,
+          "isPrimary": true
+        },
+        {
+          "platform": "YOUTUBE",
+          "handle": "rahulfitlife",
+          "url": "https://youtube.com/@rahulfitlife",
+          "followers": 22000,
+          "avgViews": 7000
+        }
+      ],
+      "rates": [
+        {
+          "deliverable": "INSTA_REEL",
+          "pricePaise": 900000,
+          "note": "Workout or product reel"
+        },
+        {
+          "deliverable": "UGC_VIDEO",
+          "pricePaise": 600000,
+          "note": "Raw footage + edited cut"
+        },
+        {
+          "deliverable": "STORE_VISIT",
+          "pricePaise": 500000,
+          "note": "Gym walkthrough"
+        }
+      ],
+      "samples": [
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/rahul-1/1080/1350",
+          "title": "Gym launch, Andheri"
+        },
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/rahul-2/1080/1350",
+          "title": "Protein brand UGC"
+        },
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/rahul-3/1080/1350",
+          "title": "30-day challenge"
+        }
+      ],
+      "payout": {
+        "upiId": "rahulverma@ybl",
+        "pan": "BXVPV5678K",
+        "legalName": "Rahul Verma",
+        "gstin": "27BXVPV5678K1Z3"
+      },
+      "verified": true
+    },
+    {
+      "phone": "+918100000003",
+      "username": "ananya.glam",
+      "displayName": "Ananya Iyer",
+      "bio": "Makeup artist and beauty creator. Bridal looks, salon reviews, skincare that works.",
+      "city": "Bengaluru",
+      "languages": ["en", "ta", "kn"],
+      "gender": "FEMALE",
+      "dateOfBirth": "1996-08-23",
+      "avatar": "images/ananya.glam.webp",
+      "cover": "https://picsum.photos/seed/ananya-cover/1600/600",
+      "creatorTypes": ["Model", "Content Creator"],
+      "categories": ["Beauty & Salon", "Fashion"],
+      "platforms": [
+        {
+          "platform": "INSTAGRAM",
+          "handle": "ananya.glam",
+          "url": "https://instagram.com/ananya.glam",
+          "followers": 312000,
+          "avgViews": 88000,
+          "isPrimary": true
+        },
+        {
+          "platform": "YOUTUBE",
+          "handle": "ananyaglam",
+          "url": "https://youtube.com/@ananyaglam",
+          "followers": 120000,
+          "avgViews": 40000
+        }
+      ],
+      "rates": [
+        {
+          "deliverable": "INSTA_REEL",
+          "pricePaise": 2500000,
+          "note": "Look tutorial or review"
+        },
+        {
+          "deliverable": "INSTA_POST",
+          "pricePaise": 1200000,
+          "note": "Carousel, 5 frames"
+        },
+        {
+          "deliverable": "YT_VIDEO",
+          "pricePaise": 4500000,
+          "note": "8–12 min dedicated video"
+        },
+        {
+          "deliverable": "EVENT_APPEARANCE",
+          "pricePaise": 3500000,
+          "note": "Launch or salon event"
+        }
+      ],
+      "samples": [
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/ananya-1/1080/1350",
+          "title": "Bridal makeover"
+        },
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/ananya-2/1080/1350",
+          "title": "Salon review, Indiranagar"
+        },
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/ananya-3/1080/1350",
+          "title": "Festive look"
+        }
+      ],
+      "payout": {
+        "upiId": "ananya.iyer@okicici",
+        "pan": "CQRPI9012L",
+        "legalName": "Ananya Iyer"
+      },
+      "verified": true
+    },
+    {
+      "phone": "+918100000004",
+      "username": "kabir.travels",
+      "displayName": "Kabir Malhotra",
+      "bio": "Weekend getaways, homestays and budget travel across North India.",
+      "city": "Jaipur",
+      "languages": ["hi", "en", "pa"],
+      "gender": "MALE",
+      "dateOfBirth": "1993-02-17",
+      "avatar": "images/kabir.travels.webp",
+      "cover": "https://picsum.photos/seed/kabir-cover/1600/600",
+      "creatorTypes": ["Traveller/Tourist", "Photographer"],
+      "categories": ["Travel"],
+      "platforms": [
+        {
+          "platform": "YOUTUBE",
+          "handle": "kabirtravels",
+          "url": "https://youtube.com/@kabirtravels",
+          "followers": 210000,
+          "avgViews": 65000,
+          "isPrimary": true
+        },
+        {
+          "platform": "INSTAGRAM",
+          "handle": "kabir.travels",
+          "url": "https://instagram.com/kabir.travels",
+          "followers": 74000,
+          "avgViews": 21000
+        }
+      ],
+      "rates": [
+        {
+          "deliverable": "YT_VIDEO",
+          "pricePaise": 3500000,
+          "note": "Stay + location vlog"
+        },
+        {
+          "deliverable": "YT_SHORT",
+          "pricePaise": 700000,
+          "note": "Under 60s"
+        },
+        {
+          "deliverable": "INSTA_REEL",
+          "pricePaise": 1000000,
+          "note": "Property tour"
+        }
+      ],
+      "samples": [
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/kabir-1/1080/1350",
+          "title": "Udaipur homestay"
+        },
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/kabir-2/1080/1350",
+          "title": "Spiti road trip"
+        },
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/kabir-3/1080/1350",
+          "title": "Jaipur heritage walk"
+        }
+      ],
+      "payout": {
+        "upiId": "kabir.malhotra@okaxis",
+        "pan": "DKMPM3456R",
+        "legalName": "Kabir Malhotra"
+      },
+      "verified": true
+    },
+    {
+      "phone": "+918100000005",
+      "username": "sneha.techtalks",
+      "displayName": "Sneha Reddy",
+      "bio": "Gadget reviews and app explainers in plain Telugu and English.",
+      "city": "Hyderabad",
+      "languages": ["te", "en"],
+      "gender": "FEMALE",
+      "dateOfBirth": "1998-12-05",
+      "avatar": "images/sneha.techtalks.webp",
+      "cover": "https://picsum.photos/seed/sneha-cover/1600/600",
+      "creatorTypes": ["Content Creator", "Anchor"],
+      "categories": ["Tech", "Education & Coaching"],
+      "platforms": [
+        {
+          "platform": "YOUTUBE",
+          "handle": "snehatechtalks",
+          "url": "https://youtube.com/@snehatechtalks",
+          "followers": 58000,
+          "avgViews": 15000,
+          "isPrimary": true
+        },
+        {
+          "platform": "LINKEDIN",
+          "handle": "sneha-reddy",
+          "url": "https://linkedin.com/in/sneha-reddy",
+          "followers": 9000,
+          "avgViews": 2000
+        }
+      ],
+      "rates": [
+        {
+          "deliverable": "YT_VIDEO",
+          "pricePaise": 1800000,
+          "note": "Full review, 8–10 min"
+        },
+        {
+          "deliverable": "YT_SHORT",
+          "pricePaise": 400000,
+          "note": "Quick unboxing"
+        },
+        {
+          "deliverable": "UGC_VIDEO",
+          "pricePaise": 500000,
+          "note": "App walkthrough"
+        }
+      ],
+      "samples": [
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/sneha-1/1080/1350",
+          "title": "Phone unboxing"
+        },
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/sneha-2/1080/1350",
+          "title": "Laptop review set"
+        },
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/sneha-3/1080/1350",
+          "title": "Smart home explainer"
+        },
+        {
+          "kind": "LINK",
+          "url": "https://youtube.com/watch?v=sneha-budget-phones",
+          "title": "Best phones under ₹20k"
+        }
+      ],
+      "payout": {
+        "upiId": "sneha.reddy@oksbi",
+        "pan": "EKRPR7890M",
+        "legalName": "Sneha Reddy"
+      },
+      "verified": false
+    },
+    {
+      "phone": "+918100000006",
+      "username": "arjun.cooks",
+      "displayName": "Arjun Nair",
+      "bio": "Home chef. Kerala recipes, restaurant collabs and 60-second cooking reels.",
+      "city": "Pune",
+      "languages": ["ml", "en", "hi"],
+      "gender": "MALE",
+      "dateOfBirth": "1995-07-30",
+      "avatar": "images/arjun.cooks.webp",
+      "cover": "https://picsum.photos/seed/arjun-cover/1600/600",
+      "creatorTypes": ["Chef", "Food Blogger"],
+      "categories": ["Food & Restaurants"],
+      "platforms": [
+        {
+          "platform": "INSTAGRAM",
+          "handle": "arjun.cooks",
+          "url": "https://instagram.com/arjun.cooks",
+          "followers": 23000,
+          "avgViews": 9000,
+          "isPrimary": true
+        },
+        {
+          "platform": "FACEBOOK",
+          "handle": "arjuncooks",
+          "url": "https://facebook.com/arjuncooks",
+          "followers": 15000,
+          "avgViews": 4000
+        }
+      ],
+      "rates": [
+        {
+          "deliverable": "INSTA_REEL",
+          "pricePaise": 350000,
+          "note": "Recipe reel"
+        },
+        {
+          "deliverable": "STORE_VISIT",
+          "pricePaise": 250000,
+          "note": "Restaurant visit + story"
+        },
+        {
+          "deliverable": "UGC_VIDEO",
+          "pricePaise": 300000,
+          "note": "Kitchen product demo"
+        }
+      ],
+      "samples": [
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/arjun-1/1080/1350",
+          "title": "Kerala sadya"
+        },
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/arjun-2/1080/1350",
+          "title": "Restaurant collab, Koregaon Park"
+        },
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/arjun-3/1080/1350",
+          "title": "Appam & stew"
+        }
+      ],
+      "payout": {
+        "upiId": "arjun.nair@okhdfc",
+        "pan": "FNAPN2345Q",
+        "legalName": "Arjun Nair"
+      },
+      "verified": false
+    },
+    {
+      "phone": "+918100000007",
+      "username": "meera.styles",
+      "displayName": "Meera Kapoor",
+      "bio": "Fashion on a budget. Street style, thrift hauls and festive lookbooks from Delhi NCR.",
+      "city": "Gurugram",
+      "languages": ["hi", "en"],
+      "gender": "FEMALE",
+      "dateOfBirth": "1999-03-21",
+      "avatar": "images/meera.styles.webp",
+      "cover": "https://picsum.photos/seed/meera-cover/1600/600",
+      "creatorTypes": ["Model", "Content Creator"],
+      "categories": ["Fashion", "Retail"],
+      "platforms": [
+        {
+          "platform": "INSTAGRAM",
+          "handle": "meera.styles",
+          "url": "https://instagram.com/meera.styles",
+          "followers": 142000,
+          "avgViews": 47000,
+          "isPrimary": true
+        },
+        {
+          "platform": "SNAPCHAT",
+          "handle": "meerastyles",
+          "url": "https://snapchat.com/add/meerastyles",
+          "followers": 31000,
+          "avgViews": 12000
+        }
+      ],
+      "rates": [
+        {
+          "deliverable": "INSTA_REEL",
+          "pricePaise": 1400000,
+          "note": "Try-on / lookbook"
+        },
+        {
+          "deliverable": "INSTA_POST",
+          "pricePaise": 800000,
+          "note": "Styled carousel"
+        },
+        {
+          "deliverable": "INSTA_STORY",
+          "pricePaise": 350000,
+          "note": "Swipe-up story"
+        },
+        {
+          "deliverable": "STORE_VISIT",
+          "pricePaise": 700000,
+          "note": "Store haul"
+        }
+      ],
+      "samples": [
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/meera-1/1080/1350",
+          "title": "Festive lookbook"
+        },
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/meera-2/1080/1350",
+          "title": "Thrift haul, Sarojini"
+        },
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/meera-3/1080/1350",
+          "title": "Mall store collab"
+        }
+      ],
+      "payout": {
+        "upiId": "meera.kapoor@ybl",
+        "pan": "GKMPK6789T",
+        "legalName": "Meera Kapoor"
+      },
+      "verified": true
+    },
+    {
+      "phone": "+918100000008",
+      "username": "vikram.laughs",
+      "displayName": "Vikram Singh",
+      "bio": "Comedy sketches about office life, Punjabi families and Chandigarh traffic.",
+      "city": "Chandigarh",
+      "languages": ["pa", "hi", "en"],
+      "gender": "MALE",
+      "dateOfBirth": "1992-09-09",
+      "avatar": "images/vikram.laughs.webp",
+      "cover": "https://picsum.photos/seed/vikram-cover/1600/600",
+      "creatorTypes": ["Actor/Actress", "Content Creator"],
+      "categories": ["Retail", "Other"],
+      "platforms": [
+        {
+          "platform": "INSTAGRAM",
+          "handle": "vikram.laughs",
+          "url": "https://instagram.com/vikram.laughs",
+          "followers": 456000,
+          "avgViews": 160000,
+          "isPrimary": true
+        },
+        {
+          "platform": "MOJ",
+          "handle": "vikramlaughs",
+          "url": "https://mojapp.in/@vikramlaughs",
+          "followers": 210000,
+          "avgViews": 90000
+        },
+        {
+          "platform": "YOUTUBE",
+          "handle": "vikramlaughs",
+          "url": "https://youtube.com/@vikramlaughs",
+          "followers": 98000,
+          "avgViews": 35000
+        }
+      ],
+      "rates": [
+        {
+          "deliverable": "INSTA_REEL",
+          "pricePaise": 4000000,
+          "note": "Brand integrated sketch"
+        },
+        {
+          "deliverable": "YT_SHORT",
+          "pricePaise": 1500000,
+          "note": "Sketch cut-down"
+        },
+        {
+          "deliverable": "EVENT_APPEARANCE",
+          "pricePaise": 6000000,
+          "note": "Stand-up set, 20 min"
+        }
+      ],
+      "samples": [
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/vikram-1/1080/1350",
+          "title": "Office sketch series"
+        },
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/vikram-2/1080/1350",
+          "title": "Wedding season special"
+        },
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/vikram-3/1080/1350",
+          "title": "Live show, Sector 17"
+        },
+        {
+          "kind": "LINK",
+          "url": "https://instagram.com/reel/vikram-traffic",
+          "title": "Chandigarh traffic reel"
+        }
+      ],
+      "payout": {
+        "upiId": "vikram.singh@okicici",
+        "pan": "HSVPS1357W",
+        "legalName": "Vikram Singh",
+        "gstin": "04HSVPS1357W1Z8"
+      },
+      "verified": true
+    },
+    {
+      "phone": "+918100000009",
+      "username": "aisha.learns",
+      "displayName": "Aisha Khan",
+      "bio": "Study tips, exam strategy and coaching-centre reviews for Class 10–12 students.",
+      "city": "Lucknow",
+      "languages": ["hi", "ur", "en"],
+      "gender": "FEMALE",
+      "dateOfBirth": "1997-01-11",
+      "avatar": "images/aisha.learns.webp",
+      "cover": "https://picsum.photos/seed/aisha-cover/1600/600",
+      "creatorTypes": ["Content Creator", "Anchor"],
+      "categories": ["Education & Coaching"],
+      "platforms": [
+        {
+          "platform": "YOUTUBE",
+          "handle": "aishalearns",
+          "url": "https://youtube.com/@aishalearns",
+          "followers": 175000,
+          "avgViews": 52000,
+          "isPrimary": true
+        },
+        {
+          "platform": "INSTAGRAM",
+          "handle": "aisha.learns",
+          "url": "https://instagram.com/aisha.learns",
+          "followers": 64000,
+          "avgViews": 19000
+        }
+      ],
+      "rates": [
+        {
+          "deliverable": "YT_VIDEO",
+          "pricePaise": 2200000,
+          "note": "Coaching review / study plan"
+        },
+        {
+          "deliverable": "YT_SHORT",
+          "pricePaise": 500000,
+          "note": "Exam tip short"
+        },
+        {
+          "deliverable": "INSTA_REEL",
+          "pricePaise": 600000,
+          "note": "Study-with-me reel"
+        }
+      ],
+      "samples": [
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/aisha-1/1080/1350",
+          "title": "Board exam planner"
+        },
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/aisha-2/1080/1350",
+          "title": "Coaching centre visit"
+        },
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/aisha-3/1080/1350",
+          "title": "Library study session"
+        }
+      ],
+      "payout": {
+        "upiId": "aisha.khan@oksbi",
+        "pan": "JKAPK2468X",
+        "legalName": "Aisha Khan"
+      },
+      "verified": false
+    },
+    {
+      "phone": "+918100000010",
+      "username": "rohan.clicks",
+      "displayName": "Rohan Das",
+      "bio": "Product and food photographer. Menu shoots, catalogues and behind-the-scenes reels.",
+      "city": "Noida",
+      "languages": ["bn", "hi", "en"],
+      "gender": "MALE",
+      "dateOfBirth": "1991-06-25",
+      "avatar": "images/rohan.clicks.webp",
+      "cover": "https://picsum.photos/seed/rohan-cover/1600/600",
+      "creatorTypes": ["Photographer", "Video Editor"],
+      "categories": ["Food & Restaurants", "Retail"],
+      "platforms": [
+        {
+          "platform": "INSTAGRAM",
+          "handle": "rohan.clicks",
+          "url": "https://instagram.com/rohan.clicks",
+          "followers": 38000,
+          "avgViews": 11000,
+          "isPrimary": true
+        },
+        {
+          "platform": "X",
+          "handle": "rohanclicks",
+          "url": "https://x.com/rohanclicks",
+          "followers": 6000,
+          "avgViews": 1500
+        }
+      ],
+      "rates": [
+        {
+          "deliverable": "CUSTOM",
+          "customLabel": "Menu photoshoot (20 dishes)",
+          "pricePaise": 2000000,
+          "note": "Edited photos in 5 days"
+        },
+        {
+          "deliverable": "CUSTOM",
+          "customLabel": "Product catalogue (50 SKUs)",
+          "pricePaise": 3000000,
+          "note": "White background + lifestyle"
+        },
+        {
+          "deliverable": "INSTA_REEL",
+          "pricePaise": 450000,
+          "note": "BTS reel of the shoot"
+        }
+      ],
+      "samples": [
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/rohan-1/1080/1350",
+          "title": "Café menu shoot"
+        },
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/rohan-2/1080/1350",
+          "title": "Jewellery catalogue"
+        },
+        {
+          "kind": "IMAGE",
+          "image": "https://picsum.photos/seed/rohan-3/1080/1350",
+          "title": "Bakery flat-lays"
+        }
+      ],
+      "payout": {
+        "upiId": "rohan.das@okaxis",
+        "pan": "KDRPD3579Z",
+        "legalName": "Rohan Das",
+        "gstin": "09KDRPD3579Z1Z2"
+      },
+      "verified": true
+    }
+  ]
+}
