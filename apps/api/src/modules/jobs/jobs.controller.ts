@@ -103,7 +103,10 @@ export class JobsController {
 
   @Get("creators/me/contracts")
   @ApiZodQuery(contractListQuerySchema)
-  @ApiOperation({ summary: "My active/past contracts", description: "?status= filters by ContractStatus." })
+  @ApiOperation({
+    summary: "My active/past contracts",
+    description: "?status= filters by ContractStatus.",
+  })
   myContracts(
     @CurrentUser("id") userId: string,
     @Query(new ZodValidationPipe(contractListQuerySchema)) query: ContractListQuery,
