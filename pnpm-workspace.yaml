@@ -24,6 +24,10 @@ overrides:
   # @prisma/config cannot use (prisma generate then dies with
   # "TypeError: members.map is not a function").
   effect: ">=3.22.1 <4"
+  # Command injection on Windows (critical), via eslint. Patched in 7.1.0.
+  cross-spawn: ">=7.1.0 <8"
+  # Memory-exhaustion DoS via unbounded pongs (high), via socket.io-client. Patched in 8.23.0.
+  ws: ">=8.23.0 <9"
 
 auditConfig:
   # GHSA-ggr8-5vv4-36mx (high): stack exhaustion in deepmerge-ts < 8.0.0, via
