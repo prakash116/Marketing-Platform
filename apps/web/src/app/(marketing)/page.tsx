@@ -19,9 +19,9 @@ import {
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: { absolute: `${BRAND_NAME} · All your marketing in one app` },
+  title: { absolute: `${BRAND_NAME} · Turn local potential into lasting business growth` },
   description:
-    "WhatsApp, social posts, Google + Meta ads and local creators. Plans from ₹299/month.",
+    "Reach customers, collaborate with creators, and track marketing performance in one workspace.",
 };
 
 export default async function HomePage() {
@@ -57,7 +57,7 @@ export default async function HomePage() {
         <div className="mx-auto max-w-320">
           {/* The page's one h1 is the brand tagline (also the <title>); each slide has its own h2. */}
           <h1 id="hero-title" className="sr-only">
-            All your marketing in one app
+            Turn local potential into lasting business growth
           </h1>
           <HeroCarousel slides={slides} />
         </div>

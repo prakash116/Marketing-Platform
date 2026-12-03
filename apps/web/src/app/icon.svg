@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Aurevia">
+  <defs>
+    <linearGradient id="warm" x1="0" y1="1" x2=".7" y2="0">
+      <stop offset="0" stop-color="#ff272c"/>
+      <stop offset=".48" stop-color="#ff8017"/>
+      <stop offset="1" stop-color="#ffbb08"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#006ee9"/>
+      <stop offset="1" stop-color="#039afa"/>
+    </linearGradient>
+    <radialGradient id="spark">
+      <stop offset="0" stop-color="#4b13ff"/>
+      <stop offset="1" stop-color="#7130fa"/>
+    </radialGradient>
+  </defs>
+  <path d="M35 215 111 67 Q128 34 146 67 L155 85" fill="none" stroke="url(#warm)" stroke-width="37" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M155 85 222 215" fill="none" stroke="url(#blue)" stroke-width="37" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M128 143 Q133 169 155 177 Q133 184 128 210 Q122 184 101 177 Q122 170 128 143Z" fill="url(#spark)"/>
+</svg>

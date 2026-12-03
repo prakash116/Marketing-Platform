@@ -39,3 +39,7 @@ auditConfig:
   # Remove this entry once prisma ships a release that depends on v8.
   ignoreGhsas:
     - GHSA-ggr8-5vv4-36mx
+
+minimumReleaseAgeExclude:
+  - "@tanstack/react-virtual@3.14.30"
+  - "@tanstack/virtual-core@3.19.15"

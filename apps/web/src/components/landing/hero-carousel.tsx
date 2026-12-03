@@ -310,8 +310,8 @@ function SlideBody({
 }) {
   const credit = slide.image?.credit;
   return (
-    <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)] lg:gap-10 xl:gap-16">
-      <div className="max-w-xl">
+    <div className="grid items-center gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)] lg:grid-rows-[auto_auto_auto] lg:gap-x-10 lg:gap-y-0 xl:gap-x-16">
+      <div className="max-w-xl lg:col-start-1 lg:row-start-1">
         <span className="inline-flex items-center rounded-full bg-primary-soft px-3 py-1 text-[12px] leading-5 font-semibold text-primary-soft-foreground">
           {slide.eyebrow}
         </span>
@@ -328,46 +328,10 @@ function SlideBody({
         <Text variant="body-lg" tone="secondary" className="mt-4 max-w-lg">
           {slide.description}
         </Text>
-        <ul className="mt-5 grid gap-2">
-          {slide.points.map((point) => (
-            <li
-              key={point}
-              className="flex items-start gap-2.5 text-[14px] leading-5 text-text-secondary"
-            >
-              <CircleCheck className="mt-px size-4.5 shrink-0 text-success" aria-hidden="true" />
-              {point}
-            </li>
-          ))}
-        </ul>
-        <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:gap-3">
-          <Button size="lg" asChild>
-            {/* Prefetch only signup, the conversion path; most other pages don't exist yet. */}
-            <Link
-              href={asRoute(slide.primaryCta.href)}
-              prefetch={slide.primaryCta.href.startsWith("/signup") ? undefined : false}
-            >
-              {slide.primaryCta.title}
-              <ArrowRight aria-hidden="true" />
-            </Link>
-          </Button>
-          {slide.secondaryCta ? (
-            <Button size="lg" variant="secondary" asChild>
-              <Link href={asRoute(slide.secondaryCta.href)} prefetch={false}>
-                {slide.secondaryCta.title}
-              </Link>
-            </Button>
-          ) : null}
-        </div>
       </div>
 
-      <div>
-        <HeroVisual
-          visual={slide.visual}
-          image={slide.image}
-          active={active}
-          // Only the first slide's photo is the LCP image; the rest load lazily.
-          preload={first}
-        />
+      <div className="lg:col-start-2 lg:row-span-3 lg:row-start-1">
+        <HeroVisual visual={slide.visual} image={slide.image} active={active} preload={first} />
         {credit ? (
           <p className="mt-2 text-right text-[11px] leading-4 text-muted-foreground">
             Photo:{" "}
@@ -381,6 +345,37 @@ function SlideBody({
             </a>
             {credit.license ? ` · ${credit.license}` : null}
           </p>
+        ) : null}
+      </div>
+
+      <ul className="grid max-w-xl gap-2 lg:col-start-1 lg:row-start-2 lg:mt-5">
+        {slide.points.map((point) => (
+          <li
+            key={point}
+            className="flex items-start gap-2.5 text-[14px] leading-5 text-text-secondary"
+          >
+            <CircleCheck className="mt-px size-4.5 shrink-0 text-success" aria-hidden="true" />
+            {point}
+          </li>
+        ))}
+      </ul>
+      <div className="flex max-w-xl flex-col gap-2 sm:flex-row sm:gap-3 lg:col-start-1 lg:row-start-3 lg:mt-7">
+        <Button size="lg" asChild>
+          {/* Prefetch only signup, the conversion path; most other pages don't exist yet. */}
+          <Link
+            href={asRoute(slide.primaryCta.href)}
+            prefetch={slide.primaryCta.href.startsWith("/signup") ? undefined : false}
+          >
+            {slide.primaryCta.title}
+            <ArrowRight aria-hidden="true" />
+          </Link>
+        </Button>
+        {slide.secondaryCta ? (
+          <Button size="lg" variant="secondary" asChild>
+            <Link href={asRoute(slide.secondaryCta.href)} prefetch={false}>
+              {slide.secondaryCta.title}
+            </Link>
+          </Button>
         ) : null}
       </div>
     </div>

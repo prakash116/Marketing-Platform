@@ -3,6 +3,7 @@ import { BadgeCheck } from "lucide-react";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 
+import { env } from "@/config/env";
 import { ApiError, api } from "@/lib/api/client";
 
 import { publicProfileCopy } from "./copy";
@@ -46,7 +47,14 @@ export default async function PublicProfilePage({ params }: PageProps<"/c/[usern
     <div className="min-h-dvh bg-background">
       {profile.coverUrl ? (
         <div className="relative h-40 w-full sm:h-56">
-          <Image src={profile.coverUrl} alt="" fill className="object-cover" priority />
+          <Image
+            src={profile.coverUrl}
+            alt=""
+            fill
+            unoptimized={env.NEXT_PUBLIC_APP_ENV === "development"}
+            className="object-cover"
+            priority
+          />
         </div>
       ) : (
         <div className="h-24 w-full bg-primary-soft sm:h-32" />
@@ -61,6 +69,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/c/[usern
                 alt={profile.displayName}
                 width={96}
                 height={96}
+                unoptimized={env.NEXT_PUBLIC_APP_ENV === "development"}
                 className="size-full object-cover"
               />
             ) : (
@@ -146,6 +155,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/c/[usern
                       src={sample.thumbUrl ?? sample.imageUrl}
                       alt={sample.title ?? ""}
                       fill
+                      unoptimized={env.NEXT_PUBLIC_APP_ENV === "development"}
                       className="object-cover"
                     />
                   </div>

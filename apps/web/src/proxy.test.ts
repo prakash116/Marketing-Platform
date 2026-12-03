@@ -48,7 +48,9 @@ describe("proxy: role gating", () => {
   });
 
   it("leaves unrelated routes alone", () => {
-    const response = proxy(makeRequest("/login"));
-    expect(response.headers.get("location")).toBeNull();
+    for (const path of ["/login", "/creators", "/creators/featured"]) {
+      const response = proxy(makeRequest(path));
+      expect(response.headers.get("location")).toBeNull();
+    }
   });
 });

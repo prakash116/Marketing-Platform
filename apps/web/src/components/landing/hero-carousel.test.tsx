@@ -41,7 +41,7 @@ describe("HeroCarousel", () => {
     expect(panels).toHaveLength(4);
     expect(panels[0]).not.toHaveAttribute("inert");
     expect(panels[1]).toHaveAttribute("inert");
-    expect(screen.getByText("Get paid to create")).toBeInTheDocument();
+    expect(screen.getByText("Grow your business")).toBeInTheDocument();
   });
 
   it("moves with the arrow buttons and wraps around", async () => {
@@ -101,12 +101,12 @@ describe("HeroCarousel", () => {
     expect(screen.getByRole("button", { name: "Play slideshow" })).toBeInTheDocument();
   });
 
-  it("links each CTA to the right signup", () => {
+  it("links creator discovery and agency signup to their routes", () => {
     render(<HeroCarousel slides={heroSlidesRecord} />);
 
-    expect(screen.getByRole("link", { name: /Join as a creator/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Browse creators/ })).toHaveAttribute(
       "href",
-      "/signup?as=creator",
+      "/creators",
     );
     expect(screen.getByRole("link", { name: /Start as an agency/ })).toHaveAttribute(
       "href",

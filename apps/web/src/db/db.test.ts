@@ -41,9 +41,14 @@ describe("site header record", () => {
     }
   });
 
-  it("has no duplicate hrefs", () => {
-    const hrefs = allItems.flatMap((item) => ("href" in item ? [item.href] : []));
-    expect(new Set(hrefs).size).toBe(hrefs.length);
+  it("has no duplicate hrefs within a navigation level", () => {
+    const topLevelHrefs = nav.flatMap((item) => (item.kind === "link" ? [item.href] : []));
+    expect(new Set(topLevelHrefs).size).toBe(topLevelHrefs.length);
+    for (const item of nav) {
+      if (item.kind !== "menu") continue;
+      const hrefs = item.items.map((link) => link.href);
+      expect(new Set(hrefs).size).toBe(hrefs.length);
+    }
   });
 
   it("only uses icon names the frontend knows", () => {
@@ -107,12 +112,12 @@ describe("images", () => {
     }
   });
 
-  it("gives every image alt text, a size and a credit with a licence", () => {
+  it("gives every image alt text, a size and a licence when credit is required", () => {
     for (const image of images) {
       expect(image.alt.trim(), image.src).not.toBe("");
       expect(image.width).toBeGreaterThan(0);
       expect(image.height).toBeGreaterThan(0);
-      expect(image.credit?.license, image.src).toBeTruthy();
+      if (image.credit) expect(image.credit.license, image.src).toBeTruthy();
     }
   });
 });

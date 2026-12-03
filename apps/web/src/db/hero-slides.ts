@@ -4,36 +4,31 @@ import type { HeroSlide } from "@/types/site";
  * Mock record for `GET /site/hero-slides`, the landing page carousel.
  * Read only through `getHeroSlides()` in `src/lib/api/site.ts`.
  *
- * PLACEHOLDER CONTENT: names, amounts and results in the `visual` previews are
- * examples for the design, not real customer data. Replace before launch.
- *
- * PHOTOS are Wikimedia Commons stand-ins (CC BY / CC BY-SA; the credit is shown
- * under each photo, as the licence requires). They show real people without
- * model releases, so they must not stay in marketing: replace them with
- * licensed or own photos before launch.
+ * Product preview metrics remain illustrative, not real customer results.
+ * Banner photos are derived from the four references supplied for this page.
  */
 export const heroSlidesRecord: HeroSlide[] = [
   {
     id: "business",
     tabLabel: "Business",
-    eyebrow: "For local businesses",
-    title: "All your marketing",
-    highlight: "in one app",
+    eyebrow: "For businesses",
+    title: "Turn local potential into",
+    highlight: "lasting business growth",
     description:
-      "WhatsApp, social posts, Google + Meta ads and local creators. Plans from ₹299/month.",
-    points: ["No card needed", "Set up in 60 seconds", "Help in Hindi + English on WhatsApp"],
+      "Aurevia helps businesses reach customers, collaborate with creators, and track marketing performance.",
+    points: [
+      "Reach relevant customers through targeted campaigns.",
+      "Find local creators who fit your brand.",
+      "Simplify campaign management in one workspace.",
+      "Measure what matters: spending, leads and results.",
+    ],
     primaryCta: { title: "Start free", href: "/signup" },
     secondaryCta: { title: "Book a demo", href: "/demo" },
     image: {
-      src: "/images/landing/business.jpg",
-      alt: "A shopkeeper waiting for customers among bright sarees in his clothes shop",
-      width: 1920,
-      height: 1440,
-      credit: {
-        name: "Bhaiyaji Smile 123",
-        url: "https://commons.wikimedia.org/wiki/File:Shopkeeper_selling_traditional_clothes_01.jpg",
-        license: "CC BY-SA 4.0",
-      },
+      src: "/images/landing/hero-business-v2.webp",
+      alt: "A textile shop owner smiling behind a counter of colourful fabrics",
+      width: 1448,
+      height: 1086,
     },
     visual: {
       metricLabel: "Ad results this week",
@@ -59,46 +54,42 @@ export const heroSlidesRecord: HeroSlide[] = [
   {
     id: "creators",
     tabLabel: "Creators",
-    eyebrow: "For creators",
-    title: "Get paid to create",
-    highlight: "for brands near you",
+    eyebrow: "Creator collaborations",
+    title: "Grow your business",
+    highlight: "with the right creators",
     description:
-      "Find paid briefs from local brands, apply in one tap and get paid safely to your bank.",
+      "Aurevia connects businesses with relevant creators to share authentic stories and measure campaign results.",
     points: [
-      "Free to join",
-      "Payment held safely until work is approved",
-      "Briefs from brands in your city",
+      "Find your match: Discover creators relevant to your audience.",
+      "Showcase your products: Bring your brand to life through engaging content.",
+      "Simplify collaborations: Manage briefs, content and approvals together.",
+      "Measure campaign performance: Track reach, engagement and results.",
     ],
-    primaryCta: { title: "Join as a creator", href: "/signup?as=creator" },
-    secondaryCta: { title: "Browse briefs", href: "/briefs" },
+    primaryCta: { title: "Browse creators", href: "/creators" },
+    secondaryCta: { title: "Start free", href: "/signup" },
     image: {
-      src: "/images/landing/creators.jpg",
-      alt: "A creator's desk with a laptop, makeup palette and brushes",
-      width: 1920,
-      height: 1280,
-      credit: {
-        name: "geehairimages",
-        url: "https://commons.wikimedia.org/wiki/File:Beauty_blogger_and_influencer_concept_image.jpg",
-        license: "CC BY 2.0",
-      },
+      src: "/images/landing/hero-creators-v2.webp",
+      alt: "A creator filming a cafe video with a phone on a tripod",
+      width: 1448,
+      height: 1086,
     },
     visual: {
-      metricLabel: "Earnings this month",
-      metricValue: "₹18,400",
-      metricBadge: "4 briefs",
+      metricLabel: "Creator discovery",
+      metricValue: "Find your fit",
+      metricBadge: "Local talent",
       bars: [20, 35, 30, 50, 45, 65, 90],
       cards: [
         {
           icon: "megaphone",
           tone: "accent",
-          title: "New brief: Diwali reel",
-          meta: "Sharma Sweets · ₹2,500 · Jaipur",
+          title: "Creator shortlist ready",
+          meta: "Local talent · ready to review",
         },
         {
           icon: "badge-indian-rupee",
           tone: "success",
-          title: "Payment received",
-          meta: "Glow Salon · ₹3,000 · today",
+          title: "Campaign brief approved",
+          meta: "Content collaboration · in progress",
         },
       ],
     },
@@ -107,27 +98,23 @@ export const heroSlidesRecord: HeroSlide[] = [
     id: "agencies",
     tabLabel: "Agencies",
     eyebrow: "For agencies",
-    title: "Run every client",
-    highlight: "from one dashboard",
+    title: "Grow your agency.",
+    highlight: "Deliver more for clients.",
     description:
-      "Manage many businesses, campaigns and creators from one login, and send each client one clear report.",
+      "Manage client campaigns, collaborate with creators, and track results in one connected workspace.",
     points: [
-      "Switch between clients in one click",
-      "Hire creators for client campaigns",
-      "One report per client, in ₹",
+      "Simplify campaign management: Organise client campaigns in one place.",
+      "Find relevant creators: Match each brand with suitable talent.",
+      "Speed up approvals: Keep briefs, feedback, and content together.",
+      "Measure what matters: Track campaign budgets, performance, and results.",
     ],
     primaryCta: { title: "Start as an agency", href: "/signup?as=agency" },
     secondaryCta: { title: "Book a demo", href: "/demo" },
     image: {
-      src: "/images/landing/agencies.jpg",
-      alt: "Two colleagues discussing work on a laptop in a shared office",
-      width: 1920,
-      height: 1280,
-      credit: {
-        name: "Francesco Tosoni",
-        url: "https://commons.wikimedia.org/wiki/File:Wikimania_2026._Le_Loft_(01594).JPG",
-        license: "CC BY-SA 4.0",
-      },
+      src: "/images/landing/hero-agencies-v2.webp",
+      alt: "An agency team collaborating around a laptop and campaign materials",
+      width: 1448,
+      height: 1086,
     },
     visual: {
       metricLabel: "Active clients",
@@ -154,46 +141,42 @@ export const heroSlidesRecord: HeroSlide[] = [
     id: "services",
     tabLabel: "Tech services",
     tabShortLabel: "Services",
-    eyebrow: "Done for you",
-    title: "We build it",
-    highlight: "and run it for you",
+    eyebrow: "For tech services",
+    title: "Turn your tech expertise",
+    highlight: "into business growth",
     description:
-      "SEO, WhatsApp and ads automation, tech consulting, and custom websites and apps, built by our team.",
+      "Showcase your services, attract business clients, and manage marketing campaigns through Aurevia.",
     points: [
-      "SEO + Google Profile automation",
-      "WhatsApp and ads automation",
-      "Websites, apps and tech consulting",
+      "Showcase expertise: Highlight your services, portfolio, and success stories.",
+      "Reach relevant clients: Connect with businesses seeking technology solutions.",
+      "Simplify marketing: Manage campaigns across channels in one workspace.",
+      "Measure results: Track campaign performance, budgets, and enquiries.",
     ],
     primaryCta: { title: "Book a free call", href: "/demo" },
     secondaryCta: { title: "See services", href: "/services" },
     image: {
-      src: "/images/landing/services.jpg",
-      alt: "A developer typing on a laptop at a team workspace",
-      width: 1920,
-      height: 1280,
-      credit: {
-        name: "Gaelle Berton",
-        url: "https://commons.wikimedia.org/wiki/File:Wikimania_2014_-_Day_1_-_Hackathon_participants_05.JPG",
-        license: "CC BY-SA 3.0",
-      },
+      src: "/images/landing/hero-tech-v2.webp",
+      alt: "Technology specialists working together at a desktop computer",
+      width: 1448,
+      height: 1086,
     },
     visual: {
-      metricLabel: "Website build",
-      metricValue: "Week 3 of 4",
-      metricBadge: "On track",
+      metricLabel: "Service portfolio",
+      metricValue: "Ready to share",
+      metricBadge: "Published",
       bars: [30, 45, 60, 80],
       cards: [
         {
           icon: "search",
           tone: "success",
-          title: "SEO: Google Profile updated",
-          meta: "12 reviews replied · auto",
+          title: "Expertise showcased",
+          meta: "Services · portfolio · results",
         },
         {
           icon: "send",
           tone: "accent",
-          title: "WhatsApp flow live",
-          meta: "Booking bot · 24×7",
+          title: "New client enquiry",
+          meta: "Business opportunity · today",
         },
       ],
     },

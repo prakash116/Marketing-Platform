@@ -36,7 +36,9 @@ const ROLE_ROUTE_PREFIXES: { prefix: string; role: UserRole }[] = [
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const match = ROLE_ROUTE_PREFIXES.find(({ prefix }) => pathname.startsWith(prefix));
+  const match = ROLE_ROUTE_PREFIXES.find(
+    ({ prefix }) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
   if (match) {
     const currentRole = request.cookies.get(ROLE_COOKIE)?.value;
     if (!currentRole) {

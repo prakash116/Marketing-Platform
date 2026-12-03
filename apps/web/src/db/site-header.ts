@@ -37,8 +37,8 @@ export const siteHeaderRecord: SiteHeaderData = {
         {
           icon: "users",
           title: "Creators",
-          description: "Hire local influencers, pay safely",
-          href: "/features/creators",
+          description: "Explore local influencers and their work",
+          href: "/creators",
         },
         {
           icon: "map-pin",

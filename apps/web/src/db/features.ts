@@ -64,9 +64,9 @@ export const featuresRecord: FeatureSection = {
       icon: "users",
       tone: "info",
       title: "Creators",
-      description: "Hire local influencers and pay them safely.",
-      highlights: ["Local creators", "Safe payments"],
-      href: "/features/creators",
+      description: "Discover local creators who fit your brand and audience.",
+      highlights: ["Local creators", "Brand fit"],
+      href: "/creators",
       size: "normal",
     },
     {

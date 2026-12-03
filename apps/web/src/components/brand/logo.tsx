@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 import { BRAND_NAME } from "@/config/brand";
@@ -9,9 +9,9 @@ import type { Route } from "next";
 export type LogoSize = 28 | 32 | 36;
 
 const markSize: Record<LogoSize, string> = {
-  28: "size-7 [&_svg]:size-4",
-  32: "size-8 [&_svg]:size-[18px]",
-  36: "size-9 [&_svg]:size-5",
+  28: "size-7",
+  32: "size-8",
+  36: "size-9",
 };
 
 const wordmarkSize: Record<LogoSize, string> = {
@@ -19,6 +19,16 @@ const wordmarkSize: Record<LogoSize, string> = {
   32: "text-[18px]",
   36: "text-[20px]",
 };
+
+const wordmarkColors = [
+  "#0789ed",
+  "#ff5314",
+  "#ffb900",
+  "#00b659",
+  "#079be8",
+  "#6121eb",
+  "#ff5314",
+] as const;
 
 export interface LogoProps {
   size?: LogoSize;
@@ -42,28 +52,31 @@ export function Logo({
   return (
     <Link
       href={href}
-      aria-label={withWordmark ? undefined : `${BRAND_NAME} home`}
+      aria-label={withWordmark ? BRAND_NAME : `${BRAND_NAME} home`}
       className={cn("inline-flex shrink-0 items-center gap-2.5 rounded-md", className)}
     >
-      <span
+      <Image
+        src="/icon.svg"
+        alt=""
+        width={size}
+        height={size}
+        unoptimized
         aria-hidden="true"
-        className={cn(
-          "inline-flex items-center justify-center rounded-[25%] bg-primary text-primary-foreground",
-          markSize[size],
-          markClassName,
-        )}
-      >
-        <Sparkles strokeWidth={2.25} />
-      </span>
+        className={cn("shrink-0", markSize[size], markClassName)}
+      />
       {withWordmark ? (
         <span
           className={cn(
-            "font-display leading-none font-extrabold tracking-[-0.01em] text-foreground",
+            "font-display leading-none font-extrabold tracking-[0.03em] uppercase",
             wordmarkSize[size],
             wordmarkClassName,
           )}
         >
-          {BRAND_NAME}
+          {Array.from(BRAND_NAME).map((letter, index) => (
+            <span key={`${letter}-${index}`} style={{ color: wordmarkColors[index] }}>
+              {letter}
+            </span>
+          ))}
         </span>
       ) : null}
     </Link>
