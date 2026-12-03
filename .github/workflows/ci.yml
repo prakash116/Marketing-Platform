@@ -121,6 +121,10 @@ jobs:
             --entrypoint bash cgr.dev/chainguard/minio:latest -c \
             "mc mb --ignore-existing local/aurevia-media-dev && mc anonymous set download local/aurevia-media-dev/creators"
 
+      # config.e2e-spec boots dist/main.js to prove bad env refuses to start.
+      - name: Build API and its dependencies
+        run: pnpm --filter "@aurevia/api..." build
+
       - name: e2e tests
         run: pnpm --filter @aurevia/api test:e2e
 
@@ -169,6 +173,10 @@ jobs:
 
       - name: Build web and its dependencies
         run: pnpm --filter "@aurevia/web..." build
+
+      # The seed needs a generated Prisma client, and "Start API" runs dist/main.js.
+      - name: Build API and its dependencies
+        run: pnpm --filter "@aurevia/api..." build
 
       - name: Migrate and seed
         run: pnpm db:deploy && pnpm db:seed
