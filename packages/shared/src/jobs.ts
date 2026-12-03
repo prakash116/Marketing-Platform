@@ -143,6 +143,11 @@ export const businessJobListQuerySchema = cursorQuerySchema.extend({
 });
 export type BusinessJobListQuery = z.infer<typeof businessJobListQuerySchema>;
 
+export const contractListQuerySchema = cursorQuerySchema.extend({
+  status: z.enum(enumValues(ContractStatus)).optional(),
+});
+export type ContractListQuery = z.infer<typeof contractListQuerySchema>;
+
 // ---------------------------------------------------------------------------------------------
 // Creator: apply / withdraw
 // ---------------------------------------------------------------------------------------------

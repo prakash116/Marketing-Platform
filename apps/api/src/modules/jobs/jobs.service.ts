@@ -133,15 +133,21 @@ export class JobsService {
         status: JobStatus.OPEN,
         applyBy: { gt: new Date() },
         budgetMaxPaise: { gte: lowestRate },
-        ...(creator.cityId ? { OR: [{ cityId: creator.cityId }, { cityId: null }] } : {}),
-        ...(typeIds.length || categoryIds.length
-          ? {
-              OR: [
-                ...(typeIds.length ? [{ creatorTypeIds: { hasSome: typeIds } }] : []),
-                ...(categoryIds.length ? [{ categoryIds: { hasSome: categoryIds } }] : []),
-              ],
-            }
-          : {}),
+        // Two separate OR groups (city, niche) must both hold, so they go under AND —
+        // spreading two `OR` keys into one object would silently drop the first.
+        AND: [
+          ...(creator.cityId ? [{ OR: [{ cityId: creator.cityId }, { cityId: null }] }] : []),
+          ...(typeIds.length || categoryIds.length
+            ? [
+                {
+                  OR: [
+                    ...(typeIds.length ? [{ creatorTypeIds: { hasSome: typeIds } }] : []),
+                    ...(categoryIds.length ? [{ categoryIds: { hasSome: categoryIds } }] : []),
+                  ],
+                },
+              ]
+            : []),
+        ],
       },
       include: jobListInclude,
       orderBy: { createdAt: "desc" },

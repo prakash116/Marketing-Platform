@@ -48,6 +48,12 @@ export class BusinessJobsController {
     return this.businessJobs.listMine(userId, query);
   }
 
+  @Get("jobs/:id")
+  @ApiOperation({ summary: "One of my jobs, full detail (ownership-scoped)" })
+  getDetail(@CurrentUser("id") userId: string, @Param("id", idParam) id: string) {
+    return this.businessJobs.getDetail(userId, id);
+  }
+
   @Post("jobs/:id/close")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Close a job to new applications" })

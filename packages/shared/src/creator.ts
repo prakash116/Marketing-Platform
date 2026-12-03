@@ -654,6 +654,29 @@ export interface PublicCreatorProfile {
   updatedAt: string;
 }
 
+/** Public directory card. Deliberately excludes private account and payout fields. */
+export interface PublicCreatorListItem {
+  username: string;
+  displayName: string;
+  bio: string | null;
+  avatarUrl: string | null;
+  coverUrl: string | null;
+  city: string | null;
+  types: string[];
+  categories: string[];
+  totalFollowers: number;
+  platforms: Platform[];
+  startingPricePaise: number | null;
+  isVerified: boolean;
+}
+
+export const publicCreatorListQuerySchema = pageQuerySchema.extend({
+  q: z.string().trim().max(100).optional(),
+  city: z.string().trim().max(80).optional(),
+  sort: z.enum(["popular", "newest"]).default("popular"),
+});
+export type PublicCreatorListQuery = z.infer<typeof publicCreatorListQuerySchema>;
+
 export interface AdminCreatorListItem {
   id: string;
   userId: string;

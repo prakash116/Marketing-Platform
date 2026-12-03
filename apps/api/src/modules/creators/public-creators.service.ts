@@ -4,12 +4,16 @@ import {
   LANGUAGES,
   type LookupsResponse,
   PLATFORMS,
+  type PublicCreatorListItem,
+  type PublicCreatorListQuery,
   type PublicCreatorProfile,
 } from "@aurevia/shared";
 import { HttpStatus, Injectable } from "@nestjs/common";
+import { type Prisma } from "@prisma/client";
 import { CacheKeys, CacheTtl } from "../../common/cache-keys";
 import { AppException } from "../../common/exceptions/app.exception";
 import { type RequestMeta } from "../../common/utils/request-meta";
+import { type Paginated, paginatePage, toPrismaPage } from "../../common/utils/pagination";
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import { RedisService } from "../../infra/redis/redis.service";
 import { ProfileViewsService } from "../profile-views/profile-views.service";
@@ -25,6 +29,67 @@ export class PublicCreatorsService {
     private readonly serializer: CreatorSerializer,
     private readonly profileViews: ProfileViewsService,
   ) {}
+
+  async list(query: PublicCreatorListQuery): Promise<Paginated<PublicCreatorListItem>> {
+    const q = query.q?.trim();
+    const city = query.city?.trim();
+    const where: Prisma.CreatorProfileWhereInput = {
+      status: "ACTIVE",
+      username: { not: null },
+      user: { deletedAt: null, status: "ACTIVE" },
+      ...(city && { city: { name: { equals: city, mode: "insensitive" } } }),
+      ...(q && {
+        OR: [
+          { displayName: { contains: q, mode: "insensitive" } },
+          { username: { contains: q.toLowerCase() } },
+          { bio: { contains: q, mode: "insensitive" } },
+          { city: { name: { contains: q, mode: "insensitive" } } },
+          { types: { some: { creatorType: { name: { contains: q, mode: "insensitive" } } } } },
+          { categories: { some: { category: { name: { contains: q, mode: "insensitive" } } } } },
+        ],
+      }),
+    };
+    const [total, rows] = await this.prisma.$transaction([
+      this.prisma.creatorProfile.count({ where }),
+      this.prisma.creatorProfile.findMany({
+        where,
+        include: {
+          avatar: true,
+          cover: true,
+          city: true,
+          types: { include: { creatorType: true } },
+          categories: { include: { category: true } },
+          platforms: { select: { platform: true } },
+          rates: { select: { pricePaise: true } },
+        },
+        orderBy:
+          query.sort === "newest"
+            ? [{ createdAt: "desc" }, { id: "asc" }]
+            : [{ totalFollowers: "desc" }, { id: "asc" }],
+        ...toPrismaPage(query),
+      }),
+    ]);
+    return paginatePage(
+      rows.map((row) => ({
+        username: row.username!,
+        displayName: row.displayName ?? row.username!,
+        bio: row.bio,
+        avatarUrl: this.serializer.mediaRef(row.avatar)?.url ?? null,
+        coverUrl: this.serializer.mediaRef(row.cover)?.url ?? null,
+        city: row.city?.name ?? null,
+        types: row.types.map((type) => type.creatorType.name),
+        categories: row.categories.map((category) => category.category.name),
+        totalFollowers: row.totalFollowers,
+        platforms: [...new Set(row.platforms.map((platform) => platform.platform))],
+        startingPricePaise: row.rates.length
+          ? Math.min(...row.rates.map((rate) => rate.pricePaise))
+          : null,
+        isVerified: row.verificationStatus === "VERIFIED",
+      })),
+      total,
+      query,
+    );
+  }
 
   /**
    * Only ACTIVE creators. Cached 10 min; every profile change clears the cache.

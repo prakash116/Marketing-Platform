@@ -10,6 +10,7 @@ import {
   type CursorMeta,
   DeliveryStatus,
   type InviteCreatorInput,
+  type JobDetail,
   type JobListItem,
   JobStatus,
   type ReviewDeliveryInput,
@@ -86,6 +87,26 @@ export class BusinessJobsService {
       include: jobListInclude,
     });
     return this.jobs.toListItem(job);
+  }
+
+  /** A business only ever sees detail for its own job — unlike `JobsService.getDetail`, which
+   *  is also how a creator browses any OPEN job, this one is ownership-scoped. */
+  async getDetail(userId: string, jobId: string): Promise<JobDetail> {
+    const business = await this.business.findProfile(userId);
+    const job = await this.prisma.job.findFirst({
+      where: ownedWhere(jobId, { ownerField: "businessId", ownerId: business.id }),
+      include: jobListInclude,
+    });
+    if (!job) throw jobNotFound();
+
+    return {
+      ...this.jobs.toListItem(job),
+      description: job.description,
+      creatorsNeeded: job.creatorsNeeded,
+      deliverBy: job.deliverBy.toISOString(),
+      status: job.status,
+      myApplication: null,
+    };
   }
 
   async listMine(
