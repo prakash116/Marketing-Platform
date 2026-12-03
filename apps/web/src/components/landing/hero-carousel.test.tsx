@@ -7,6 +7,8 @@ import { heroSlidesRecord } from "@/db/hero-slides";
 import { AUTOPLAY_MS, HeroCarousel } from "./hero-carousel";
 
 const selectedTab = () => screen.getByRole("tab", { selected: true });
+/** Interaction tests must not race the autoplay timer on a slow CI machine. */
+const NO_AUTOPLAY = 24 * 60 * 60 * 1000;
 
 describe("HeroCarousel", () => {
   afterEach(() => {
@@ -46,7 +48,7 @@ describe("HeroCarousel", () => {
 
   it("moves with the arrow buttons and wraps around", async () => {
     const user = userEvent.setup();
-    render(<HeroCarousel slides={heroSlidesRecord} />);
+    render(<HeroCarousel slides={heroSlidesRecord} interval={NO_AUTOPLAY} />);
 
     await user.click(screen.getByRole("button", { name: "Next slide" }));
     expect(selectedTab()).toHaveAccessibleName("Creators");
@@ -58,7 +60,7 @@ describe("HeroCarousel", () => {
 
   it("selects a slide by clicking its tab and moves with arrow keys", async () => {
     const user = userEvent.setup();
-    render(<HeroCarousel slides={heroSlidesRecord} />);
+    render(<HeroCarousel slides={heroSlidesRecord} interval={NO_AUTOPLAY} />);
 
     await user.click(screen.getByRole("tab", { name: "Agencies" }));
     expect(selectedTab()).toHaveAccessibleName("Agencies");
