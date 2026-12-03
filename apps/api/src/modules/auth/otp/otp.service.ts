@@ -1,6 +1,7 @@
 import { ErrorCode, OTP_RESEND_SECONDS } from "@aurevia/shared";
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
 import { AppException } from "../../../common/exceptions/app.exception";
+import { ConfigService } from "../../../config/config.service";
 import { RedisService } from "../../../infra/redis/redis.service";
 import { OTP_PROVIDER, type OtpProvider } from "./otp-provider";
 import { OtpStore } from "./otp-store";
@@ -28,13 +29,23 @@ export class OtpService {
     @Inject(OTP_PROVIDER) private readonly provider: OtpProvider,
     private readonly store: OtpStore,
     private readonly redis: RedisService,
-  ) {}
+    config: ConfigService,
+  ) {
+    this.limitsDisabled = config.get("OTP_DISABLE_RATE_LIMITS");
+  }
+
+  /** CI/e2e only (refused in production by the env schema). */
+  private readonly limitsDisabled: boolean;
 
   get providerName(): string {
     return this.provider.name;
   }
 
   async send(phone: string, ip: string | null): Promise<void> {
+    if (this.limitsDisabled) {
+      await this.provider.send(phone);
+      return;
+    }
     await this.assertNotBlocked(phone);
 
     const redis = this.redis.client;
@@ -89,6 +100,9 @@ export class OtpService {
       return;
     }
 
+    if (this.limitsDisabled) {
+      throw new AppException(HttpStatus.BAD_REQUEST, ErrorCode.OTP_INVALID, "Incorrect code");
+    }
     const fails = await this.hit(keys.fails(phone), OTP_LIMITS.blockSeconds);
     if (fails >= OTP_LIMITS.maxWrongAttempts) {
       await this.redis.client

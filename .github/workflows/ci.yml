@@ -205,7 +205,10 @@ jobs:
           JWT_REFRESH_SECRET: ci-refresh-secret-that-is-long-enough-32
           OTP_PROVIDER: static
           OTP_STATIC_CODE: "123456"
-          OTP_TEST_PHONES: "+919999999991,+919999999992,+919999999993"
+          # e2e/auth.spec.ts gives each browser project its own numbers (9900100 + project + slot).
+          OTP_TEST_PHONES: "+919999999991,+919999999992,+919999999993,+919900100001,+919900100002,+919900100003,+919900100004,+919900100101,+919900100102,+919900100103,+919900100104,+919900100201,+919900100202,+919900100203,+919900100204,+919900100301,+919900100302,+919900100303,+919900100304"
+          # Parallel browser projects share one IP and retry; refused in production.
+          OTP_DISABLE_RATE_LIMITS: "true"
           FIELD_ENCRYPTION_KEY: N++dFWuq/2roiOu/pF1QpL/E8Bvd/J1lAkDtQd+AgwA=
           SWAGGER_ENABLED: "false"
 

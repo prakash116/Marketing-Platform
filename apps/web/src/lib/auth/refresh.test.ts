@@ -94,6 +94,16 @@ describe("refreshAccessToken", () => {
     expect(useAuthStore.getState().session).toBeNull();
   });
 
+  it("treats 204 (no refresh cookie, signed out) as no session", async () => {
+    useAuthStore.getState().setSession("old_token", 900, fakeUser());
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 204 }));
+
+    const result = await refreshAccessToken();
+
+    expect(result).toBeNull();
+    expect(useAuthStore.getState().session).toBeNull();
+  });
+
   it("clears the session and returns null when the response has no data (missing cookie)", async () => {
     useAuthStore.getState().setSession("old_token", 900, fakeUser());
     vi.mocked(fetch).mockResolvedValue(

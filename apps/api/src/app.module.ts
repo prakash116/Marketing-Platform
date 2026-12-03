@@ -54,6 +54,8 @@ import { ProfileViewsModule } from "./modules/profile-views/profile-views.module
           { ttl: seconds(config.get("THROTTLE_TTL_SECONDS")), limit: config.get("THROTTLE_LIMIT") },
         ],
         storage: new ThrottlerStorageRedisService(redis.client),
+        // CI/e2e: parallel browser runs share one IP (refused in production).
+        skipIf: () => config.get("OTP_DISABLE_RATE_LIMITS"),
       }),
     }),
     JwtModule.registerAsync({

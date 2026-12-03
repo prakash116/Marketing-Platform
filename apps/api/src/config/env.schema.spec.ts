@@ -67,6 +67,22 @@ describe("validateEnv", () => {
       );
     });
 
+    it("OTP_DISABLE_RATE_LIMITS is off by default and refused in production", () => {
+      expect(validateEnv(valid).OTP_DISABLE_RATE_LIMITS).toBe(false);
+      expect(
+        validateEnv({ ...valid, OTP_DISABLE_RATE_LIMITS: "true" }).OTP_DISABLE_RATE_LIMITS,
+      ).toBe(true);
+      expect(() =>
+        validateEnv({
+          ...strongProd,
+          OTP_PROVIDER: "msg91",
+          MSG91_AUTH_KEY: "k",
+          MSG91_TEMPLATE_ID: "t",
+          OTP_DISABLE_RATE_LIMITS: "true",
+        }),
+      ).toThrow(/rate limits cannot be disabled in production/);
+    });
+
     it("msg91 needs its keys, and then production boots", () => {
       expect(() => validateEnv({ ...strongProd, OTP_PROVIDER: "msg91" })).toThrow(/MSG91_AUTH_KEY/);
       expect(
