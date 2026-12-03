@@ -8,7 +8,7 @@ import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
 
-import { creatorNavItems } from "./nav-config";
+import { creatorNavItems, isNavActive } from "./nav-config";
 
 /** Desktop only (≥1024px — see `app/creator/layout.tsx`). Collapses to an
  *  icon rail; state is shared with the business/admin shells via `ui-store`. */
@@ -30,7 +30,7 @@ export function CreatorSidebar() {
 
       <nav className="flex flex-1 flex-col gap-1 px-3">
         {creatorNavItems.map((item) => {
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const active = isNavActive(pathname, item.href);
           const Icon = item.icon;
           return (
             <Link
