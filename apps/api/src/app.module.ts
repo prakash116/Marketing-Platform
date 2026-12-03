@@ -20,14 +20,22 @@ import { PrismaModule } from "./infra/prisma/prisma.module";
 import { QueueModule } from "./infra/queue/queue.module";
 import { RealtimeModule } from "./infra/realtime/realtime.module";
 import { RedisModule } from "./infra/redis/redis.module";
+import { SettingsModule } from "./infra/settings/settings.module";
 import { RedisService } from "./infra/redis/redis.service";
 import { SchedulerModule } from "./infra/scheduler/scheduler.module";
 import { StorageModule } from "./infra/storage/storage.module";
 import { AuditModule } from "./modules/audit/audit.module";
 import { AuthModule } from "./modules/auth/auth.module";
+import { BusinessModule } from "./modules/business/business.module";
+import { ChatModule } from "./modules/chat/chat.module";
 import { CreatorsModule } from "./modules/creators/creators.module";
+import { DashboardModule } from "./modules/dashboard/dashboard.module";
 import { HealthModule } from "./modules/health/health.module";
+import { JobsModule } from "./modules/jobs/jobs.module";
 import { MediaModule } from "./modules/media/media.module";
+import { NotificationsModule } from "./modules/notifications/notifications.module";
+import { PaymentsModule } from "./modules/payments/payments.module";
+import { ProfileViewsModule } from "./modules/profile-views/profile-views.module";
 
 @Module({
   imports: [
@@ -38,6 +46,7 @@ import { MediaModule } from "./modules/media/media.module";
     // ---- infrastructure ----
     PrismaModule,
     RedisModule,
+    SettingsModule,
     ThrottlerModule.forRootAsync({
       inject: [ConfigService, RedisService],
       useFactory: (config: ConfigService, redis: RedisService) => ({
@@ -45,6 +54,8 @@ import { MediaModule } from "./modules/media/media.module";
           { ttl: seconds(config.get("THROTTLE_TTL_SECONDS")), limit: config.get("THROTTLE_LIMIT") },
         ],
         storage: new ThrottlerStorageRedisService(redis.client),
+        // CI/e2e: parallel browser runs share one IP (refused in production).
+        skipIf: () => config.get("OTP_DISABLE_RATE_LIMITS"),
       }),
     }),
     JwtModule.registerAsync({
@@ -67,7 +78,14 @@ import { MediaModule } from "./modules/media/media.module";
     HealthModule,
     AuthModule,
     MediaModule,
+    NotificationsModule,
     CreatorsModule,
+    BusinessModule,
+    JobsModule,
+    ChatModule,
+    PaymentsModule,
+    ProfileViewsModule,
+    DashboardModule,
   ],
   providers: [
     // Guards run in this order: rate limit → authenticate → authorise.

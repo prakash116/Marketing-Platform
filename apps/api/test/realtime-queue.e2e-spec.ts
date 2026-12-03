@@ -5,6 +5,7 @@ import { io, type Socket } from "socket.io-client";
 import { HealthQueueService } from "../src/infra/queue/health-queue.service";
 import { QUEUE_PREFIX, QUEUES } from "../src/infra/queue/queue.constants";
 import { buildRedisOptions } from "../src/infra/redis/redis.connection";
+import { login, testPhone } from "./utils/auth";
 import { createTestApp } from "./utils/create-test-app";
 
 describe("Realtime & queue plumbing (e2e)", () => {
@@ -22,8 +23,49 @@ describe("Realtime & queue plumbing (e2e)", () => {
     await app.close();
   });
 
-  it("accepts Socket.IO connections on /realtime and answers ping", async () => {
+  it("rejects a connection with no access token", async () => {
     const socket: Socket = io(`${baseUrl}/realtime`, { transports: ["websocket"], forceNew: true });
+    try {
+      const disconnectReason = await new Promise<string>((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error("socket was not disconnected")), 5_000);
+        socket.on("disconnect", (reason: string) => {
+          clearTimeout(timeout);
+          resolve(reason);
+        });
+      });
+      expect(disconnectReason).toBeTruthy();
+    } finally {
+      socket.disconnect();
+    }
+  });
+
+  it("rejects a connection with a garbage token", async () => {
+    const socket: Socket = io(`${baseUrl}/realtime`, {
+      transports: ["websocket"],
+      forceNew: true,
+      auth: { token: "not-a-real-jwt" },
+    });
+    try {
+      const disconnectReason = await new Promise<string>((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error("socket was not disconnected")), 5_000);
+        socket.on("disconnect", (reason: string) => {
+          clearTimeout(timeout);
+          resolve(reason);
+        });
+      });
+      expect(disconnectReason).toBeTruthy();
+    } finally {
+      socket.disconnect();
+    }
+  });
+
+  it("accepts a connection with a valid access token and answers ping", async () => {
+    const { accessToken } = await login(app, await testPhone(app));
+    const socket: Socket = io(`${baseUrl}/realtime`, {
+      transports: ["websocket"],
+      forceNew: true,
+      auth: { token: accessToken },
+    });
     try {
       const pong = await new Promise<{ at: string }>((resolve, reject) => {
         socket.on("connect_error", reject);

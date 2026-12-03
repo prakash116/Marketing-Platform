@@ -27,10 +27,9 @@ export async function POST(request: NextRequest) {
 
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
   if (!refreshToken) {
-    return NextResponse.json(
-      { success: false, error: { code: "UNAUTHORIZED", message: "Not signed in." } },
-      { status: 401 },
-    );
+    // Not signed in is a normal state on every public page load, not an error:
+    // 204 tells the client "no session" without a failed request in the console.
+    return new NextResponse(null, { status: 204 });
   }
 
   try {

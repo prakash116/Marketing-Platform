@@ -7,6 +7,8 @@ import { heroSlidesRecord } from "@/db/hero-slides";
 import { AUTOPLAY_MS, HeroCarousel } from "./hero-carousel";
 
 const selectedTab = () => screen.getByRole("tab", { selected: true });
+/** Interaction tests must not race the autoplay timer on a slow CI machine. */
+const NO_AUTOPLAY = 24 * 60 * 60 * 1000;
 
 describe("HeroCarousel", () => {
   afterEach(() => {
@@ -41,12 +43,12 @@ describe("HeroCarousel", () => {
     expect(panels).toHaveLength(4);
     expect(panels[0]).not.toHaveAttribute("inert");
     expect(panels[1]).toHaveAttribute("inert");
-    expect(screen.getByText("Get paid to create")).toBeInTheDocument();
+    expect(screen.getByText("Grow your business")).toBeInTheDocument();
   });
 
   it("moves with the arrow buttons and wraps around", async () => {
     const user = userEvent.setup();
-    render(<HeroCarousel slides={heroSlidesRecord} />);
+    render(<HeroCarousel slides={heroSlidesRecord} interval={NO_AUTOPLAY} />);
 
     await user.click(screen.getByRole("button", { name: "Next slide" }));
     expect(selectedTab()).toHaveAccessibleName("Creators");
@@ -58,7 +60,7 @@ describe("HeroCarousel", () => {
 
   it("selects a slide by clicking its tab and moves with arrow keys", async () => {
     const user = userEvent.setup();
-    render(<HeroCarousel slides={heroSlidesRecord} />);
+    render(<HeroCarousel slides={heroSlidesRecord} interval={NO_AUTOPLAY} />);
 
     await user.click(screen.getByRole("tab", { name: "Agencies" }));
     expect(selectedTab()).toHaveAccessibleName("Agencies");
@@ -101,12 +103,12 @@ describe("HeroCarousel", () => {
     expect(screen.getByRole("button", { name: "Play slideshow" })).toBeInTheDocument();
   });
 
-  it("links each CTA to the right signup", () => {
+  it("links creator discovery and agency signup to their routes", () => {
     render(<HeroCarousel slides={heroSlidesRecord} />);
 
-    expect(screen.getByRole("link", { name: /Join as a creator/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Browse creators/ })).toHaveAttribute(
       "href",
-      "/signup?as=creator",
+      "/creators",
     );
     expect(screen.getByRole("link", { name: /Start as an agency/ })).toHaveAttribute(
       "href",

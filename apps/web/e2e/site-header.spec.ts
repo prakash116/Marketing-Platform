@@ -46,7 +46,7 @@ test.describe("site header · desktop 1440", () => {
     await expect(header.getByRole("link", { name: "Start free" })).toBeVisible();
     await expect(header.getByRole("link", { name: "Login" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "All your marketing in one app",
+      "Turn local potential into lasting business growth",
     );
     expect(errors, errors.join("\n")).toEqual([]);
   });

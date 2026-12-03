@@ -1,17 +1,35 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
 import { gotoHydrated } from "./utils";
 
-// Mock rules (src/mocks/auth.ts): 98765 43210 is an existing account, any other
-// valid number is new, and the code is always 123456.
-const EXISTING = "9876543210";
-const NEW_NUMBER = "9123456789";
+/*
+ * Runs against the real API (OTP_PROVIDER=static, OTP_DISABLE_RATE_LIMITS=true in CI).
+ * Static OTP only works for numbers in OTP_TEST_PHONES, and every browser project runs
+ * in parallel against one database, so each project + test gets its own number:
+ * 9900100 + project index (0-3) + slot (01-04). Keep ci.yml's OTP_TEST_PHONES in sync.
+ */
+const PROJECTS = ["desktop-light", "desktop-dark", "mobile-light", "mobile-dark"];
 const CODE = "123456";
+
+function phoneFor(info: TestInfo, slot: number): string {
+  const project = Math.max(0, PROJECTS.indexOf(info.project.name));
+  return `9900100${project}${String(slot).padStart(2, "0")}`;
+}
+
+const pretty = (phone: string) => `+91 ${phone.slice(0, 5)} ${phone.slice(5)}`;
 
 async function requestCode(page: Page, phone: string, button: string) {
   await page.getByLabel("Mobile number").fill(phone);
   await page.getByRole("button", { name: button, exact: true }).click();
   await expect(page.getByRole("heading", { name: "Enter the 6-digit code" })).toBeVisible();
+}
+
+async function signUp(page: Page, phone: string, role: "I'm a Creator" | "I'm a Business") {
+  await gotoHydrated(page, "/signup");
+  await requestCode(page, phone, "Continue");
+  await page.getByLabel("Digit 1").fill(CODE);
+  await expect(page.getByRole("heading", { name: "How will you use Aurevia?" })).toBeVisible();
+  await page.getByRole("radio", { name: new RegExp(role) }).click();
 }
 
 test.describe("login", () => {
@@ -31,87 +49,59 @@ test.describe("login", () => {
     await expect(getOtp).toBeEnabled();
   });
 
-  test("existing number: wrong code shows an error, right code goes to the dashboard", async ({
+  test("returning user: wrong code is flagged, right code goes to their dashboard", async ({
     page,
-  }) => {
+    context,
+  }, info) => {
+    const phone = phoneFor(info, 1);
+    await signUp(page, phone, "I'm a Business");
+    await expect(
+      page.getByRole("heading", { name: "Your business account is ready!" }),
+    ).toBeVisible();
+    await context.clearCookies();
+
     await gotoHydrated(page, "/login");
-    await requestCode(page, EXISTING, "Get OTP");
-    await expect(page.getByText("+91 98765 43210")).toBeVisible();
+    await requestCode(page, phone, "Get OTP");
+    await expect(page.getByText(pretty(phone))).toBeVisible();
 
     await page.getByLabel("Digit 1").fill("482913");
-    await expect(page.getByText("That code is not right")).toBeVisible();
     await expect(page.getByLabel("Digit 1")).toHaveAttribute("data-status", "error");
 
     // Auto-submits at 6 digits.
     await page.getByLabel("Digit 1").fill(CODE);
     await expect(page.getByRole("heading", { name: "You're in!" })).toBeVisible();
-    await page.waitForURL("**/dashboard");
+    await page.waitForURL("**/business**");
   });
 
-  test("Change number goes back with the number kept", async ({ page }) => {
+  test("Change number goes back with the number kept", async ({ page }, info) => {
+    const phone = phoneFor(info, 2);
     await gotoHydrated(page, "/login");
-    await requestCode(page, EXISTING, "Get OTP");
+    await requestCode(page, phone, "Get OTP");
     await page.getByRole("button", { name: "Change number" }).click();
-    await expect(page.getByLabel("Mobile number")).toHaveValue("98765 43210");
+    await expect(page.getByLabel("Mobile number")).toHaveValue(
+      `${phone.slice(0, 5)} ${phone.slice(5)}`,
+    );
   });
 });
 
 test.describe("sign-up", () => {
-  test("new number: code → business details → account ready", async ({ page }) => {
-    await gotoHydrated(page, "/signup");
-    await expect(page.getByText("Step 1 of 3")).toBeVisible();
-    await requestCode(page, NEW_NUMBER, "Continue");
-
-    await page.getByLabel("Digit 1").fill(CODE);
-    await expect(page.getByRole("heading", { name: "Tell us about your business" })).toBeVisible();
-
-    // Validation runs before anything is sent.
-    await page.getByRole("button", { name: "Create my account" }).click();
-    await expect(page.getByText("Pick the kind of business")).toBeVisible();
-
-    await page.getByLabel("Your name").fill("Amit Kumar");
-    await page.getByLabel("Business name").fill("Sharma Sweets");
-    await page.getByRole("radio", { name: "Restaurant" }).check({ force: true });
-    await page.getByLabel("City").fill("Delhi");
-    await page.getByRole("button", { name: "Create my account" }).click();
-
-    await expect(page.getByRole("heading", { name: "Your account is ready!" })).toBeVisible();
+  test("new number → creator account → onboarding", async ({ page }, info) => {
+    await signUp(page, phoneFor(info, 3), "I'm a Creator");
     await expect(
-      page.getByText("Sharma Sweets is set up with restaurant templates."),
+      page.getByRole("heading", { name: "Your creator account is ready!" }),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Start setup" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Start setup" })).toHaveAttribute(
+      "href",
+      "/creator/onboarding",
+    );
   });
 
-  test("account type picker switches to the creator form", async ({ page }) => {
-    await gotoHydrated(page, "/signup");
-    await requestCode(page, NEW_NUMBER, "Continue");
-    await page.getByLabel("Digit 1").fill(CODE);
-
-    // Business is the default type.
-    await expect(page.getByRole("radio", { name: "Business" })).toBeChecked();
-    await page.getByRole("radio", { name: "Creator" }).check({ force: true });
-    await expect(page.getByRole("heading", { name: "Tell us about you" })).toBeVisible();
-
-    await page.getByLabel("Your name").fill("Priya Sharma");
-    await page.getByLabel("Instagram handle").fill("@priyaeats");
-    await page.getByRole("checkbox", { name: "Food" }).check({ force: true });
-    await page.getByRole("checkbox", { name: "Travel" }).check({ force: true });
-    await page.getByRole("radio", { name: "10k – 50k" }).check({ force: true });
-    await page.getByLabel("City").fill("Jaipur");
-    await page.getByRole("button", { name: "Create my account" }).click();
-
-    await expect(page.getByText("Brands in Jaipur can now find @priyaeats.")).toBeVisible();
-    await expect(page.getByText("Next: finish your creator profile")).toBeVisible();
-  });
-
-  test("?as=agency preselects the agency form", async ({ page }) => {
-    await gotoHydrated(page, "/signup?as=agency");
-    await requestCode(page, NEW_NUMBER, "Continue");
-    await page.getByLabel("Digit 1").fill(CODE);
-
-    await expect(page.getByRole("radio", { name: "Agency" })).toBeChecked();
-    await expect(page.getByRole("heading", { name: "Tell us about your agency" })).toBeVisible();
-    await expect(page.getByText("How many businesses do you manage?")).toBeVisible();
+  test("new number → business account", async ({ page }, info) => {
+    await signUp(page, phoneFor(info, 4), "I'm a Business");
+    await expect(
+      page.getByRole("heading", { name: "Your business account is ready!" }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Go to dashboard" })).toBeVisible();
   });
 });
 

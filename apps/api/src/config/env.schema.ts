@@ -70,12 +70,20 @@ export const envSchema = z
       .regex(/^\d{6}$/, "must be 6 digits")
       .optional(),
     OTP_TEST_PHONES: zCommaList.pipe(z.array(indianPhoneSchema)).default([]),
+    /** CI/e2e only: skip OTP cooldown/hourly/wrong-attempt limits and route throttling.
+     *  Refused in production. */
+    OTP_DISABLE_RATE_LIMITS: zBooleanString.default(false),
     MSG91_AUTH_KEY: z.string().optional(),
     MSG91_TEMPLATE_ID: z.string().optional(),
     MSG91_BASE_URL: z.url().default("https://control.msg91.com"),
 
     /** AES-256-GCM key for sensitive columns (PAN). 32 bytes, base64. */
     FIELD_ENCRYPTION_KEY: zEncryptionKey,
+
+    /** The company's own UPI handle a business pays into. Shown on the payment page as a
+     *  QR/link; there is no payment gateway in this build (see docs/creator-dashboard-audit.md). */
+    COMPANY_UPI_ID: z.string().min(3).default("aurevia@upi"),
+    COMPANY_UPI_NAME: z.string().min(1).default("Aurevia"),
 
     SENTRY_DSN: z.url().optional(),
     LOG_LEVEL: z
@@ -113,6 +121,13 @@ export const envSchema = z
           message: "OTP_PROVIDER=static is not allowed in production (use msg91)",
         });
       }
+    }
+    if (env.OTP_DISABLE_RATE_LIMITS && env.NODE_ENV === "production") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["OTP_DISABLE_RATE_LIMITS"],
+        message: "rate limits cannot be disabled in production",
+      });
     }
     if (env.OTP_PROVIDER === "msg91") {
       for (const key of ["MSG91_AUTH_KEY", "MSG91_TEMPLATE_ID"] as const) {

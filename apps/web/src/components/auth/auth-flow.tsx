@@ -1,5 +1,6 @@
 "use client";
 
+import { type UserRole, type VerifyOtpResponse } from "@aurevia/shared";
 import { ArrowLeft } from "lucide-react";
 import { AnimatePresence, m } from "motion/react";
 import Link from "next/link";
@@ -8,12 +9,12 @@ import { useState } from "react";
 import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
-import { isAccountType, type AccountType, type SignupDetails } from "@/mocks/auth";
 
 import { TermsNote } from "./auth-parts";
 import { CodeStep } from "./code-step";
-import { DetailsStep } from "./details-step";
+import { type SelfAssignableRole } from "./copy";
 import { PhoneStep } from "./phone-step";
+import { RoleStep } from "./role-step";
 import { AccountReadyStep, LoggedInStep } from "./success-step";
 
 import type { AuthVariant } from "./brand-panel";
@@ -21,15 +22,9 @@ import type { AuthVariant } from "./brand-panel";
 type Step =
   | { name: "phone" }
   | { name: "code" }
-  | { name: "details"; initialType: AccountType }
-  | { name: "loggedIn" }
-  | { name: "ready"; details: SignupDetails };
-
-/** `/signup?as=creator` (or agency) preselects the account type; default is business. */
-function typeFromUrl(): AccountType {
-  const as = new URLSearchParams(window.location.search).get("as");
-  return isAccountType(as) ? as : "business";
-}
+  | { name: "role" }
+  | { name: "loggedIn"; activeRole: UserRole | null }
+  | { name: "ready"; role: SelfAssignableRole };
 
 /** Next step slides in from the right; going back reverses it (24px, 220ms). */
 const slide = {
@@ -117,25 +112,24 @@ export function AuthFlow({ mode }: { mode: AuthVariant }) {
                   onChangeNumber={() => {
                     go({ name: "phone" }, -1);
                   }}
-                  onVerified={({ isNewUser }) => {
+                  onVerified={(result: VerifyOtpResponse) => {
                     go(
-                      isNewUser
-                        ? { name: "details", initialType: typeFromUrl() }
-                        : { name: "loggedIn" },
+                      result.user.roles.length === 0
+                        ? { name: "role" }
+                        : { name: "loggedIn", activeRole: result.user.activeRole },
                     );
                   }}
                 />
-              ) : step.name === "details" ? (
-                <DetailsStep
-                  initialType={step.initialType}
-                  onCreated={(details) => {
-                    go({ name: "ready", details });
+              ) : step.name === "role" ? (
+                <RoleStep
+                  onDone={(role) => {
+                    go({ name: "ready", role });
                   }}
                 />
               ) : step.name === "loggedIn" ? (
-                <LoggedInStep />
+                <LoggedInStep activeRole={step.activeRole} />
               ) : (
-                <AccountReadyStep details={step.details} />
+                <AccountReadyStep role={step.role} />
               )}
             </m.div>
           </AnimatePresence>

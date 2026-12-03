@@ -603,7 +603,14 @@ export interface UsernameAvailability {
   suggestion?: string;
 }
 
-export interface CreatorDashboard {
+/**
+ * The full `CreatorDashboard` type (jobs-for-you, pending actions, recent messages and
+ * notifications) now lives in `./dashboard`. It composes types from `jobs.ts`/`chat.ts`/
+ * `notifications.ts`, which in turn import `Deliverable` etc. from this file — defining it
+ * here would make that a circular import. `CreatorDashboardCore` is the subset this file can
+ * describe on its own.
+ */
+export interface CreatorDashboardCore {
   displayName: string | null;
   username: string | null;
   completionPercent: number;
@@ -612,9 +619,6 @@ export interface CreatorDashboard {
   verificationReason: string | null;
   status: CreatorStatus;
   portfolioUrl: string | null;
-  profileViews: number;
-  jobsForYou: unknown[];
-  earnings: { totalPaise: number; pendingPaise: number };
 }
 
 /** Public profile: no phone, email, payout, date of birth or internal state. */
@@ -649,6 +653,29 @@ export interface PublicCreatorProfile {
   portfolioUrl: string;
   updatedAt: string;
 }
+
+/** Public directory card. Deliberately excludes private account and payout fields. */
+export interface PublicCreatorListItem {
+  username: string;
+  displayName: string;
+  bio: string | null;
+  avatarUrl: string | null;
+  coverUrl: string | null;
+  city: string | null;
+  types: string[];
+  categories: string[];
+  totalFollowers: number;
+  platforms: Platform[];
+  startingPricePaise: number | null;
+  isVerified: boolean;
+}
+
+export const publicCreatorListQuerySchema = pageQuerySchema.extend({
+  q: z.string().trim().max(100).optional(),
+  city: z.string().trim().max(80).optional(),
+  sort: z.enum(["popular", "newest"]).default("popular"),
+});
+export type PublicCreatorListQuery = z.infer<typeof publicCreatorListQuerySchema>;
 
 export interface AdminCreatorListItem {
   id: string;

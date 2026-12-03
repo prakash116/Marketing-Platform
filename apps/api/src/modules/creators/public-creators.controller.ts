@@ -1,8 +1,14 @@
-import { usernameQuerySchema } from "@aurevia/shared";
-import { Controller, Get, Param } from "@nestjs/common";
+import {
+  type PublicCreatorListQuery,
+  publicCreatorListQuerySchema,
+  usernameQuerySchema,
+} from "@aurevia/shared";
+import { Controller, Get, Param, Query } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
-import { Public } from "../../common/decorators";
+import { CurrentUser, Public } from "../../common/decorators";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
+import { ApiZodQuery } from "../../common/swagger/zod-openapi";
+import { Meta, type RequestMeta } from "../../common/utils/request-meta";
 import { PublicCreatorsService } from "./public-creators.service";
 
 const usernameParam = new ZodValidationPipe(usernameQuerySchema.shape.u);
@@ -13,14 +19,25 @@ const usernameParam = new ZodValidationPipe(usernameQuerySchema.shape.u);
 export class PublicCreatorsController {
   constructor(private readonly publicCreators: PublicCreatorsService) {}
 
+  @Get("public/creators")
+  @ApiOperation({ summary: "Browse active creator profiles" })
+  @ApiZodQuery(publicCreatorListQuerySchema)
+  list(@Query(new ZodValidationPipe(publicCreatorListQuerySchema)) query: PublicCreatorListQuery) {
+    return this.publicCreators.list(query);
+  }
+
   @Get("public/creators/:username")
   @ApiOperation({
     summary: "Public creator profile",
     description:
       "Only ACTIVE creators. Includes the rate card; never phone, email, payout or date of birth. Cached 10 minutes.",
   })
-  profile(@Param("username", usernameParam) username: string) {
-    return this.publicCreators.getProfile(username);
+  profile(
+    @Param("username", usernameParam) username: string,
+    @Meta() meta: RequestMeta,
+    @CurrentUser("id") viewerUserId?: string,
+  ) {
+    return this.publicCreators.getProfile(username, meta, viewerUserId);
   }
 
   @Get("lookups")

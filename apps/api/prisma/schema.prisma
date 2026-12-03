@@ -62,12 +62,17 @@ model User {
   /// Soft delete: filter `deletedAt: null` in queries.
   deletedAt   DateTime?  @map("deleted_at") @db.Timestamptz(3)
 
-  refreshTokens       RefreshToken[]
-  mediaFiles          MediaFile[]
-  auditLogs           AuditLog[]
-  creatorProfile      CreatorProfile?
-  businessProfile     BusinessProfile?
-  verificationReviews VerificationRequest[] @relation("VerificationReviewer")
+  refreshTokens          RefreshToken[]
+  mediaFiles             MediaFile[]
+  auditLogs              AuditLog[]
+  creatorProfile         CreatorProfile?
+  businessProfile        BusinessProfile?
+  verificationReviews    VerificationRequest[]   @relation("VerificationReviewer")
+  sentMessages           Message[]
+  notifications          Notification[]
+  notificationPreference NotificationPreference?
+  paymentsVerified       Payment[]               @relation("PaymentVerifier")
+  payoutsPaid            Payout[]                @relation("PayoutPayer")
 
   @@index([deletedAt])
   @@map("users")
@@ -126,10 +131,11 @@ model MediaFile {
   createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  owner     User             @relation(fields: [ownerId], references: [id], onDelete: Restrict)
-  avatarFor CreatorProfile[] @relation("CreatorAvatar")
-  coverFor  CreatorProfile[] @relation("CreatorCover")
-  samples   CreatorSample[]
+  owner        User              @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  avatarFor    CreatorProfile[]  @relation("CreatorAvatar")
+  coverFor     CreatorProfile[]  @relation("CreatorCover")
+  samples      CreatorSample[]
+  businessLogo BusinessProfile[] @relation("BusinessLogo")
 
   @@index([ownerId])
   @@index([status])
@@ -196,25 +202,415 @@ model City {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  creators CreatorProfile[]
+  creators   CreatorProfile[]
+  businesses BusinessProfile[]
+  jobs       Job[]
 
   @@unique([name, state])
   @@index([state])
   @@map("cities")
 }
 
-// ---------- business (minimal; extended by the Business module) ----------
+// ---------- business ----------
 
 model BusinessProfile {
-  id           String   @id @default(cuid())
-  userId       String   @unique @map("user_id")
-  businessName String?  @map("business_name")
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id             String   @id @default(cuid())
+  userId         String   @unique @map("user_id")
+  businessName   String?  @map("business_name")
+  /// Free-text industry label (e.g. "Restaurant", "Salon"). Not a lookup table: the business
+  /// side of this build is intentionally minimal (see creator-dashboard-audit.md section I).
+  category       String?
+  cityId         String?  @map("city_id")
+  logoMediaId    String?  @map("logo_media_id")
+  gstin          String?
+  billingAddress String?  @map("billing_address")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  city          City?          @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  logo          MediaFile?     @relation("BusinessLogo", fields: [logoMediaId], references: [id], onDelete: SetNull)
+  jobs          Job[]
+  contracts     Contract[]
+  conversations Conversation[]
+  payments      Payment[]
+  invoices      Invoice[]
+
+  @@index([cityId])
+  @@index([logoMediaId])
+  @@map("business_profiles")
+}
+
+// ---------- jobs ----------
+
+enum JobStatus {
+  DRAFT
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+  CLOSED
+  CANCELLED
+
+  @@map("job_status")
+}
+
+enum ApplicationStatus {
+  APPLIED
+  SHORTLISTED
+  HIRED
+  REJECTED
+  WITHDRAWN
+
+  @@map("application_status")
+}
+
+enum InviteStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+
+  @@map("invite_status")
+}
+
+enum ContractStatus {
+  AWAITING_PAYMENT
+  PAYMENT_SUBMITTED
+  ACTIVE
+  DELIVERED
+  REVISION_REQUESTED
+  APPROVED
+  PAYOUT_PENDING
+  PAID_OUT
+  DISPUTED
+  CANCELLED
+
+  @@map("contract_status")
+}
+
+enum DeliveryStatus {
+  SUBMITTED
+  APPROVED
+  REVISION_REQUESTED
+
+  @@map("delivery_status")
+}
+
+model Job {
+  id             String        @id @default(cuid())
+  businessId     String        @map("business_id")
+  title          String
+  description    String
+  /// Scalar arrays, not join tables: a job's targeting is read far more than it's queried by
+  /// facet, and "jobs for you" / filter matching both use `hasSome` against the Gin index below.
+  deliverables   Deliverable[]
+  creatorTypeIds String[]      @map("creator_type_ids")
+  categoryIds    String[]      @map("category_ids")
+  /// Null = remote/any city.
+  cityId         String?       @map("city_id")
+  budgetMinPaise Int           @map("budget_min_paise")
+  budgetMaxPaise Int           @map("budget_max_paise")
+  creatorsNeeded Int           @default(1) @map("creators_needed")
+  applyBy        DateTime      @map("apply_by") @db.Timestamptz(3)
+  deliverBy      DateTime      @map("deliver_by") @db.Timestamptz(3)
+  status         JobStatus     @default(DRAFT)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  business      BusinessProfile  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  city          City?            @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  applications  JobApplication[]
+  invites       JobInvite[]
+  contracts     Contract[]
+  conversations Conversation[]
+
+  @@index([businessId])
+  @@index([cityId])
+  @@index([status])
+  @@index([applyBy])
+  @@index([deliverables], type: Gin)
+  @@index([creatorTypeIds], type: Gin)
+  @@index([categoryIds], type: Gin)
+  @@map("jobs")
+}
+
+model JobApplication {
+  id         String            @id @default(cuid())
+  jobId      String            @map("job_id")
+  creatorId  String            @map("creator_id")
+  message    String
+  quotePaise Int               @map("quote_paise")
+  status     ApplicationStatus @default(APPLIED)
+  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  job     Job            @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, creatorId])
+  @@index([creatorId])
+  @@index([jobId, status])
+  @@map("job_applications")
+}
+
+model JobInvite {
+  id        String       @id @default(cuid())
+  jobId     String       @map("job_id")
+  creatorId String       @map("creator_id")
+  message   String?
+  status    InviteStatus @default(PENDING)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  job     Job            @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, creatorId])
+  @@index([creatorId, status])
+  @@map("job_invites")
+}
+
+/// One per hire. `creatorsNeeded` on the job may be >1, so a Job can have several Contracts.
+model Contract {
+  id            String         @id @default(cuid())
+  jobId         String         @map("job_id")
+  creatorId     String         @map("creator_id")
+  businessId    String         @map("business_id")
+  agreedPaise   Int            @map("agreed_paise")
+  status        ContractStatus @default(AWAITING_PAYMENT)
+  deliverBy     DateTime       @map("deliver_by") @db.Timestamptz(3)
+  /// Enforces "max 2 revisions per contract" (checked in the service, not the DB).
+  revisionCount Int            @default(0) @map("revision_count")
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  job           Job             @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  creator       CreatorProfile  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  business      BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  deliveries    Delivery[]
+  conversations Conversation[]
+  payments      Payment[]
+  payouts       Payout[]
+  invoices      Invoice[]
+
+  @@index([jobId])
+  @@index([creatorId, status])
+  @@index([businessId, status])
+  @@index([status])
+  @@map("contracts")
+}
+
+model Delivery {
+  id         String         @id @default(cuid())
+  contractId String         @map("contract_id")
+  links      String[]
+  mediaIds   String[]       @map("media_ids")
+  note       String?
+  status     DeliveryStatus @default(SUBMITTED)
+  feedback   String?
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId])
+  @@map("deliveries")
+}
+
+// ---------- chat ----------
+
+model Conversation {
+  id            String    @id @default(cuid())
+  jobId         String?   @map("job_id")
+  contractId    String?   @map("contract_id")
+  creatorId     String    @map("creator_id")
+  businessId    String    @map("business_id")
+  lastMessageAt DateTime? @map("last_message_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  job      Job?            @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  contract Contract?       @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  creator  CreatorProfile  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  business BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@unique([creatorId, businessId, jobId])
+  @@index([jobId])
+  @@index([contractId])
+  @@index([businessId])
+  @@map("conversations")
+}
+
+model Message {
+  id             String    @id @default(cuid())
+  conversationId String    @map("conversation_id")
+  senderId       String    @map("sender_id")
+  /// Raw text as typed. Masking of phone/email/UPI/WhatsApp patterns happens at read/display
+  /// time (see packages/shared mask-contact-details), not by mutating what was stored.
+  body           String
+  mediaIds       String[]  @map("media_ids")
+  readAt         DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+  @@map("messages")
+}
+
+// ---------- payments / payouts / invoices ----------
+
+enum PaymentStatus {
+  SUBMITTED
+  VERIFIED
+  REJECTED
+
+  @@map("payment_status")
+}
+
+enum PayoutStatus {
+  PENDING
+  PAID
+
+  @@map("payout_status")
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  contractId        String        @map("contract_id")
+  payerBusinessId   String        @map("payer_business_id")
+  amountPaise       Int           @map("amount_paise")
+  gstPaise          Int           @map("gst_paise")
+  platformFeePaise  Int           @map("platform_fee_paise")
+  totalPaise        Int           @map("total_paise")
+  utr               String
+  screenshotMediaId String?       @map("screenshot_media_id")
+  status            PaymentStatus @default(SUBMITTED)
+  verifiedById      String?       @map("verified_by_id")
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  contract      Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  payerBusiness BusinessProfile @relation(fields: [payerBusinessId], references: [id], onDelete: Cascade)
+  verifiedBy    User?           @relation("PaymentVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@index([contractId])
+  @@index([payerBusinessId])
+  @@index([status])
+  @@map("payments")
+}
+
+model Payout {
+  id              String       @id @default(cuid())
+  contractId      String       @map("contract_id")
+  creatorId       String       @map("creator_id")
+  grossPaise      Int          @map("gross_paise")
+  commissionPaise Int          @map("commission_paise")
+  tdsPaise        Int          @map("tds_paise")
+  netPaise        Int          @map("net_paise")
+  utr             String?
+  status          PayoutStatus @default(PENDING)
+  paidById        String?      @map("paid_by_id")
+  paidAt          DateTime?    @map("paid_at") @db.Timestamptz(3)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  contract Contract       @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  creator  CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  paidBy   User?          @relation("PayoutPayer", fields: [paidById], references: [id], onDelete: SetNull)
+
+  @@index([contractId])
+  @@index([creatorId, status])
+  @@index([status])
+  @@map("payouts")
+}
+
+model Invoice {
+  id         String   @id @default(cuid())
+  /// e.g. "AUR/2026-27/0042". Generated from a Setting-backed counter (see InvoicesService).
+  number     String   @unique
+  contractId String   @map("contract_id")
+  businessId String   @map("business_id")
+  lines      Json
+  totals     Json
+  /// S3 key of the rendered PDF. Nullable until the render job finishes.
+  pdfKey     String?  @map("pdf_key")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  contract Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  business BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([contractId])
+  @@index([businessId])
+  @@map("invoices")
+}
+
+// ---------- notifications / analytics ----------
+
+enum NotificationType {
+  INVITE_RECEIVED
+  APPLICATION_SHORTLISTED
+  APPLICATION_REJECTED
+  HIRED
+  PAYMENT_CONFIRMED
+  REVISION_REQUESTED
+  WORK_APPROVED
+  PAYOUT_SENT
+  VERIFICATION_APPROVED
+  VERIFICATION_REJECTED
+  NEW_MESSAGE
+
+  @@map("notification_type")
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String           @map("user_id")
+  type      NotificationType
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime?        @map("read_at") @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@map("business_profiles")
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+/// One row per user. Missing row = all emails on (the default). `emailOff` lists the
+/// NotificationType values the user has opted out of for email (in-app always fires).
+model NotificationPreference {
+  id        String             @id @default(cuid())
+  userId    String             @unique @map("user_id")
+  emailOff  NotificationType[] @map("email_off")
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
+}
+
+/// One row per (creator, viewer, day): counts one view per viewer per day.
+/// `viewerHash` is HMAC(ip + user-agent) — never the raw IP (see ProfileViewsService).
+model ProfileView {
+  id         String   @id @default(cuid())
+  creatorId  String   @map("creator_id")
+  viewerHash String   @map("viewer_hash")
+  day        DateTime @db.Date
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@unique([creatorId, viewerHash, day])
+  @@index([creatorId, day])
+  @@map("profile_views")
 }
 
 // ---------- creators ----------
@@ -331,6 +727,12 @@ model CreatorProfile {
   payout               CreatorPayoutDetails?
   verificationRequests VerificationRequest[]
   portfolio            PortfolioSettings?
+  jobApplications      JobApplication[]
+  jobInvites           JobInvite[]
+  contracts            Contract[]
+  conversations        Conversation[]
+  payouts              Payout[]
+  profileViews         ProfileView[]
 
   @@index([cityId])
   @@index([verificationStatus])

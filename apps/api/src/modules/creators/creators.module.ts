@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { MediaModule } from "../media/media.module";
+import { ProfileViewsModule } from "../profile-views/profile-views.module";
 import { AdminCreatorsController } from "./admin-creators.controller";
 import { AdminCreatorsService } from "./admin-creators.service";
 import { CreatorSerializer } from "./creator.serializer";
@@ -9,7 +10,7 @@ import { PublicCreatorsController } from "./public-creators.controller";
 import { PublicCreatorsService } from "./public-creators.service";
 
 @Module({
-  imports: [MediaModule],
+  imports: [MediaModule, ProfileViewsModule],
   controllers: [CreatorsController, PublicCreatorsController, AdminCreatorsController],
   providers: [CreatorSerializer, CreatorsService, PublicCreatorsService, AdminCreatorsService],
   exports: [CreatorsService],

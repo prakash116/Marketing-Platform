@@ -315,16 +315,27 @@ describe("Creators (e2e)", () => {
     expect(step.body.data).toEqual({ onboardingStep: 6, onboardingCompleted: true });
   });
 
-  it("dashboard reflects completion", async () => {
+  it("dashboard reflects completion and aggregates jobs/chat/notifications/earnings", async () => {
     const res = await api().get("/api/v1/creators/me/dashboard").set(bearer(token)).expect(200);
     expect(res.body.data).toMatchObject({
       completionPercent: 95,
       missingItems: [{ key: "verified", section: "verification" }],
       verificationStatus: "NONE",
       status: "ACTIVE",
-      profileViews: 0,
+      // No jobs/contracts/messages/notifications exist yet for this fresh creator, so every
+      // aggregated section is legitimately empty - this is the real DashboardService, not the
+      // old placeholder (which had a different, flatter shape: profileViews/earnings.totalPaise).
+      stats: {
+        profileViews30d: 0,
+        profileViewsChangePercent: null,
+        applicationsSent: 0,
+        activeJobs: 0,
+        earningsThisMonthPaise: 0,
+      },
       jobsForYou: [],
-      earnings: { totalPaise: 0, pendingPaise: 0 },
+      pendingActions: [],
+      recentMessages: [],
+      recentNotifications: [],
     });
   });
 

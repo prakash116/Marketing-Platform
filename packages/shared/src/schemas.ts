@@ -56,3 +56,11 @@ export const imageUploadRequestSchema = z.object({
   sizeBytes: z.number().int().positive().max(MAX_IMAGE_BYTES),
 });
 export type ImageUploadRequest = z.infer<typeof imageUploadRequestSchema>;
+
+/**
+ * Turns a Prisma-style const-object enum into the non-empty tuple `z.enum()`
+ * needs. `creator.ts` has its own copy of this (predates this one); new
+ * modules should import this one instead of redeclaring it.
+ */
+export const enumValues = <T extends Record<string, string>>(o: T) =>
+  Object.values(o) as [T[keyof T], ...T[keyof T][]];

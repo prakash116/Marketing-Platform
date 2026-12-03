@@ -7,35 +7,41 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { FieldError } from "@/components/ui/input";
 import { isProd } from "@/config/env";
-import { MOCK_OTP, sendOtp, verifyOtp, type OtpChannel } from "@/mocks/auth";
+import { sendOtp, verifyOtp } from "@/lib/auth/session";
 
 import { StepHeading } from "./auth-parts";
 import { OTP_LENGTH, OtpInput, type OtpStatus } from "./otp-input";
 import { SUCCESS_HOLD_MS } from "./phone-step";
 import { StatusButton } from "./status-button";
 
+import type { VerifyOtpResponse } from "@aurevia/shared";
+
 const RESEND_AFTER_S = OTP_RESEND_SECONDS;
+/** Matches `OTP_STATIC_CODE`'s default in `.env.example` — shown only outside production, where
+ *  `OTP_PROVIDER=static` means this really is the one code that works. */
+const DEMO_OTP_HINT = "123456";
 
 const subscribeNoop = () => () => {};
 // WebOTP (Android Chrome) can read the code from the SMS automatically.
 const hasWebOtp = () => "OTPCredential" in window;
 
 export interface CodeStepProps {
+  /** Bare 10-digit number (no +91) — display formatting happens here. */
   phone: string;
   onChangeNumber: () => void;
-  onVerified: (result: { isNewUser: boolean }) => void;
+  onVerified: (result: VerifyOtpResponse) => void;
 }
 
 export function CodeStep({ phone, onChangeNumber, onVerified }: CodeStepProps) {
   const [code, setCode] = useState("");
   const [otpStatus, setOtpStatus] = useState<OtpStatus>("idle");
   const [errorCount, setErrorCount] = useState(0);
-  const [channel, setChannel] = useState<OtpChannel>("sms");
   const [secondsLeft, setSecondsLeft] = useState(RESEND_AFTER_S);
   const webOtp = useSyncExternalStore(subscribeNoop, hasWebOtp, () => false);
+  const fullPhone = `+91${phone}`;
 
   const verify = useMutation({
-    mutationFn: (value: string) => verifyOtp(phone, value),
+    mutationFn: (value: string) => verifyOtp(fullPhone, value),
     onSuccess: (result) => {
       setOtpStatus("success");
       setTimeout(() => {
@@ -49,9 +55,8 @@ export function CodeStep({ phone, onChangeNumber, onVerified }: CodeStepProps) {
   });
 
   const resend = useMutation({
-    mutationFn: (next: OtpChannel) => sendOtp(phone, next),
-    onSuccess: (_, next) => {
-      setChannel(next);
+    mutationFn: () => sendOtp(fullPhone),
+    onSuccess: () => {
       setSecondsLeft(RESEND_AFTER_S);
       setCode("");
       setOtpStatus("idle");
@@ -84,7 +89,7 @@ export function CodeStep({ phone, onChangeNumber, onVerified }: CodeStepProps) {
 
   // Read the code from the SMS where the browser supports it.
   useEffect(() => {
-    if (!webOtp || channel !== "sms") return;
+    if (!webOtp) return;
     const abort = new AbortController();
     (
       navigator.credentials.get({
@@ -101,7 +106,7 @@ export function CodeStep({ phone, onChangeNumber, onVerified }: CodeStepProps) {
     };
     // onCodeChange reads fresh state on every render; re-arming per render is not wanted.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [webOtp, channel]);
+  }, [webOtp]);
 
   const sentTo = `+91 ${formatIndianMobile(phone)}`;
   const verified = otpStatus === "success";
@@ -115,8 +120,7 @@ export function CodeStep({ phone, onChangeNumber, onVerified }: CodeStepProps) {
         <MessageCircle className="size-5.5" />
       </span>
       <StepHeading title={`Enter the ${OTP_LENGTH}-digit code`}>
-        Sent {channel === "sms" ? "by SMS" : "on WhatsApp"} to{" "}
-        <span className="font-medium text-text-secondary">{sentTo}</span>
+        Sent by SMS to <span className="font-medium text-text-secondary">{sentTo}</span>
         <button
           type="button"
           onClick={onChangeNumber}
@@ -148,7 +152,7 @@ export function CodeStep({ phone, onChangeNumber, onVerified }: CodeStepProps) {
         >
           {otpStatus === "error" ? (
             <FieldError className="mt-0">{verify.error?.message}</FieldError>
-          ) : webOtp && channel === "sms" && !verified ? (
+          ) : webOtp && !verified ? (
             <p className="flex items-center gap-2">
               <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
               Reading code from SMS…
@@ -164,7 +168,7 @@ export function CodeStep({ phone, onChangeNumber, onVerified }: CodeStepProps) {
               <button
                 type="button"
                 onClick={() => {
-                  resend.mutate("sms");
+                  resend.mutate();
                 }}
                 disabled={resend.isPending}
                 className="animate-fade-up cursor-pointer font-semibold text-primary hover:underline"
@@ -174,20 +178,6 @@ export function CodeStep({ phone, onChangeNumber, onVerified }: CodeStepProps) {
             )
           ) : null}
         </div>
-
-        {channel === "sms" && !verified ? (
-          <button
-            type="button"
-            onClick={() => {
-              resend.mutate("whatsapp");
-            }}
-            disabled={resend.isPending}
-            className="mt-5 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-success-border bg-success-soft text-[14px] font-semibold text-success-soft-foreground transition-colors hover:border-success disabled:opacity-60"
-          >
-            <MessageCircle className="size-4" aria-hidden="true" />
-            Get code on WhatsApp instead
-          </button>
-        ) : null}
 
         <StatusButton
           type="submit"
@@ -203,7 +193,8 @@ export function CodeStep({ phone, onChangeNumber, onVerified }: CodeStepProps) {
 
         {isProd ? null : (
           <p className="mt-3 text-center text-[12px] text-muted-foreground">
-            Demo code: <span className="font-mono font-semibold text-foreground">{MOCK_OTP}</span>
+            Demo code:{" "}
+            <span className="font-mono font-semibold text-foreground">{DEMO_OTP_HINT}</span>
           </p>
         )}
       </form>

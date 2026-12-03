@@ -23,6 +23,21 @@ export function Input({ className, ...props }: ComponentPropsWithoutRef<"input">
   );
 }
 
+export function Textarea({ className, ...props }: ComponentPropsWithoutRef<"textarea">) {
+  return (
+    <textarea
+      className={cn(
+        "flex min-h-24 w-full resize-y rounded-lg border border-input bg-card px-3.5 py-2.5 text-[15px] text-foreground outline-none",
+        "transition-[border-color,box-shadow] duration-150 ease-out-soft placeholder:text-muted-foreground",
+        "focus:border-primary focus:ring-3 focus:ring-primary/15",
+        "aria-invalid:border-destructive aria-invalid:focus:ring-destructive/15",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 export function FieldLabel({ className, ...props }: ComponentPropsWithoutRef<"label">) {
   return (
     // Design-system primitive: the consumer passes htmlFor (or wraps its own control)

@@ -2,7 +2,6 @@ import {
   CREATOR_LIMITS,
   type CreateSampleInput,
   type CreatePlatformInput,
-  type CreatorDashboard,
   type CreatorMe,
   ErrorCode,
   ONBOARDING_STEPS,
@@ -64,25 +63,9 @@ export class CreatorsService {
     return this.serializer.toMe(profile, await this.verificationScreenshots(profile));
   }
 
-  async dashboard(userId: string): Promise<CreatorDashboard> {
-    const p = await this.loadFull({ userId });
-    const { percent, missingItems } = this.serializer.completion(p);
-    const latest = p.verificationRequests[0];
-    return {
-      displayName: p.displayName,
-      username: p.username,
-      completionPercent: percent,
-      missingItems,
-      verificationStatus: p.verificationStatus,
-      verificationReason: latest?.status === "REJECTED" ? latest.reviewReason : null,
-      status: p.status,
-      portfolioUrl: this.serializer.portfolioUrl(p.username),
-      // Placeholders until the Jobs / Earnings / Analytics modules exist.
-      profileViews: 0,
-      jobsForYou: [],
-      earnings: { totalPaise: 0, pendingPaise: 0 },
-    };
-  }
+  // Dashboard aggregation (stats, jobs-for-you, pending actions, recent messages/notifications)
+  // lives in DashboardService, which composes this module with Jobs/Chat/Notifications/
+  // ProfileViews — see modules/dashboard/dashboard.service.ts.
 
   // ------------------------------------------------------------------ basic info
 

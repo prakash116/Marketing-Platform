@@ -1,13 +1,19 @@
 import { apiPath } from "@aurevia/shared";
 
 import { env } from "@/config/env";
+import { refreshAccessToken } from "@/lib/auth/refresh";
+import { getAccessToken } from "@/stores/auth-store";
 
 /**
  * Minimal typed fetch wrapper for the backend API.
  *
- * - Auth is cookie based (`credentials: "include"`, httpOnly cookies set by the API).
- *   Tokens are never stored in JavaScript.
- * - JSON in, JSON out.
+ * - The browser calls the NestJS API directly (`NEXT_PUBLIC_API_URL`), not through a Next.js
+ *   proxy route — only the cookie-bearing `/api/auth/*` bootstrapping goes through those (see
+ *   `lib/auth/session.ts`). An authenticated call instead carries the in-memory access token
+ *   (`stores/auth-store.ts`) as a Bearer header — pass `auth: true` for every creator/business/
+ *   admin endpoint.
+ * - JSON in, JSON out. The full `{success, data, meta?}` / `{success:false, error}` envelope is
+ *   returned as-is — callers type `TResponse` as that envelope and read `.data` themselves.
  * - 15 s timeout via `AbortSignal.timeout`.
  * - Non-2xx responses throw a typed `ApiError`.
  */
@@ -21,6 +27,8 @@ export interface ApiOptions<TBody = unknown> extends Omit<RequestInit, "body" | 
   body?: TBody;
   /** Override the default 15 s timeout. */
   timeoutMs?: number;
+  /** Attach the current access token and, on a 401, refresh once and retry. */
+  auth?: boolean;
 }
 
 export class ApiError extends Error {
@@ -54,9 +62,10 @@ async function parseBody<T>(response: Response): Promise<T | undefined> {
   return (await response.json()) as T;
 }
 
-export async function api<TResponse, TBody = unknown>(
+async function send<TResponse, TBody>(
   path: string,
-  options: ApiOptions<TBody> = {},
+  options: Omit<ApiOptions<TBody>, "auth">,
+  bearerToken?: string | null,
 ): Promise<TResponse> {
   const { method = "GET", body, timeoutMs = API_TIMEOUT_MS, headers, signal, ...rest } = options;
 
@@ -67,6 +76,7 @@ export async function api<TResponse, TBody = unknown>(
   // survives an object spread (they become numeric keys and the header is lost).
   const requestHeaders = new Headers({ Accept: "application/json" });
   if (body !== undefined) requestHeaders.set("Content-Type", "application/json");
+  if (bearerToken) requestHeaders.set("Authorization", `Bearer ${bearerToken}`);
   for (const [name, headerValue] of new Headers(headers)) {
     requestHeaders.set(name, headerValue);
   }
@@ -91,4 +101,22 @@ export async function api<TResponse, TBody = unknown>(
   }
 
   return (await parseBody<TResponse>(response)) as TResponse;
+}
+
+export async function api<TResponse, TBody = unknown>(
+  path: string,
+  options: ApiOptions<TBody> = {},
+): Promise<TResponse> {
+  const { auth, ...rest } = options;
+  if (!auth) return send<TResponse, TBody>(path, rest);
+
+  try {
+    return await send<TResponse, TBody>(path, rest, getAccessToken());
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      const refreshed = await refreshAccessToken();
+      if (refreshed) return send<TResponse, TBody>(path, rest, refreshed.accessToken);
+    }
+    throw error;
+  }
 }

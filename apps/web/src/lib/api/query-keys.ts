@@ -1,0 +1,50 @@
+/**
+ * TanStack Query key registry. One place so cache invalidation after a
+ * mutation (e.g. "mark read" invalidating the unread count) never has to
+ * guess another feature's key shape. Keys are arrays so a prefix like
+ * `queryKeys.jobs.all` invalidates every job-related query at once.
+ */
+export const queryKeys = {
+  me: ["auth", "me"] as const,
+  dashboard: ["creator", "dashboard"] as const,
+  notifications: {
+    all: ["notifications"] as const,
+    list: (unreadOnly: boolean) => ["notifications", "list", { unreadOnly }] as const,
+    unreadCount: ["notifications", "unread-count"] as const,
+    preferences: ["notifications", "preferences"] as const,
+  },
+  jobs: {
+    all: ["jobs"] as const,
+    open: (filters: Record<string, unknown>) => ["jobs", "open", filters] as const,
+    detail: (id: string) => ["jobs", "detail", id] as const,
+    myApplications: (status?: string) => ["jobs", "my-applications", status] as const,
+    myInvites: ["jobs", "my-invites"] as const,
+    myContracts: (status?: string) => ["jobs", "my-contracts", status] as const,
+    contract: (id: string) => ["jobs", "contract", id] as const,
+  },
+  business: {
+    me: ["business", "me"] as const,
+    jobs: (status?: string) => ["business", "jobs", status] as const,
+    applicants: (jobId: string) => ["business", "jobs", jobId, "applicants"] as const,
+    contracts: (jobId: string) => ["business", "jobs", jobId, "contracts"] as const,
+    payment: (contractId: string) => ["business", "contract", contractId, "payment"] as const,
+  },
+  chat: {
+    conversations: ["chat", "conversations"] as const,
+    messages: (conversationId: string) => ["chat", "messages", conversationId] as const,
+  },
+  earnings: {
+    summary: ["earnings", "summary"] as const,
+    ledger: ["earnings", "ledger"] as const,
+    payouts: ["earnings", "payouts"] as const,
+    slip: (payoutId: string) => ["earnings", "slip", payoutId] as const,
+  },
+  profile: {
+    me: ["creator", "me"] as const,
+  },
+  admin: {
+    pendingPayments: ["admin", "payments", "pending"] as const,
+    payoutsDue: ["admin", "payouts-due"] as const,
+  },
+  publicProfile: (username: string) => ["public", "creator", username] as const,
+};

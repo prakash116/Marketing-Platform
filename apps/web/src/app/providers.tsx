@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "sonner";
 
+import { SessionBoot } from "@/components/auth/session-boot";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { AnalyticsProvider } from "@/lib/analytics/posthog-provider";
 import { getQueryClient } from "@/lib/query-client";
@@ -28,6 +29,7 @@ export function Providers({ children, nonce }: { children: ReactNode; nonce?: st
       <QueryClientProvider client={queryClient}>
         <AnalyticsProvider>
           <MotionProvider>
+            <SessionBoot />
             {children}
             <Toaster
               position="top-right"
