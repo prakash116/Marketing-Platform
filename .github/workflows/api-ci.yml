@@ -91,8 +91,9 @@ jobs:
             --entrypoint bash cgr.dev/chainguard/minio:latest -c \
             "mc mb --ignore-existing local/aurevia-media-dev && mc anonymous set download local/aurevia-media-dev/creators"
 
-      - name: e2e tests
-        run: pnpm test:e2e
-
+      # Build first: config.e2e-spec boots dist/main.js to prove bad env refuses to start.
       - name: Build
         run: pnpm build
+
+      - name: e2e tests
+        run: pnpm test:e2e
