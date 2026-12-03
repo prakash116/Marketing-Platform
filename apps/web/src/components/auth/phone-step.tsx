@@ -42,7 +42,8 @@ export function PhoneStep({ mode, initialPhone, onSent }: PhoneStepProps) {
   const onSubmit = (event: SyntheticEvent) => {
     event.preventDefault();
     setTouched(true);
-    if (valid && send.isIdle) send.mutate();
+    // Retry is allowed after a failure (e.g. resend cooldown); only block while in flight or done.
+    if (valid && !send.isPending && !sent) send.mutate();
   };
 
   const isSignup = mode === "signup";
@@ -98,6 +99,13 @@ export function PhoneStep({ mode, initialPhone, onSent }: PhoneStepProps) {
         >
           {isSignup ? "Continue" : "Get OTP"}
         </StatusButton>
+        {send.isError ? (
+          <p role="alert" className="text-[13px] font-medium text-destructive">
+            {send.error instanceof Error && send.error.message
+              ? send.error.message
+              : "Could not send the code. Please try again."}
+          </p>
+        ) : null}
       </form>
 
       <OrDivider />
