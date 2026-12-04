@@ -93,6 +93,37 @@ export interface ExperienceView {
   order: number;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Training & certifications
+// ---------------------------------------------------------------------------------------------
+
+export const trainingSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  institute: z.string().trim().min(1).max(PORTFOLIO_LIMITS.organisationMax),
+  year: z
+    .number()
+    .int()
+    .min(PORTFOLIO_LIMITS.yearMin)
+    .refine((y) => y <= new Date().getFullYear(), "cannot be in the future"),
+  credentialUrl: z
+    .url({ protocol: /^https?$/ })
+    .max(500)
+    .nullish(),
+  certificateMediaId: id.nullish(),
+});
+export type TrainingInput = z.infer<typeof trainingSchema>;
+
+export interface TrainingView {
+  id: string;
+  name: string;
+  institute: string;
+  year: number;
+  credentialUrl: string | null;
+  certificateUrl: string | null;
+  certificateThumbUrl: string | null;
+  order: number;
+}
+
 /** `{ ids }` in the new order; must list every item exactly once. */
 export const reorderSchema = z.object({
   ids: z

@@ -139,6 +139,7 @@ model MediaFile {
   samples      CreatorSample[]
   businessLogo BusinessProfile[] @relation("BusinessLogo")
   experienceLogo CreatorExperience[] @relation("ExperienceLogo")
+  trainingCertificate CreatorTraining[] @relation("TrainingCertificate")
 
   @@index([ownerId])
   @@index([status])
@@ -752,6 +753,7 @@ model CreatorProfile {
   rates                CreatorRate[]
   samples              CreatorSample[]
   experiences          CreatorExperience[]
+  trainings            CreatorTraining[]
   payout               CreatorPayoutDetails?
   verificationRequests VerificationRequest[]
   portfolio            PortfolioSettings?
@@ -890,6 +892,27 @@ model CreatorExperience {
   @@index([creatorId, order])
   @@index([logoMediaId])
   @@map("creator_experiences")
+}
+
+/// Portfolio "Training & certifications": courses and certificates.
+model CreatorTraining {
+  id                 String   @id @default(cuid())
+  creatorId          String   @map("creator_id")
+  name               String   @db.VarChar(100)
+  institute          String   @db.VarChar(80)
+  year               Int
+  credentialUrl      String?  @map("credential_url") @db.VarChar(500)
+  certificateMediaId String?  @map("certificate_media_id")
+  order              Int      @default(0)
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  creator     CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  certificate MediaFile?     @relation("TrainingCertificate", fields: [certificateMediaId], references: [id], onDelete: SetNull)
+
+  @@index([creatorId, order])
+  @@index([certificateMediaId])
+  @@map("creator_trainings")
 }
 
 model CreatorPayoutDetails {

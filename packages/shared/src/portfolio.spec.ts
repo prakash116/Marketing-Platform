@@ -1,4 +1,4 @@
-import { experienceSchema, reorderSchema } from "./portfolio";
+import { experienceSchema, reorderSchema, trainingSchema } from "./portfolio";
 
 const base = {
   title: "Campaign face",
@@ -34,5 +34,20 @@ describe("reorderSchema", () => {
     expect(reorderSchema.safeParse({ ids: [] }).success).toBe(false);
     expect(reorderSchema.safeParse({ ids: ["a", "a"] }).success).toBe(false);
     expect(reorderSchema.safeParse({ ids: ["a", "b"] }).success).toBe(true);
+  });
+});
+
+describe("trainingSchema", () => {
+  const ok = { name: "Content strategy", institute: "IIM Indore", year: 2023 };
+  it("bounds the year and wants an http(s) credential link", () => {
+    expect(trainingSchema.safeParse(ok).success).toBe(true);
+    expect(trainingSchema.safeParse({ ...ok, year: 1979 }).success).toBe(false);
+    expect(trainingSchema.safeParse({ ...ok, year: new Date().getFullYear() + 1 }).success).toBe(
+      false,
+    );
+    expect(trainingSchema.safeParse({ ...ok, credentialUrl: "ftp://x" }).success).toBe(false);
+    expect(
+      trainingSchema.safeParse({ ...ok, credentialUrl: "https://coursera.org/verify/1" }).success,
+    ).toBe(true);
   });
 });
