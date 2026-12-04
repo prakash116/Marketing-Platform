@@ -299,6 +299,7 @@
   --animate-grow-x: grow-x 1.2s linear both;
   /* Logo strip: the track holds the list twice and slides by one copy. */
   --animate-marquee: marquee 40s linear infinite;
+  --animate-sway: sway 4s ease-in-out infinite;
 
   @keyframes fade-up {
     from {
@@ -342,6 +343,16 @@
     to {
       opacity: 1;
       transform: translate(var(--x), var(--y)) scale(1);
+    }
+  }
+
+  @keyframes sway {
+    0%,
+    100% {
+      transform: rotate(-4deg);
+    }
+    50% {
+      transform: rotate(4deg);
     }
   }
 

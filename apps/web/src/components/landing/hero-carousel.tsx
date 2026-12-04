@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -17,10 +18,12 @@ import {
 import { asRoute } from "@/components/site-header/nav-config";
 import { Button } from "@/components/ui/button";
 import { Heading, Text } from "@/components/ui/typography";
+import { withBasePath } from "@/lib/base-path";
 import { cn } from "@/lib/utils";
 import type { HeroSlide } from "@/types/site";
 
 import { HeroVisual } from "./hero-visual";
+import { HeroHoarding } from "./hoarding/hero-hoarding";
 
 export const AUTOPLAY_MS = 7000;
 const SWIPE_MIN_PX = 48;
@@ -54,6 +57,8 @@ export interface HeroCarouselProps {
   slides: HeroSlide[];
   /** Time each slide stays before the next one, in ms. */
   interval?: number;
+  /** Called whenever the visible slide changes (for the section backdrop). */
+  onActiveChange?: (index: number) => void;
 }
 
 /**
@@ -68,9 +73,14 @@ export interface HeroCarouselProps {
  * - Accessible tabbed-carousel pattern (WAI-ARIA APG): tablist + tabpanels,
  *   arrow keys move between tabs, inactive slides are `inert`.
  */
-export function HeroCarousel({ slides, interval = AUTOPLAY_MS }: HeroCarouselProps) {
+export function HeroCarousel({
+  slides,
+  interval = AUTOPLAY_MS,
+  onActiveChange,
+}: HeroCarouselProps) {
   const count = slides.length;
   const [active, setActive] = useState(0);
+  const [hoardingReady, setHoardingReady] = useState(false);
   const [stopped, setStopped] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [keyboardFocus, setKeyboardFocus] = useState(false);
@@ -81,6 +91,12 @@ export function HeroCarousel({ slides, interval = AUTOPLAY_MS }: HeroCarouselPro
   );
   const hidden = useSyncExternalStore(subscribeVisibility, getHidden, getServerHidden);
 
+  // The hoarding needs a photo for every slide; otherwise the slides show their own visuals.
+  const photos = useMemo(
+    () => slides.flatMap((slide) => (slide.image ? [withBasePath(slide.image.src)] : [])),
+    [slides],
+  );
+
   const baseId = useId();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -90,9 +106,11 @@ export function HeroCarousel({ slides, interval = AUTOPLAY_MS }: HeroCarouselPro
 
   const goTo = useCallback(
     (index: number) => {
-      setActive(((index % count) + count) % count);
+      const next = ((index % count) + count) % count;
+      setActive(next);
+      onActiveChange?.(next);
     },
-    [count],
+    [count, onActiveChange],
   );
 
   useEffect(() => {
@@ -223,11 +241,20 @@ export function HeroCarousel({ slides, interval = AUTOPLAY_MS }: HeroCarouselPro
       </div>
 
       <div
-        className="mt-8 grid lg:mt-10"
+        className="relative mt-8 grid lg:mt-10"
         aria-live={playing ? "off" : "polite"}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
       >
+        {photos.length === count ? (
+          <HeroHoarding
+            photos={photos}
+            active={active}
+            ready={hoardingReady}
+            onReadyChange={setHoardingReady}
+            className="absolute -top-28 -right-8 -bottom-28 hidden w-[61%] lg:block"
+          />
+        ) : null}
         {slides.map((slide, index) => {
           const selected = index === active;
           return (
@@ -245,7 +272,12 @@ export function HeroCarousel({ slides, interval = AUTOPLAY_MS }: HeroCarouselPro
                   : "pointer-events-none translate-x-4 opacity-0",
               )}
             >
-              <SlideBody slide={slide} active={selected} first={index === 0} />
+              <SlideBody
+                slide={slide}
+                active={selected}
+                first={index === 0}
+                onHoarding={hoardingReady}
+              />
             </div>
           );
         })}
@@ -303,10 +335,13 @@ function SlideBody({
   slide,
   active,
   first,
+  onHoarding,
 }: {
   slide: HeroSlide;
   active: boolean;
   first: boolean;
+  /** The 3D hoarding is showing this photo, so the slide hides its own copy. */
+  onHoarding: boolean;
 }) {
   const credit = slide.image?.credit;
   return (
@@ -331,7 +366,13 @@ function SlideBody({
       </div>
 
       <div className="lg:col-start-2 lg:row-span-3 lg:row-start-1">
-        <HeroVisual visual={slide.visual} image={slide.image} active={active} preload={first} />
+        <HeroVisual
+          visual={slide.visual}
+          image={slide.image}
+          active={active}
+          preload={first}
+          hidePhoto={onHoarding}
+        />
         {credit ? (
           <p className="mt-2 text-right text-[11px] leading-4 text-muted-foreground">
             Photo:{" "}
