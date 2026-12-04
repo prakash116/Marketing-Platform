@@ -18,3 +18,8 @@ export function setRoleCookie(role: string | null): void {
     ? `${ROLE_COOKIE}=${role}; path=/; samesite=lax; max-age=${MAX_AGE_SECONDS}`
     : `${ROLE_COOKIE}=; path=/; samesite=lax; max-age=0`;
 }
+
+export function readRoleCookie(): string | null {
+  const entry = document.cookie.split("; ").find((part) => part.startsWith(`${ROLE_COOKIE}=`));
+  return entry?.slice(ROLE_COOKIE.length + 1) || null;
+}

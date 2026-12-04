@@ -14,6 +14,7 @@ import { Sheet, SheetClose, SheetContent, SheetTrigger } from "@/components/ui/s
 import { cn } from "@/lib/utils";
 import type { SiteLink, SiteNavItem } from "@/types/site";
 
+import { AuthSwitch } from "./auth-switch";
 import { asRoute, authLinks, isActivePath } from "./nav-config";
 
 /** Full-screen navigation sheet for viewports below 1024px. */
@@ -113,19 +114,21 @@ export function MobileMenu({ nav, whatsappUrl }: MobileMenuProps) {
               Chat on WhatsApp
             </a>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="secondary" className="h-12" asChild>
-              <Link href={authLinks.login} prefetch={false}>
-                Login
-              </Link>
-            </Button>
-            <Button className="h-12" asChild>
-              <Link href={authLinks.signup}>Start free</Link>
-            </Button>
-          </div>
-          <p className="text-center text-[12px] leading-4 text-muted-foreground">
-            No card needed · Cancel anytime
-          </p>
+          <AuthSwitch variant="button">
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="secondary" className="h-12" asChild>
+                <Link href={authLinks.login} prefetch={false}>
+                  Login
+                </Link>
+              </Button>
+              <Button className="h-12" asChild>
+                <Link href={authLinks.signup}>Start free</Link>
+              </Button>
+            </div>
+            <p className="text-center text-[12px] leading-4 text-muted-foreground">
+              No card needed · Cancel anytime
+            </p>
+          </AuthSwitch>
         </div>
       </SheetContent>
     </Sheet>

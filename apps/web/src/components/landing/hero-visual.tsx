@@ -18,6 +18,8 @@ export interface HeroVisualProps {
   active: boolean;
   /** Preload the photo: only for the first slide, which is the page's LCP image. */
   preload?: boolean;
+  /** Keep only the cards (desktop): the 3D hoarding behind them shows the photo. */
+  hidePhoto?: boolean;
   className?: string;
 }
 
@@ -29,13 +31,21 @@ export interface HeroVisualProps {
  *   from 1024px the photo is square with two cards on its corners.
  * - Without a photo: the auth brand-panel look, desktop only.
  */
-export function HeroVisual({ visual, image, active, preload = false, className }: HeroVisualProps) {
+export function HeroVisual({
+  visual,
+  image,
+  active,
+  preload = false,
+  hidePhoto = false,
+  className,
+}: HeroVisualProps) {
   return image ? (
     <PhotoVisual
       visual={visual}
       image={image}
       active={active}
       preload={preload}
+      hidePhoto={hidePhoto}
       className={className}
     />
   ) : (
@@ -48,8 +58,9 @@ function PhotoVisual({
   image,
   active,
   preload,
+  hidePhoto,
   className,
-}: Required<Pick<HeroVisualProps, "visual" | "image" | "active" | "preload">> & {
+}: Required<Pick<HeroVisualProps, "visual" | "image" | "active" | "preload" | "hidePhoto">> & {
   className?: string;
 }) {
   const [firstCard] = visual.cards;
@@ -58,7 +69,12 @@ function PhotoVisual({
     <div aria-hidden="true" className={cn("relative", className)}>
       {/* The padding leaves room for cards that hang over the photo's edges. */}
       <div className="relative pb-8 lg:py-8 lg:pl-12">
-        <div className="relative aspect-16/10 overflow-hidden rounded-2xl bg-muted shadow-lg ring-1 ring-border sm:aspect-2/1 lg:aspect-square lg:rounded-3xl lg:shadow-xl">
+        <div
+          className={cn(
+            "relative aspect-16/10 overflow-hidden rounded-2xl bg-muted shadow-lg ring-1 ring-border transition-opacity duration-700 sm:aspect-2/1 lg:aspect-square lg:rounded-3xl lg:shadow-xl",
+            hidePhoto && "lg:opacity-0",
+          )}
+        >
           <Image
             src={withBasePath(image.src)}
             alt={image.alt}
@@ -74,7 +90,13 @@ function PhotoVisual({
 
         <div key={active ? "on" : "off"}>
           {firstCard ? (
-            <FloatingCard order={0} className="absolute top-0 left-0 hidden w-72 lg:block">
+            <FloatingCard
+              order={0}
+              className={cn(
+                "absolute top-0 left-0 hidden w-72 lg:block",
+                hidePhoto && "-top-14 right-0 left-auto",
+              )}
+            >
               <ActivityCard card={firstCard} />
             </FloatingCard>
           ) : null}
@@ -82,7 +104,10 @@ function PhotoVisual({
           {/* Cards sit on the photo's corners only, so the centre (usually a face) stays clear. */}
           <FloatingCard
             order={1}
-            className="absolute bottom-0 left-3 w-56 sm:w-64 lg:right-0 lg:left-auto lg:w-72"
+            className={cn(
+              "absolute bottom-0 left-3 w-56 sm:w-64 lg:right-0 lg:left-auto lg:w-72",
+              hidePhoto && "lg:hidden",
+            )}
             cardClassName="flex-col items-stretch gap-1.5 p-3 lg:gap-2 lg:p-3.5"
           >
             <MetricCard visual={visual} />

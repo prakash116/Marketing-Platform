@@ -5,10 +5,11 @@ import {
   type PageMeta,
   type PublicCreatorListItem,
 } from "@aurevia/shared";
-import { ArrowRight, BadgeCheck, MapPin, Search, Sparkles, UsersRound } from "lucide-react";
+import { ArrowRight, BadgeCheck, MapPin, Search, UsersRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
+import { CreatorsHero } from "@/components/creators/creators-hero";
 import { env } from "@/config/env";
 import { serverEnv } from "@/config/server-env";
 
@@ -23,10 +24,10 @@ export const metadata: Metadata = {
 type DirectoryResponse = { success: true; data: PublicCreatorListItem[]; meta: PageMeta };
 type Filters = { q: string; city: string; sort: "popular" | "newest"; page: number };
 
-async function getCreators(filters: Filters): Promise<DirectoryResponse | null> {
+async function getCreators(filters: Filters, limit = 12): Promise<DirectoryResponse | null> {
   const params = new URLSearchParams({
     page: String(filters.page),
-    limit: "12",
+    limit: String(limit),
     sort: filters.sort,
   });
   if (filters.q) params.set("q", filters.q);
@@ -64,101 +65,21 @@ export default async function CreatorsPage({ searchParams }: PageProps<"/creator
     sort: raw.sort === "newest" ? "newest" : "popular",
     page: Math.max(1, Math.min(1000, Number.parseInt(first(raw.page), 10) || 1)),
   };
-  const result = await getCreators(filters);
+  // The spotlight is independent of the filters: the most-followed creators with a photo.
+  const [result, popular] = await Promise.all([
+    getCreators(filters),
+    filters.page === 1 && !filters.q && !filters.city
+      ? getCreators({ q: "", city: "", sort: "popular", page: 1 }, 40)
+      : Promise.resolve(null),
+  ]);
   const creators = result?.data ?? [];
-  const featured = filters.page === 1 && !filters.q && !filters.city ? creators[0] : undefined;
-  const remaining = featured ? creators.slice(1) : creators;
-  const faces = creators.filter((creator) => creator.avatarUrl).slice(0, 5);
+  // The spotlight cycles through creators with photos; unfiltered page 1 lists the rest below.
+  const spotlight = (popular?.data ?? []).filter((creator) => creator.avatarUrl).slice(0, 6);
+  const remaining = creators;
 
   return (
     <main className="flex-1 bg-background">
-      <section className="relative isolate overflow-hidden border-b border-border bg-primary-soft px-4 py-14 sm:py-20 lg:px-8 lg:py-24">
-        <div
-          aria-hidden="true"
-          className="absolute -top-48 right-[-8%] -z-10 size-[550px] rounded-full bg-primary/15 blur-3xl"
-        />
-        <div className="mx-auto grid max-w-320 items-center gap-10 lg:grid-cols-[1fr_0.82fr] lg:gap-20">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary-border bg-card/80 px-3 py-1.5 text-xs font-bold tracking-[0.12em] text-primary-soft-foreground uppercase">
-              <Sparkles className="size-3.5" aria-hidden="true" /> The creator collective
-            </span>
-            <h1 className="mt-6 max-w-2xl font-display text-[clamp(2.75rem,5.3vw,5.5rem)] leading-[1.02] font-bold tracking-tight text-foreground">
-              Find a voice that <span className="text-primary">feels like your brand.</span>
-            </h1>
-            <p className="mt-6 max-w-xl text-base leading-7 text-text-secondary sm:text-lg">
-              Discover local storytellers, makers, and tastemakers. A great collaboration starts
-              with the right person.
-            </p>
-            <a
-              href="#explore"
-              className="mt-8 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              Explore creators <ArrowRight className="size-4" aria-hidden="true" />
-            </a>
-            {faces.length ? (
-              <div className="mt-8 flex items-center gap-3">
-                <div className="flex -space-x-3">
-                  {faces.map((creator) => (
-                    <span
-                      key={creator.username}
-                      className="relative size-11 overflow-hidden rounded-full bg-primary-soft ring-2 ring-background"
-                    >
-                      <Image
-                        src={creator.avatarUrl ?? ""}
-                        alt=""
-                        fill
-                        unoptimized={env.NEXT_PUBLIC_APP_ENV === "development"}
-                        sizes="44px"
-                        className="object-cover"
-                      />
-                    </span>
-                  ))}
-                </div>
-                <p className="text-sm text-text-secondary">
-                  <span className="font-bold text-foreground">{result?.meta.total}</span> creators
-                  ready to collaborate
-                </p>
-              </div>
-            ) : null}
-          </div>
-          {featured ? (
-            <Link
-              href={`/c/${featured.username}`}
-              className="group relative block overflow-hidden rounded-[2rem] bg-primary shadow-2xl shadow-primary/15 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-            >
-              <div className="relative aspect-[4/3] sm:aspect-[5/4]">
-                <CreatorImage creator={featured} priority />
-                <div className="absolute inset-0 bg-linear-to-t from-slate-950/85 via-slate-950/15 to-transparent" />
-                <span className="absolute top-5 left-5 rounded-full border border-white/30 bg-white/85 px-3 py-1.5 text-xs font-semibold text-slate-900 backdrop-blur">
-                  Creator spotlight
-                </span>
-                <div className="absolute inset-x-0 bottom-0 p-6 text-white sm:p-8">
-                  <p className="text-sm font-medium text-white/80">
-                    {featured.types[0] ?? featured.categories[0] ?? "Creator"}
-                    {featured.city ? ` · ${featured.city}` : ""}
-                  </p>
-                  <div className="mt-1 flex items-center justify-between gap-3">
-                    <h2 className="font-display text-3xl font-bold sm:text-4xl">
-                      {featured.displayName}
-                    </h2>
-                    <ArrowRight
-                      className="size-6 shrink-0 transition group-hover:translate-x-1"
-                      aria-hidden="true"
-                    />
-                  </div>
-                </div>
-              </div>
-            </Link>
-          ) : (
-            <div className="relative hidden aspect-[5/4] items-center justify-center overflow-hidden rounded-[2rem] bg-linear-to-br from-indigo-500 via-violet-500 to-orange-400 text-white lg:flex">
-              <Sparkles className="size-28 opacity-70" aria-hidden="true" />
-              <span className="absolute bottom-8 left-8 font-display text-3xl font-bold">
-                Good stories start here.
-              </span>
-            </div>
-          )}
-        </div>
-      </section>
+      <CreatorsHero spotlight={spotlight} total={result?.meta.total ?? 0} />
 
       <section
         id="explore"
@@ -297,34 +218,6 @@ export default async function CreatorsPage({ searchParams }: PageProps<"/creator
         )}
       </section>
     </main>
-  );
-}
-
-function CreatorImage({
-  creator,
-  priority = false,
-}: {
-  creator: PublicCreatorListItem;
-  priority?: boolean;
-}) {
-  const src = creator.avatarUrl ?? creator.coverUrl;
-  return src ? (
-    <Image
-      src={src}
-      alt=""
-      fill
-      unoptimized={env.NEXT_PUBLIC_APP_ENV === "development"}
-      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 40vw"
-      className="object-cover transition-transform duration-500 group-hover:scale-105"
-      priority={priority}
-    />
-  ) : (
-    <div
-      className="flex size-full items-center justify-center bg-linear-to-br from-indigo-400 via-violet-500 to-orange-300 font-display text-7xl font-bold text-white/80"
-      aria-hidden="true"
-    >
-      {creator.displayName.slice(0, 1)}
-    </div>
   );
 }
 
