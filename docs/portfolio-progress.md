@@ -10,3 +10,4 @@ One line per task (see the task list in the brief).
 - T5 done — prisma/schema.prisma (PortfolioSettings: themeAccent, showClientNames, showFollowerCounts; +migration portfolio_settings with backfill), shared/portfolio.ts (sections, accents, normalizeSections +spec), auth/role-profiles.service.ts
 - T6 done — creators/portfolio.service.ts, creators/portfolio.controller.ts, creators.module.ts, test/portfolio.e2e-spec.ts
 - T7 done — creators/portfolio.service.ts (training CRUD, typed ordered-table adapter), creators/portfolio.controller.ts, test/portfolio.e2e-spec.ts
+- T8 done — creators/portfolio.service.ts (work items CRUD/reorder/feature cap, importable contracts), creators/portfolio.controller.ts, shared/portfolio.ts (ImportableContract), test/portfolio.e2e-spec.ts

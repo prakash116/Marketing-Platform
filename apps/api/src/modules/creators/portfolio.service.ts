@@ -3,12 +3,19 @@ import {
   type ExperienceInput,
   type ExperienceView,
   PORTFOLIO_LIMITS,
+  type CreatorSampleView,
+  type ImportableContract,
   type ReorderInput,
   type TrainingInput,
   type TrainingView,
+  type UpdateWorkItemInput,
+  WORK_ITEM_LIMITS,
+  type WorkItemInput,
+  detectPlatform,
+  workMetricsSchema,
 } from "@aurevia/shared";
 import { HttpStatus, Injectable } from "@nestjs/common";
-import { type MediaFile } from "@prisma/client";
+import { type ContractStatus, type MediaFile, Prisma } from "@prisma/client";
 import { CacheKeys } from "../../common/cache-keys";
 import { AppException } from "../../common/exceptions/app.exception";
 import { PrismaService } from "../../infra/prisma/prisma.service";
@@ -31,7 +38,13 @@ const invalidIds = () =>
   );
 
 /** Tables with a creator-scoped dense `order` column that the reorder/compact helpers manage. */
-type OrderedTable = "creatorExperience" | "creatorTraining";
+type OrderedTable = "creatorExperience" | "creatorTraining" | "creatorSample";
+
+/** Contract statuses that count as a finished project. */
+const COMPLETED: ContractStatus[] = ["APPROVED", "PAYOUT_PENDING", "PAID_OUT"];
+
+const workItemInclude = { media: true, thumbnail: true } satisfies Prisma.CreatorSampleInclude;
+type WorkItemRow = Prisma.CreatorSampleGetPayload<{ include: typeof workItemInclude }>;
 
 const toDate = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 const toIso = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
@@ -247,6 +260,230 @@ export class PortfolioService {
     };
   }
 
+  // ------------------------------------------------------------------ work items
+
+  async listWorkItems(userId: string): Promise<CreatorSampleView[]> {
+    const profile = await this.creators.findProfile(userId);
+    const rows = await this.prisma.creatorSample.findMany({
+      where: { creatorId: profile.id },
+      include: workItemInclude,
+      orderBy: { order: "asc" },
+    });
+    return rows.map((r) => this.workItemView(r));
+  }
+
+  async addWorkItem(userId: string, input: WorkItemInput): Promise<CreatorSampleView[]> {
+    const profile = await this.creators.findProfile(userId);
+    await this.assertWorkMedia(userId, input);
+    if (input.contractId) await this.assertOwnCompletedContract(profile.id, input.contractId);
+
+    await this.prisma.$transaction(async (tx) => {
+      const count = await tx.creatorSample.count({ where: { creatorId: profile.id } });
+      if (count >= WORK_ITEM_LIMITS.max) {
+        throw limitReached(`You can add up to ${WORK_ITEM_LIMITS.max} work items`);
+      }
+      if (input.isFeatured) await this.assertFeaturedRoom(tx, profile.id);
+      await tx.creatorSample.create({
+        data: { creatorId: profile.id, ...this.workItemCreateData(input), order: count },
+      });
+    });
+    await this.bust(profile.username);
+    await this.creators.refresh(profile.id);
+    return this.listWorkItems(userId);
+  }
+
+  async updateWorkItem(
+    userId: string,
+    id: string,
+    input: UpdateWorkItemInput,
+  ): Promise<CreatorSampleView[]> {
+    const profile = await this.creators.findProfile(userId);
+    if (input.thumbnailMediaId) {
+      await this.media.assertUsable(userId, [input.thumbnailMediaId], "SAMPLE");
+    }
+    if (input.contractId) await this.assertOwnCompletedContract(profile.id, input.contractId);
+
+    await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.creatorSample.findFirst({
+        where: { id, creatorId: profile.id },
+        select: { id: true, isFeatured: true, kind: true },
+      });
+      if (!existing) throw notFound("Work item");
+      if (input.isFeatured && !existing.isFeatured) await this.assertFeaturedRoom(tx, profile.id);
+      await tx.creatorSample.update({
+        where: { id },
+        data: {
+          title: input.title,
+          brandName: input.brandName,
+          category: input.category,
+          metrics: input.metrics === null ? Prisma.JsonNull : input.metrics,
+          publishedAt:
+            input.publishedAt === undefined
+              ? undefined
+              : input.publishedAt === null
+                ? null
+                : toDate(input.publishedAt),
+          isFeatured: input.isFeatured,
+          contractId: input.contractId,
+          // IMAGE items draw their thumb from the media itself; a thumbnail only applies to links.
+          thumbnailMediaId: existing.kind === "IMAGE" ? undefined : input.thumbnailMediaId,
+        },
+      });
+    });
+    await this.bust(profile.username);
+    return this.listWorkItems(userId);
+  }
+
+  async deleteWorkItem(userId: string, id: string): Promise<CreatorSampleView[]> {
+    const profile = await this.creators.findProfile(userId);
+    const { count } = await this.prisma.creatorSample.deleteMany({
+      where: { id, creatorId: profile.id },
+    });
+    if (!count) throw notFound("Work item");
+    await this.compact("creatorSample", profile.id);
+    await this.bust(profile.username);
+    await this.creators.refresh(profile.id);
+    return this.listWorkItems(userId);
+  }
+
+  async reorderWorkItems(userId: string, input: ReorderInput): Promise<CreatorSampleView[]> {
+    const profile = await this.creators.findProfile(userId);
+    await this.reorder("creatorSample", profile.id, input.ids);
+    await this.bust(profile.username);
+    return this.listWorkItems(userId);
+  }
+
+  /** Completed projects, newest first, flagged when already in the portfolio. */
+  async importableContracts(userId: string): Promise<ImportableContract[]> {
+    const profile = await this.creators.findProfile(userId);
+    const [contracts, imported] = await Promise.all([
+      this.prisma.contract.findMany({
+        where: { creatorId: profile.id, status: { in: COMPLETED } },
+        include: {
+          job: { select: { title: true } },
+          business: { select: { businessName: true, logo: true } },
+        },
+        orderBy: { updatedAt: "desc" },
+        take: 50,
+      }),
+      this.prisma.creatorSample.findMany({
+        where: { creatorId: profile.id, contractId: { not: null } },
+        select: { contractId: true },
+      }),
+    ]);
+    const done = new Set(imported.map((s) => s.contractId));
+    return contracts.map((c) => ({
+      contractId: c.id,
+      jobTitle: c.job.title,
+      clientName: c.business.businessName ?? "Client",
+      clientLogoUrl: this.media.publicUrl(c.business.logo),
+      completedAt: c.updatedAt.toISOString(),
+      imported: done.has(c.id),
+    }));
+  }
+
+  private async assertWorkMedia(userId: string, input: WorkItemInput): Promise<void> {
+    if (input.kind === "IMAGE") {
+      await this.media.assertUsable(userId, [input.mediaId], "SAMPLE");
+    } else if (input.thumbnailMediaId) {
+      await this.media.assertUsable(userId, [input.thumbnailMediaId], "SAMPLE");
+    }
+  }
+
+  private async assertOwnCompletedContract(creatorId: string, contractId: string): Promise<void> {
+    const found = await this.prisma.contract.count({
+      where: { id: contractId, creatorId, status: { in: COMPLETED } },
+    });
+    if (!found) {
+      throw new AppException(
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        ErrorCode.VALIDATION_ERROR,
+        "Only your own completed projects can be linked",
+        [
+          {
+            path: "contractId",
+            message: "not a completed project of yours",
+            code: "invalid_value",
+          },
+        ],
+      );
+    }
+  }
+
+  private async assertFeaturedRoom(tx: Prisma.TransactionClient, creatorId: string): Promise<void> {
+    const featured = await tx.creatorSample.count({ where: { creatorId, isFeatured: true } });
+    if (featured >= WORK_ITEM_LIMITS.featuredMax) {
+      throw limitReached(`You can feature up to ${WORK_ITEM_LIMITS.featuredMax} work items`);
+    }
+  }
+
+  private workItemCreateData(
+    input: WorkItemInput,
+  ): Omit<Prisma.CreatorSampleUncheckedCreateInput, "creatorId"> {
+    const common = {
+      kind: input.kind,
+      title: input.title,
+      brandName: input.brandName ?? null,
+      category: input.category ?? null,
+      metrics: input.metrics ?? undefined,
+      publishedAt: input.publishedAt ? toDate(input.publishedAt) : null,
+      isFeatured: input.isFeatured,
+      contractId: input.contractId ?? null,
+    };
+    switch (input.kind) {
+      case "IMAGE":
+        return { ...common, mediaId: input.mediaId };
+      case "CAMPAIGN":
+        return {
+          ...common,
+          url: input.url ?? null,
+          platform: input.platform ?? (input.url ? detectPlatform(input.url) : null),
+          thumbnailMediaId: input.thumbnailMediaId ?? null,
+        };
+      default:
+        return {
+          ...common,
+          url: input.url,
+          platform: detectPlatform(input.url),
+          thumbnailMediaId: input.thumbnailMediaId ?? null,
+        };
+    }
+  }
+
+  private workItemView(r: WorkItemRow): CreatorSampleView {
+    const metrics = workMetricsSchema.safeParse(r.metrics);
+    return {
+      id: r.id,
+      kind: r.kind,
+      media: r.media
+        ? {
+            id: r.media.id,
+            status: r.media.status,
+            url: this.media.publicUrl(r.media),
+            thumbUrl: this.media.publicUrl(r.media, "thumb"),
+          }
+        : null,
+      thumbnail: r.thumbnail
+        ? {
+            id: r.thumbnail.id,
+            status: r.thumbnail.status,
+            url: this.media.publicUrl(r.thumbnail),
+            thumbUrl: this.media.publicUrl(r.thumbnail, "thumb"),
+          }
+        : null,
+      url: r.url,
+      title: r.title,
+      brandName: r.brandName,
+      platform: r.platform,
+      category: r.category,
+      metrics: metrics.success ? metrics.data : null,
+      publishedAt: toIso(r.publishedAt),
+      isFeatured: r.isFeatured,
+      contractId: r.contractId,
+      order: r.order,
+    };
+  }
+
   // ------------------------------------------------------------------ shared helpers
 
   /**
@@ -263,7 +500,14 @@ export class PortfolioService {
         setOrder: (id: string, order: number) => d.update({ where: { id }, data: { order } }),
       };
     }
-    const d = this.prisma.creatorTraining;
+    if (table === "creatorTraining") {
+      const d = this.prisma.creatorTraining;
+      return {
+        ids: () => d.findMany({ where, orderBy: { order: "asc" }, select }),
+        setOrder: (id: string, order: number) => d.update({ where: { id }, data: { order } }),
+      };
+    }
+    const d = this.prisma.creatorSample;
     return {
       ids: () => d.findMany({ where, orderBy: { order: "asc" }, select }),
       setOrder: (id: string, order: number) => d.update({ where: { id }, data: { order } }),

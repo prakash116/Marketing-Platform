@@ -2,12 +2,16 @@ import {
   type ExperienceInput,
   type ReorderInput,
   type TrainingInput,
+  type UpdateWorkItemInput,
   UserRole,
+  type WorkItemInput,
   experienceSchema,
   reorderSchema,
   trainingSchema,
+  updateWorkItemSchema,
+  workItemSchema,
 } from "@aurevia/shared";
-import { Body, Controller, Delete, Get, Param, Post, Put } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser, Roles } from "../../common/decorators";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
@@ -110,5 +114,59 @@ export class PortfolioController {
   @ApiOperation({ summary: "Remove a training/certificate" })
   deleteTraining(@CurrentUser("id") userId: string, @Param("id") id: string) {
     return this.portfolio.deleteTraining(userId, id);
+  }
+
+  // ------------------------------------------------------------------ work items
+
+  @Get("work-items")
+  @ApiOperation({ summary: "Portfolio work items, in display order" })
+  listWorkItems(@CurrentUser("id") userId: string) {
+    return this.portfolio.listWorkItems(userId);
+  }
+
+  @Get("work-items/importable")
+  @ApiOperation({ summary: "Completed Aurevia projects that can be added as work items" })
+  importable(@CurrentUser("id") userId: string) {
+    return this.portfolio.importableContracts(userId);
+  }
+
+  @Post("work-items")
+  @ApiOperation({
+    summary: "Add a work item (max 30, max 3 featured); returns the full list",
+    description:
+      "IMAGE: { mediaId } (purpose SAMPLE). LINK/VIDEO_LINK/REEL_LINK: a platform URL, optional thumbnailMediaId. CAMPAIGN: free-form, optional url/platform/thumbnail/contractId.",
+  })
+  @ApiZodBody(workItemSchema)
+  addWorkItem(@CurrentUser("id") userId: string, @Body(pipe(workItemSchema)) body: WorkItemInput) {
+    return this.portfolio.addWorkItem(userId, body);
+  }
+
+  @Put("work-items/order")
+  @ApiOperation({ summary: "Reorder work items ({ ids } in the new order, all of them)" })
+  @ApiZodBody(reorderSchema)
+  reorderWorkItems(
+    @CurrentUser("id") userId: string,
+    @Body(pipe(reorderSchema)) body: ReorderInput,
+  ) {
+    return this.portfolio.reorderWorkItems(userId, body);
+  }
+
+  @Patch("work-items/:id")
+  @ApiOperation({
+    summary: "Edit a work item (title, brand, category, metrics, date, featured, thumbnail)",
+  })
+  @ApiZodBody(updateWorkItemSchema)
+  updateWorkItem(
+    @CurrentUser("id") userId: string,
+    @Param("id") id: string,
+    @Body(pipe(updateWorkItemSchema)) body: UpdateWorkItemInput,
+  ) {
+    return this.portfolio.updateWorkItem(userId, id, body);
+  }
+
+  @Delete("work-items/:id")
+  @ApiOperation({ summary: "Remove a work item" })
+  deleteWorkItem(@CurrentUser("id") userId: string, @Param("id") id: string) {
+    return this.portfolio.deleteWorkItem(userId, id);
   }
 }

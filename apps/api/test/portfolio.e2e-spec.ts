@@ -203,4 +203,139 @@ describe("Portfolio (e2e)", () => {
       expect(res.body.data).toEqual([expect.objectContaining({ id: firstId, order: 0 })]);
     });
   });
+
+  describe("work items", () => {
+    let imageId: string;
+    let reelId: string;
+    let campaignId: string;
+
+    it("starts empty; IMAGE needs an owned SAMPLE upload, links need a platform URL", async () => {
+      const res = await api().get(`${base}/work-items`).set(bearer(token)).expect(200);
+      expect(res.body.data).toEqual([]);
+      await api()
+        .post(`${base}/work-items`)
+        .set(bearer(token))
+        .send({ kind: "IMAGE", mediaId: "not-mine", title: "x" })
+        .expect(422);
+      await api()
+        .post(`${base}/work-items`)
+        .set(bearer(token))
+        .send({ kind: "REEL_LINK", url: "https://example.com/reel", title: "x" })
+        .expect(422);
+    });
+
+    it("adds an image, a reel with metrics and a campaign; detects the platform", async () => {
+      const mediaId = await uploadImage(app, token, "SAMPLE");
+      await waitForMedia(app, token, mediaId);
+      const image = await api()
+        .post(`${base}/work-items`)
+        .set(bearer(token))
+        .send({ kind: "IMAGE", mediaId, title: "Diwali shoot", category: "Food", isFeatured: true })
+        .expect(201);
+      imageId = image.body.data[0].id;
+      expect(image.body.data[0]).toMatchObject({
+        kind: "IMAGE",
+        title: "Diwali shoot",
+        category: "Food",
+        isFeatured: true,
+        order: 0,
+      });
+      expect(image.body.data[0].media.thumbUrl).toMatch(/_thumb.webp$/);
+
+      const reel = await api()
+        .post(`${base}/work-items`)
+        .set(bearer(token))
+        .send({
+          kind: "REEL_LINK",
+          url: "https://www.instagram.com/reel/abc123/",
+          title: "Summer menu reel",
+          brandName: "Chai Point",
+          metrics: { views: 120000, likes: 4300 },
+          publishedAt: "2025-06-01",
+        })
+        .expect(201);
+      reelId = reel.body.data[1].id;
+      expect(reel.body.data[1]).toMatchObject({
+        kind: "REEL_LINK",
+        platform: "INSTAGRAM",
+        brandName: "Chai Point",
+        metrics: { views: 120000, likes: 4300 },
+        publishedAt: "2025-06-01",
+        thumbnail: null,
+      });
+
+      const campaign = await api()
+        .post(`${base}/work-items`)
+        .set(bearer(token))
+        .send({ kind: "CAMPAIGN", title: "Store launch", brandName: "FitFuel" })
+        .expect(201);
+      campaignId = campaign.body.data[2].id;
+      expect(campaign.body.data).toHaveLength(3);
+    });
+
+    it("caps featured items at 3 and rejects linking someone else's contract", async () => {
+      await api()
+        .patch(`${base}/work-items/${reelId}`)
+        .set(bearer(token))
+        .send({ isFeatured: true })
+        .expect(200);
+      await api()
+        .patch(`${base}/work-items/${campaignId}`)
+        .set(bearer(token))
+        .send({ isFeatured: true })
+        .expect(200);
+      const fourth = await api()
+        .post(`${base}/work-items`)
+        .set(bearer(token))
+        .send({ kind: "CAMPAIGN", title: "One too many", isFeatured: true })
+        .expect(422);
+      expect(fourth.body.error.code).toBe("LIMIT_REACHED");
+      await api()
+        .patch(`${base}/work-items/${campaignId}`)
+        .set(bearer(token))
+        .send({ contractId: "nope" })
+        .expect(422);
+    });
+
+    it("PATCH without isFeatured never un-features; reorders; lists nothing importable yet", async () => {
+      const edited = await api()
+        .patch(`${base}/work-items/${imageId}`)
+        .set(bearer(token))
+        .send({ title: "Diwali shoot (edit)" })
+        .expect(200);
+      expect(edited.body.data[0]).toMatchObject({ title: "Diwali shoot (edit)", isFeatured: true });
+
+      const reordered = await api()
+        .put(`${base}/work-items/order`)
+        .set(bearer(token))
+        .send({ ids: [campaignId, reelId, imageId] })
+        .expect(200);
+      expect(reordered.body.data.map((w: { id: string }) => w.id)).toEqual([
+        campaignId,
+        reelId,
+        imageId,
+      ]);
+
+      const importable = await api()
+        .get(`${base}/work-items/importable`)
+        .set(bearer(token))
+        .expect(200);
+      expect(importable.body.data).toEqual([]);
+    });
+
+    it("scopes to the owner and deletes keeping the order dense", async () => {
+      await api()
+        .patch(`${base}/work-items/${imageId}`)
+        .set(bearer(otherToken))
+        .send({ title: "hijack" })
+        .expect(404);
+      await api().get(`${base}/work-items`).set(bearer(businessToken)).expect(403);
+
+      const res = await api().delete(`${base}/work-items/${reelId}`).set(bearer(token)).expect(200);
+      expect(res.body.data.map((w: { id: string; order: number }) => [w.id, w.order])).toEqual([
+        [campaignId, 0],
+        [imageId, 1],
+      ]);
+    });
+  });
 });

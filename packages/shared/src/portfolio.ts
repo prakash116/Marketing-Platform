@@ -197,6 +197,17 @@ export const updateWorkItemSchema = z
   .partial();
 export type UpdateWorkItemInput = z.infer<typeof updateWorkItemSchema>;
 
+/** A completed Aurevia project the creator can add to the portfolio as a CAMPAIGN item. */
+export interface ImportableContract {
+  contractId: string;
+  jobTitle: string;
+  clientName: string;
+  clientLogoUrl: string | null;
+  completedAt: string;
+  /** Already added to the portfolio. */
+  imported: boolean;
+}
+
 export const WORK_ITEM_LIMITS = {
   max: CREATOR_LIMITS.samplesMax,
   featuredMax: CREATOR_LIMITS.featuredMax,
