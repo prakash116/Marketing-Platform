@@ -140,6 +140,7 @@ model MediaFile {
   businessLogo BusinessProfile[] @relation("BusinessLogo")
   experienceLogo CreatorExperience[] @relation("ExperienceLogo")
   trainingCertificate CreatorTraining[] @relation("TrainingCertificate")
+  sampleThumbnail CreatorSample[]   @relation("SampleThumbnail")
 
   @@index([ownerId])
   @@index([status])
@@ -394,6 +395,7 @@ model Contract {
   deliveries    Delivery[]
   conversations Conversation[]
   payments      Payment[]
+  workItems     CreatorSample[]
   payouts       Payout[]
   invoices      Invoice[]
 
@@ -699,9 +701,13 @@ enum WorkMode {
   @@map("work_mode")
 }
 
+/// Work item kinds. IMAGE and LINK are the original sample kinds; LINK stays as a generic link.
 enum SampleKind {
   IMAGE
   LINK
+  VIDEO_LINK
+  REEL_LINK
+  CAMPAIGN
 
   @@map("sample_kind")
 }
@@ -839,23 +845,40 @@ model CreatorRate {
   @@map("creator_rates")
 }
 
+/// Portfolio work items (the original "samples", extended in place so old rows keep working).
 model CreatorSample {
-  id        String     @id @default(cuid())
-  creatorId String     @map("creator_id")
-  kind      SampleKind
-  mediaId   String?    @map("media_id")
-  url       String?
-  title     String?
-  platform  Platform?
-  order     Int        @default(0)
-  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id               String     @id @default(cuid())
+  creatorId        String     @map("creator_id")
+  kind             SampleKind
+  mediaId          String?    @map("media_id")
+  url              String?
+  title            String?
+  brandName        String?    @map("brand_name") @db.VarChar(80)
+  platform         Platform?
+  /// Free text niche label, e.g. "Food", "Travel" (not a lookup: creators type their own).
+  category         String?    @db.VarChar(40)
+  /// Thumbnail for link kinds (uploaded by the creator); IMAGE kinds use media's own thumb.
+  thumbnailMediaId String?    @map("thumbnail_media_id")
+  /// { views?, likes?, comments? }, self-reported.
+  metrics          Json?
+  publishedAt      DateTime?  @map("published_at") @db.Date
+  isFeatured       Boolean    @default(false) @map("is_featured")
+  /// A completed Aurevia project this item came from (client name shown only if allowed).
+  contractId       String?    @map("contract_id")
+  order            Int        @default(0)
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
-  media   MediaFile?     @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  creator   CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  media     MediaFile?     @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  thumbnail MediaFile?     @relation("SampleThumbnail", fields: [thumbnailMediaId], references: [id], onDelete: SetNull)
+  contract  Contract?      @relation(fields: [contractId], references: [id], onDelete: SetNull)
 
   @@index([creatorId])
   @@index([mediaId])
+  @@index([thumbnailMediaId])
+  @@index([contractId])
+  @@index([creatorId, isFeatured])
   @@map("creator_samples")
 }
 

@@ -64,7 +64,13 @@ export type Availability = (typeof Availability)[keyof typeof Availability];
 export const WorkMode = { REMOTE: "REMOTE", ON_SITE: "ON_SITE", TRAVEL: "TRAVEL" } as const;
 export type WorkMode = (typeof WorkMode)[keyof typeof WorkMode];
 
-export const SampleKind = { IMAGE: "IMAGE", LINK: "LINK" } as const;
+export const SampleKind = {
+  IMAGE: "IMAGE",
+  LINK: "LINK",
+  VIDEO_LINK: "VIDEO_LINK",
+  REEL_LINK: "REEL_LINK",
+  CAMPAIGN: "CAMPAIGN",
+} as const;
 export type SampleKind = (typeof SampleKind)[keyof typeof SampleKind];
 
 const values = <T extends Record<string, string>>(o: T) =>
@@ -87,7 +93,9 @@ export const CREATOR_LIMITS = {
   categoriesMax: 5,
   platformsMax: 10,
   ratesMax: 20,
-  samplesMax: 12,
+  /** Work items (portfolio), of which at most `featuredMax` are featured. */
+  samplesMax: 30,
+  featuredMax: 3,
   verificationScreenshotsMax: 3,
   /** ₹1 crore, in paise. */
   priceMaxPaise: 1_000_000_000,
@@ -587,13 +595,28 @@ export interface CreatorRateView {
   order: number;
 }
 
+export interface WorkMetrics {
+  views?: number;
+  likes?: number;
+  comments?: number;
+}
+
 export interface CreatorSampleView {
   id: string;
   kind: SampleKind;
   media: MediaRef | null;
+  /** Thumbnail for link kinds; IMAGE kinds use `media.thumbUrl`. */
+  thumbnail: MediaRef | null;
   url: string | null;
   title: string | null;
+  brandName: string | null;
   platform: Platform | null;
+  category: string | null;
+  metrics: WorkMetrics | null;
+  /** YYYY-MM-DD or null. */
+  publishedAt: string | null;
+  isFeatured: boolean;
+  contractId: string | null;
   order: number;
 }
 

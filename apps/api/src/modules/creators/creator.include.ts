@@ -9,7 +9,7 @@ export const creatorInclude = {
   types: { include: { creatorType: true }, orderBy: { creatorType: { sortOrder: "asc" } } },
   categories: { include: { category: true }, orderBy: { category: { sortOrder: "asc" } } },
   rates: { orderBy: { order: "asc" } },
-  samples: { include: { media: true }, orderBy: { order: "asc" } },
+  samples: { include: { media: true, thumbnail: true }, orderBy: { order: "asc" } },
   payout: true,
   verificationRequests: { orderBy: { createdAt: "desc" }, take: 1 },
 } satisfies Prisma.CreatorProfileInclude;

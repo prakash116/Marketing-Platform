@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CREATOR_LIMITS, Platform, SampleKind, detectPlatform } from "./creator";
 
 /*
  * Creator portfolio: experience, training, work items and portfolio settings.
@@ -123,6 +124,83 @@ export interface TrainingView {
   certificateThumbUrl: string | null;
   order: number;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Work items (portfolio)
+// ---------------------------------------------------------------------------------------------
+
+const PLATFORM_LINK_MESSAGE =
+  "Use an Instagram, YouTube, Facebook, Moj, Josh, LinkedIn, X or Snapchat link";
+
+export const workMetricsSchema = z
+  .object({
+    views: z.number().int().min(0).max(1_000_000_000).optional(),
+    likes: z.number().int().min(0).max(1_000_000_000).optional(),
+    comments: z.number().int().min(0).max(1_000_000_000).optional(),
+  })
+  .strict();
+
+const workCommon = {
+  title: z.string().trim().min(1).max(100),
+  brandName: z.string().trim().max(PORTFOLIO_LIMITS.organisationMax).nullish(),
+  category: z.string().trim().max(40).nullish(),
+  metrics: workMetricsSchema.nullish(),
+  /** YYYY-MM-DD, not in the future. */
+  publishedAt: isoDate
+    .refine((d) => d <= new Date().toISOString().slice(0, 10), "cannot be in the future")
+    .nullish(),
+  isFeatured: z.boolean().default(false),
+  /** A completed Aurevia project; the API checks it belongs to the creator. */
+  contractId: id.nullish(),
+};
+
+const platformLink = z
+  .url({ protocol: /^https?$/ })
+  .max(500)
+  .refine((u) => detectPlatform(u) !== null, PLATFORM_LINK_MESSAGE);
+
+/**
+ * One work item. IMAGE needs an uploaded media; the link kinds need a platform link and may
+ * carry an uploaded thumbnail; CAMPAIGN is a free-form entry (link optional, thumbnail optional).
+ */
+export const workItemSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal(SampleKind.IMAGE), mediaId: id, ...workCommon }),
+  z.object({
+    kind: z.enum([SampleKind.LINK, SampleKind.VIDEO_LINK, SampleKind.REEL_LINK]),
+    url: platformLink,
+    thumbnailMediaId: id.nullish(),
+    ...workCommon,
+  }),
+  z.object({
+    kind: z.literal(SampleKind.CAMPAIGN),
+    url: z
+      .url({ protocol: /^https?$/ })
+      .max(500)
+      .nullish(),
+    platform: z.enum(Object.values(Platform) as [Platform, ...Platform[]]).nullish(),
+    thumbnailMediaId: id.nullish(),
+    ...workCommon,
+  }),
+]);
+export type WorkItemInput = z.infer<typeof workItemSchema>;
+
+/**
+ * Editable after creation: everything except the kind and its media/link. `isFeatured` loses
+ * its default here on purpose, so a PATCH that does not mention it never un-features an item.
+ */
+export const updateWorkItemSchema = z
+  .object({
+    ...workCommon,
+    isFeatured: z.boolean(),
+    thumbnailMediaId: id.nullish(),
+  })
+  .partial();
+export type UpdateWorkItemInput = z.infer<typeof updateWorkItemSchema>;
+
+export const WORK_ITEM_LIMITS = {
+  max: CREATOR_LIMITS.samplesMax,
+  featuredMax: CREATOR_LIMITS.featuredMax,
+} as const;
 
 /** `{ ids }` in the new order; must list every item exactly once. */
 export const reorderSchema = z.object({

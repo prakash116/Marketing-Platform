@@ -1,4 +1,10 @@
-import { experienceSchema, reorderSchema, trainingSchema } from "./portfolio";
+import {
+  experienceSchema,
+  reorderSchema,
+  trainingSchema,
+  updateWorkItemSchema,
+  workItemSchema,
+} from "./portfolio";
 
 const base = {
   title: "Campaign face",
@@ -49,5 +55,39 @@ describe("trainingSchema", () => {
     expect(
       trainingSchema.safeParse({ ...ok, credentialUrl: "https://coursera.org/verify/1" }).success,
     ).toBe(true);
+  });
+});
+
+describe("workItemSchema", () => {
+  it("IMAGE needs a media id; link kinds need a platform link", () => {
+    expect(workItemSchema.safeParse({ kind: "IMAGE", title: "Diwali shoot" }).success).toBe(false);
+    expect(
+      workItemSchema.safeParse({ kind: "IMAGE", mediaId: "m1", title: "Diwali shoot" }).success,
+    ).toBe(true);
+    expect(
+      workItemSchema.safeParse({ kind: "REEL_LINK", url: "https://example.com/x", title: "Reel" })
+        .success,
+    ).toBe(false);
+    const reel = workItemSchema.parse({
+      kind: "REEL_LINK",
+      url: "https://www.instagram.com/reel/abc/",
+      title: "Reel",
+      metrics: { views: 120000, likes: 4300 },
+    });
+    expect(reel.isFeatured).toBe(false);
+  });
+
+  it("CAMPAIGN is free-form, metrics are strict and dates cannot be in the future", () => {
+    expect(workItemSchema.safeParse({ kind: "CAMPAIGN", title: "Summer launch" }).success).toBe(
+      true,
+    );
+    expect(
+      workItemSchema.safeParse({ kind: "CAMPAIGN", title: "x", metrics: { shares: 1 } }).success,
+    ).toBe(false);
+    expect(
+      workItemSchema.safeParse({ kind: "CAMPAIGN", title: "x", publishedAt: "2999-01-01" }).success,
+    ).toBe(false);
+    expect(updateWorkItemSchema.safeParse({ kind: "IMAGE" }).success).toBe(true);
+    expect(updateWorkItemSchema.parse({ kind: "IMAGE" })).toEqual({});
   });
 });

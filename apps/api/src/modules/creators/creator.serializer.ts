@@ -5,7 +5,9 @@ import {
   type MediaRef,
   type PublicCreatorProfile,
   type VerificationView,
+  type WorkMetrics,
   audienceSchema,
+  workMetricsSchema,
   deliverableLabel,
 } from "@aurevia/shared";
 import { Injectable } from "@nestjs/common";
@@ -81,6 +83,11 @@ export class CreatorSerializer {
     };
   }
 
+  private metrics(raw: unknown): WorkMetrics | null {
+    const parsed = workMetricsSchema.safeParse(raw);
+    return parsed.success ? parsed.data : null;
+  }
+
   /** Hero/about fields the portfolio editor owns; safe for the public page too. */
   private portfolioFields(p: CreatorWithRelations) {
     const parsed = audienceSchema.nullable().safeParse(p.audience);
@@ -150,9 +157,16 @@ export class CreatorSerializer {
         id: s.id,
         kind: s.kind,
         media: this.mediaRef(s.media),
+        thumbnail: this.mediaRef(s.thumbnail),
         url: s.url,
         title: s.title,
+        brandName: s.brandName,
         platform: s.platform,
+        category: s.category,
+        metrics: this.metrics(s.metrics),
+        publishedAt: s.publishedAt ? s.publishedAt.toISOString().slice(0, 10) : null,
+        isFeatured: s.isFeatured,
+        contractId: s.contractId,
         order: s.order,
       })),
       payout: p.payout
