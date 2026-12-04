@@ -7,3 +7,4 @@ One line per task (see the task list in the brief).
 - T2 done — prisma/schema.prisma (+migration portfolio_experience, media purposes LOGO/CERTIFICATE), shared/portfolio.ts (+spec), shared/media.ts, media/image-pipeline.ts
 - T3 done — prisma/schema.prisma (+migration portfolio_training), shared/portfolio.ts (+spec)
 - T4 done — prisma/schema.prisma (CreatorSample extended in place, +migration portfolio_work_items), shared/creator.ts (SampleKind, limits, CreatorSampleView), shared/portfolio.ts (workItemSchema +spec), creator.include.ts, creator.serializer.ts
+- T5 done — prisma/schema.prisma (PortfolioSettings: themeAccent, showClientNames, showFollowerCounts; +migration portfolio_settings with backfill), shared/portfolio.ts (sections, accents, normalizeSections +spec), auth/role-profiles.service.ts

@@ -977,15 +977,20 @@ model VerificationRequest {
 }
 
 /// Kept for the portfolio editor (comes later). Created with every creator profile.
+/// One row per creator (created with the profile, backfilled for older ones).
 model PortfolioSettings {
-  id         String   @id @default(cuid())
-  creatorId  String   @unique @map("creator_id")
-  template   String   @default("classic")
-  themeColor String?  @map("theme_color")
-  /// [{ "key": "about", "visible": true }, ...] in display order.
-  sections   Json     @default("[]")
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                 String   @id @default(cuid())
+  creatorId          String   @unique @map("creator_id")
+  template           String   @default("classic")
+  /// One of the fixed accent tokens (see PORTFOLIO_ACCENTS in shared), never a raw colour.
+  themeAccent        String   @default("primary") @map("theme_accent")
+  /// [{ "key": "about", "visible": true }, ...] in display order; missing keys use the defaults.
+  sections           Json     @default("[]")
+  /// Show client names on work items imported from completed projects.
+  showClientNames    Boolean  @default(true) @map("show_client_names")
+  showFollowerCounts Boolean  @default(true) @map("show_follower_counts")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
 

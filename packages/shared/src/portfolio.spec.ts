@@ -1,5 +1,8 @@
 import {
+  DEFAULT_PORTFOLIO_SECTIONS,
   experienceSchema,
+  normalizeSections,
+  updatePortfolioSettingsSchema,
   reorderSchema,
   trainingSchema,
   updateWorkItemSchema,
@@ -89,5 +92,46 @@ describe("workItemSchema", () => {
     ).toBe(false);
     expect(updateWorkItemSchema.safeParse({ kind: "IMAGE" }).success).toBe(true);
     expect(updateWorkItemSchema.parse({ kind: "IMAGE" })).toEqual({});
+  });
+});
+
+describe("portfolio settings", () => {
+  it("normalizeSections keeps the saved order, adds missing sections and locks rates visible", () => {
+    const saved = [
+      { key: "work", visible: true },
+      { key: "rates", visible: false },
+      { key: "work", visible: false },
+      { key: "bogus", visible: true },
+    ];
+    const out = normalizeSections(saved);
+    expect(out.map((s) => s.key)).toEqual([
+      "about",
+      "social",
+      "work",
+      "experience",
+      "training",
+      "rates",
+      "reviews",
+      "connections",
+    ]);
+    expect(normalizeSections([{ key: "reviews", visible: false }])[0]).toEqual({
+      key: "reviews",
+      visible: false,
+    });
+    expect(normalizeSections(saved).find((s) => s.key === "rates")?.visible).toBe(true);
+    expect(normalizeSections(null)).toEqual(DEFAULT_PORTFOLIO_SECTIONS);
+  });
+
+  it("rejects duplicate sections and unknown accents", () => {
+    expect(
+      updatePortfolioSettingsSchema.safeParse({
+        sections: [
+          { key: "about", visible: true },
+          { key: "about", visible: false },
+        ],
+      }).success,
+    ).toBe(false);
+    expect(updatePortfolioSettingsSchema.safeParse({ themeAccent: "#ff0000" }).success).toBe(false);
+    expect(updatePortfolioSettingsSchema.safeParse({ themeAccent: "accent" }).success).toBe(true);
   });
 });

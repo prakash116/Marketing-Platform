@@ -202,6 +202,82 @@ export const WORK_ITEM_LIMITS = {
   featuredMax: CREATOR_LIMITS.featuredMax,
 } as const;
 
+// ---------------------------------------------------------------------------------------------
+// Portfolio settings (section order/visibility, toggles, accent)
+// ---------------------------------------------------------------------------------------------
+
+/** Public page sections, in their default order. Hero and rates are always visible. */
+export const PORTFOLIO_SECTIONS = [
+  "about",
+  "social",
+  "work",
+  "experience",
+  "training",
+  "rates",
+  "reviews",
+  "connections",
+] as const;
+export type PortfolioSectionKey = (typeof PORTFOLIO_SECTIONS)[number];
+
+/** Sections the creator cannot hide. */
+export const PORTFOLIO_LOCKED_SECTIONS: readonly PortfolioSectionKey[] = ["rates"];
+
+/** Accent choices map to design tokens on the web side; never a raw colour. */
+export const PORTFOLIO_ACCENTS = ["primary", "accent", "success", "info"] as const;
+export type PortfolioAccent = (typeof PORTFOLIO_ACCENTS)[number];
+
+export const portfolioSectionSchema = z.object({
+  key: z.enum(PORTFOLIO_SECTIONS),
+  visible: z.boolean(),
+});
+export type PortfolioSection = z.infer<typeof portfolioSectionSchema>;
+
+export const DEFAULT_PORTFOLIO_SECTIONS: PortfolioSection[] = PORTFOLIO_SECTIONS.map((key) => ({
+  key,
+  visible: true,
+}));
+
+/**
+ * Fill in missing sections (in default order, visible) and force the locked ones visible, so
+ * a partial or stale saved value always renders every section exactly once.
+ */
+export function normalizeSections(saved: unknown): PortfolioSection[] {
+  const parsed = z.array(portfolioSectionSchema).safeParse(saved);
+  const known = parsed.success ? parsed.data : [];
+  const seen = new Set<PortfolioSectionKey>();
+  const out: PortfolioSection[] = [];
+  for (const section of known) {
+    if (seen.has(section.key)) continue;
+    seen.add(section.key);
+    out.push(section);
+  }
+  for (const key of PORTFOLIO_SECTIONS) {
+    if (!seen.has(key)) out.push({ key, visible: true });
+  }
+  return out.map((s) => (PORTFOLIO_LOCKED_SECTIONS.includes(s.key) ? { ...s, visible: true } : s));
+}
+
+export const updatePortfolioSettingsSchema = z
+  .object({
+    sections: z
+      .array(portfolioSectionSchema)
+      .max(PORTFOLIO_SECTIONS.length)
+      .refine((list) => new Set(list.map((s) => s.key)).size === list.length, "duplicate section"),
+    showClientNames: z.boolean(),
+    showFollowerCounts: z.boolean(),
+    themeAccent: z.enum(PORTFOLIO_ACCENTS),
+  })
+  .partial();
+export type UpdatePortfolioSettingsInput = z.infer<typeof updatePortfolioSettingsSchema>;
+
+export interface PortfolioSettingsView {
+  sections: PortfolioSection[];
+  showClientNames: boolean;
+  showFollowerCounts: boolean;
+  themeAccent: PortfolioAccent;
+  updatedAt: string;
+}
+
 /** `{ ids }` in the new order; must list every item exactly once. */
 export const reorderSchema = z.object({
   ids: z

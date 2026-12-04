@@ -1,15 +1,7 @@
-import { type MeProfiles, UserRole } from "@aurevia/shared";
+import { DEFAULT_PORTFOLIO_SECTIONS, type MeProfiles, UserRole } from "@aurevia/shared";
 import { Injectable } from "@nestjs/common";
 import { type Prisma } from "@prisma/client";
 import { PrismaService } from "../../infra/prisma/prisma.service";
-
-/** Default section order for the (future) portfolio editor. */
-export const DEFAULT_PORTFOLIO_SECTIONS = [
-  { key: "about", visible: true },
-  { key: "platforms", visible: true },
-  { key: "rates", visible: true },
-  { key: "samples", visible: true },
-];
 
 /** Creates the empty profile that belongs to a role, and reports which profiles a user has. */
 @Injectable()
