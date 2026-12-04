@@ -1,5 +1,7 @@
 import {
   DEFAULT_PORTFOLIO_SECTIONS,
+  PORTFOLIO_SCORE_WEIGHTS,
+  computePortfolioScore,
   experienceSchema,
   normalizeSections,
   updatePortfolioSettingsSchema,
@@ -133,5 +135,63 @@ describe("portfolio settings", () => {
     ).toBe(false);
     expect(updatePortfolioSettingsSchema.safeParse({ themeAccent: "#ff0000" }).success).toBe(false);
     expect(updatePortfolioSettingsSchema.safeParse({ themeAccent: "accent" }).success).toBe(true);
+  });
+});
+
+describe("computePortfolioScore", () => {
+  const empty = {
+    hasAvatar: false,
+    hasCover: false,
+    headline: null,
+    bio: null,
+    niche: 0,
+    platforms: 0,
+    workItems: 0,
+    experiences: 0,
+    trainings: 0,
+    rates: 0,
+  };
+
+  it("weights add up to 100 and an empty portfolio scores 0 with every section missing", () => {
+    expect(Object.values(PORTFOLIO_SCORE_WEIGHTS).reduce((a, b) => a + b, 0)).toBe(100);
+    const score = computePortfolioScore(empty);
+    expect(score.percent).toBe(0);
+    expect(score.missing.map((m) => m.key)).toEqual([
+      "hero",
+      "work",
+      "about",
+      "social",
+      "rates",
+      "experience",
+      "training",
+    ]);
+  });
+
+  it("hero needs avatar + cover + headline; work needs three items", () => {
+    expect(
+      computePortfolioScore({ ...empty, hasAvatar: true, hasCover: true, headline: " " }).percent,
+    ).toBe(0);
+    expect(
+      computePortfolioScore({ ...empty, hasAvatar: true, hasCover: true, headline: "Food creator" })
+        .percent,
+    ).toBe(20);
+    expect(computePortfolioScore({ ...empty, workItems: 2 }).percent).toBe(0);
+    expect(computePortfolioScore({ ...empty, workItems: 3 }).percent).toBe(20);
+  });
+
+  it("a full portfolio scores 100", () => {
+    const full = computePortfolioScore({
+      hasAvatar: true,
+      hasCover: true,
+      headline: "Comedy creator",
+      bio: "Hi",
+      niche: 2,
+      platforms: 1,
+      workItems: 3,
+      experiences: 1,
+      trainings: 1,
+      rates: 1,
+    });
+    expect(full).toEqual({ percent: 100, missing: [] });
   });
 });

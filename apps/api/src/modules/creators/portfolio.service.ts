@@ -5,6 +5,12 @@ import {
   PORTFOLIO_LIMITS,
   type CreatorSampleView,
   type ImportableContract,
+  PORTFOLIO_ACCENTS,
+  type PortfolioScore,
+  type PortfolioSettingsView,
+  type UpdatePortfolioSettingsInput,
+  computePortfolioScore,
+  normalizeSections,
   type ReorderInput,
   type TrainingInput,
   type TrainingView,
@@ -481,6 +487,95 @@ export class PortfolioService {
       isFeatured: r.isFeatured,
       contractId: r.contractId,
       order: r.order,
+    };
+  }
+
+  // ------------------------------------------------------------------ settings & score
+
+  async getSettings(userId: string): Promise<PortfolioSettingsView> {
+    const profile = await this.creators.findProfile(userId);
+    const row = await this.prisma.portfolioSettings.upsert({
+      where: { creatorId: profile.id },
+      create: { creatorId: profile.id },
+      update: {},
+    });
+    return this.settingsView(row);
+  }
+
+  async updateSettings(
+    userId: string,
+    input: UpdatePortfolioSettingsInput,
+  ): Promise<PortfolioSettingsView> {
+    const profile = await this.creators.findProfile(userId);
+    const row = await this.prisma.portfolioSettings.upsert({
+      where: { creatorId: profile.id },
+      create: { creatorId: profile.id, ...this.settingsData(input) },
+      update: this.settingsData(input),
+    });
+    await this.bust(profile.username);
+    return this.settingsView(row);
+  }
+
+  async score(userId: string): Promise<PortfolioScore> {
+    const profile = await this.creators.findProfile(userId);
+    const counts = await this.prisma.creatorProfile.findUniqueOrThrow({
+      where: { id: profile.id },
+      select: {
+        avatarMediaId: true,
+        coverMediaId: true,
+        headline: true,
+        bio: true,
+        _count: {
+          select: {
+            types: true,
+            categories: true,
+            platforms: true,
+            samples: true,
+            experiences: true,
+            trainings: true,
+            rates: true,
+          },
+        },
+      },
+    });
+    return computePortfolioScore({
+      hasAvatar: Boolean(counts.avatarMediaId),
+      hasCover: Boolean(counts.coverMediaId),
+      headline: counts.headline,
+      bio: counts.bio,
+      niche: counts._count.types + counts._count.categories,
+      platforms: counts._count.platforms,
+      workItems: counts._count.samples,
+      experiences: counts._count.experiences,
+      trainings: counts._count.trainings,
+      rates: counts._count.rates,
+    });
+  }
+
+  private settingsData(input: UpdatePortfolioSettingsInput) {
+    return {
+      // Stored normalised, so the DB never holds a partial or stale list.
+      sections: input.sections === undefined ? undefined : normalizeSections(input.sections),
+      showClientNames: input.showClientNames,
+      showFollowerCounts: input.showFollowerCounts,
+      themeAccent: input.themeAccent,
+    };
+  }
+
+  private settingsView(row: {
+    sections: unknown;
+    showClientNames: boolean;
+    showFollowerCounts: boolean;
+    themeAccent: string;
+    updatedAt: Date;
+  }): PortfolioSettingsView {
+    const accent = PORTFOLIO_ACCENTS.find((a) => a === row.themeAccent) ?? "primary";
+    return {
+      sections: normalizeSections(row.sections),
+      showClientNames: row.showClientNames,
+      showFollowerCounts: row.showFollowerCounts,
+      themeAccent: accent,
+      updatedAt: row.updatedAt.toISOString(),
     };
   }
 

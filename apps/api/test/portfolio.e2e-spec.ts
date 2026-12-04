@@ -33,6 +33,66 @@ describe("Portfolio (e2e)", () => {
     await app.close();
   });
 
+  describe("settings & score", () => {
+    it("has defaults for a fresh creator", async () => {
+      const res = await api().get(`${base}/portfolio`).set(bearer(token)).expect(200);
+      expect(res.body.data).toMatchObject({
+        showClientNames: true,
+        showFollowerCounts: true,
+        themeAccent: "primary",
+      });
+      expect(res.body.data.sections.map((s: { key: string }) => s.key)).toEqual([
+        "about",
+        "social",
+        "work",
+        "experience",
+        "training",
+        "rates",
+        "reviews",
+        "connections",
+      ]);
+    });
+
+    it("saves order, hides reviews, keeps rates visible and rejects a raw colour", async () => {
+      const res = await api()
+        .put(`${base}/portfolio`)
+        .set(bearer(token))
+        .send({
+          sections: [
+            { key: "work", visible: true },
+            { key: "reviews", visible: false },
+            { key: "rates", visible: false },
+          ],
+          themeAccent: "accent",
+          showFollowerCounts: false,
+        })
+        .expect(200);
+      const keys = res.body.data.sections.map((s: { key: string }) => s.key);
+      expect(keys.slice(0, 3)).toEqual(["work", "reviews", "rates"]);
+      expect(keys).toHaveLength(8);
+      expect(res.body.data.sections.find((s: { key: string }) => s.key === "rates").visible).toBe(
+        true,
+      );
+      expect(res.body.data.sections.find((s: { key: string }) => s.key === "reviews").visible).toBe(
+        false,
+      );
+      expect(res.body.data).toMatchObject({ themeAccent: "accent", showFollowerCounts: false });
+
+      await api()
+        .put(`${base}/portfolio`)
+        .set(bearer(token))
+        .send({ themeAccent: "#ff0000" })
+        .expect(422);
+      await api().get(`${base}/portfolio`).set(bearer(businessToken)).expect(403);
+    });
+
+    it("scores an empty portfolio at 0 with every section missing", async () => {
+      const res = await api().get(`${base}/portfolio/score`).set(bearer(token)).expect(200);
+      expect(res.body.data.percent).toBe(0);
+      expect(res.body.data.missing[0]).toEqual({ key: "hero", weight: 20 });
+    });
+  });
+
   describe("experience", () => {
     const current = {
       title: "Campaign face",
@@ -335,6 +395,19 @@ describe("Portfolio (e2e)", () => {
       expect(res.body.data.map((w: { id: string; order: number }) => [w.id, w.order])).toEqual([
         [campaignId, 0],
         [imageId, 1],
+      ]);
+    });
+
+    it("the score reflects what was added so far", async () => {
+      const res = await api().get(`${base}/portfolio/score`).set(bearer(token)).expect(200);
+      // experience 10 + training 5; work has only 2 items, hero/about/social/rates untouched.
+      expect(res.body.data.percent).toBe(15);
+      expect(res.body.data.missing.map((m: { key: string }) => m.key)).toEqual([
+        "hero",
+        "work",
+        "about",
+        "social",
+        "rates",
       ]);
     });
   });

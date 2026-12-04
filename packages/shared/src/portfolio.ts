@@ -289,6 +289,69 @@ export interface PortfolioSettingsView {
   updatedAt: string;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Completeness score (server-computed, shown in the editor)
+// ---------------------------------------------------------------------------------------------
+
+/** What each section is worth; must add up to 100. */
+export const PORTFOLIO_SCORE_WEIGHTS = {
+  hero: 20,
+  about: 15,
+  social: 15,
+  work: 20,
+  experience: 10,
+  training: 5,
+  rates: 15,
+} as const;
+export type PortfolioScoreKey = keyof typeof PORTFOLIO_SCORE_WEIGHTS;
+
+/** Work items needed before the Work section counts as done. */
+export const PORTFOLIO_MIN_WORK_ITEMS = 3;
+
+export interface PortfolioScoreInput {
+  hasAvatar: boolean;
+  hasCover: boolean;
+  headline: string | null;
+  bio: string | null;
+  /** Creator types + categories together. */
+  niche: number;
+  platforms: number;
+  workItems: number;
+  experiences: number;
+  trainings: number;
+  rates: number;
+}
+
+export interface PortfolioScore {
+  percent: number;
+  /** Sections not yet done, in weight order (heaviest first). */
+  missing: { key: PortfolioScoreKey; weight: number }[];
+}
+
+/** A section counts only when it has enough to render well on the public page. */
+export function computePortfolioScore(input: PortfolioScoreInput): PortfolioScore {
+  const done: Record<PortfolioScoreKey, boolean> = {
+    hero: input.hasAvatar && input.hasCover && Boolean(input.headline?.trim()),
+    about: Boolean(input.bio?.trim()) && input.niche > 0,
+    social: input.platforms > 0,
+    work: input.workItems >= PORTFOLIO_MIN_WORK_ITEMS,
+    experience: input.experiences > 0,
+    training: input.trainings > 0,
+    rates: input.rates > 0,
+  };
+  let percent = 0;
+  const missing: PortfolioScore["missing"] = [];
+  for (const [key, weight] of Object.entries(PORTFOLIO_SCORE_WEIGHTS) as [
+    PortfolioScoreKey,
+    number,
+  ][]) {
+    if (done[key]) percent += weight;
+    else missing.push({ key, weight });
+  }
+  missing.sort((a, b) => b.weight - a.weight);
+  return { percent, missing };
+}
+
 /** `{ ids }` in the new order; must list every item exactly once. */
 export const reorderSchema = z.object({
   ids: z

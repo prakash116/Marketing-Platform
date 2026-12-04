@@ -2,12 +2,14 @@ import {
   type ExperienceInput,
   type ReorderInput,
   type TrainingInput,
+  type UpdatePortfolioSettingsInput,
   type UpdateWorkItemInput,
   UserRole,
   type WorkItemInput,
   experienceSchema,
   reorderSchema,
   trainingSchema,
+  updatePortfolioSettingsSchema,
   updateWorkItemSchema,
   workItemSchema,
 } from "@aurevia/shared";
@@ -28,6 +30,34 @@ const pipe = <S extends Parameters<typeof ApiZodBody>[0]>(schema: S) =>
 @Controller("creators/me")
 export class PortfolioController {
   constructor(private readonly portfolio: PortfolioService) {}
+
+  // ------------------------------------------------------------------ settings & score
+
+  @Get("portfolio")
+  @ApiOperation({ summary: "Portfolio settings: section order/visibility, toggles, accent" })
+  getSettings(@CurrentUser("id") userId: string) {
+    return this.portfolio.getSettings(userId);
+  }
+
+  @Put("portfolio")
+  @ApiOperation({ summary: "Update portfolio settings (partial; rates stays visible)" })
+  @ApiZodBody(updatePortfolioSettingsSchema)
+  updateSettings(
+    @CurrentUser("id") userId: string,
+    @Body(pipe(updatePortfolioSettingsSchema)) body: UpdatePortfolioSettingsInput,
+  ) {
+    return this.portfolio.updateSettings(userId, body);
+  }
+
+  @Get("portfolio/score")
+  @ApiOperation({
+    summary: "Portfolio completeness",
+    description:
+      "hero 20 · about 15 · social 15 · work ≥3 20 · experience 10 · training 5 · rates 15",
+  })
+  score(@CurrentUser("id") userId: string) {
+    return this.portfolio.score(userId);
+  }
 
   // ------------------------------------------------------------------ experience
 
