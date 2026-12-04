@@ -4,3 +4,4 @@ One line per task (see the task list in the brief).
 
 - T0 done — docs/portfolio-audit.md, docs/portfolio-progress.md
 - T1 done — prisma/schema.prisma (+migration portfolio_profile_fields), shared/creator.ts, creator.serializer.ts, creators.service.ts, creators.controller.ts, tests
+- T2 done — prisma/schema.prisma (+migration portfolio_experience, media purposes LOGO/CERTIFICATE), shared/portfolio.ts (+spec), shared/media.ts, media/image-pipeline.ts

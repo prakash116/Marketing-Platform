@@ -31,6 +31,8 @@ enum MediaPurpose {
   COVER
   SAMPLE
   VERIFICATION
+  LOGO
+  CERTIFICATE
 
   @@map("media_purpose")
 }
@@ -136,6 +138,7 @@ model MediaFile {
   coverFor     CreatorProfile[]  @relation("CreatorCover")
   samples      CreatorSample[]
   businessLogo BusinessProfile[] @relation("BusinessLogo")
+  experienceLogo CreatorExperience[] @relation("ExperienceLogo")
 
   @@index([ownerId])
   @@index([status])
@@ -748,6 +751,7 @@ model CreatorProfile {
   categories           CreatorProfileCategory[]
   rates                CreatorRate[]
   samples              CreatorSample[]
+  experiences          CreatorExperience[]
   payout               CreatorPayoutDetails?
   verificationRequests VerificationRequest[]
   portfolio            PortfolioSettings?
@@ -851,6 +855,41 @@ model CreatorSample {
   @@index([creatorId])
   @@index([mediaId])
   @@map("creator_samples")
+}
+
+enum ExperienceType {
+  BRAND_COLLAB
+  AGENCY
+  FREELANCE
+  FULL_TIME
+  EVENT
+
+  @@map("experience_type")
+}
+
+/// Portfolio "Experience" timeline: roles and collaborations, newest first by order.
+model CreatorExperience {
+  id           String         @id @default(cuid())
+  creatorId    String         @map("creator_id")
+  title        String         @db.VarChar(80)
+  organisation String         @db.VarChar(80)
+  type         ExperienceType
+  startDate    DateTime       @map("start_date") @db.Date
+  endDate      DateTime?      @map("end_date") @db.Date
+  isCurrent    Boolean        @default(false) @map("is_current")
+  location     String?        @db.VarChar(80)
+  description  String?        @db.VarChar(500)
+  logoMediaId  String?        @map("logo_media_id")
+  order        Int            @default(0)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  logo    MediaFile?     @relation("ExperienceLogo", fields: [logoMediaId], references: [id], onDelete: SetNull)
+
+  @@index([creatorId, order])
+  @@index([logoMediaId])
+  @@map("creator_experiences")
 }
 
 model CreatorPayoutDetails {

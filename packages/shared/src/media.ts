@@ -6,6 +6,10 @@ export const MediaPurpose = {
   COVER: "COVER",
   SAMPLE: "SAMPLE",
   VERIFICATION: "VERIFICATION",
+  /** Portfolio experience: a brand/agency logo. */
+  LOGO: "LOGO",
+  /** Portfolio training: a certificate image. */
+  CERTIFICATE: "CERTIFICATE",
 } as const;
 export type MediaPurpose = (typeof MediaPurpose)[keyof typeof MediaPurpose];
 
@@ -15,6 +19,8 @@ export const MEDIA_MAX_BYTES: Record<MediaPurpose, number> = {
   COVER: MAX_IMAGE_BYTES,
   SAMPLE: MAX_IMAGE_BYTES,
   VERIFICATION: 3 * 1024 * 1024,
+  LOGO: 2 * 1024 * 1024,
+  CERTIFICATE: MAX_IMAGE_BYTES,
 };
 
 export const presignMediaSchema = z
@@ -24,6 +30,8 @@ export const presignMediaSchema = z
       MediaPurpose.COVER,
       MediaPurpose.SAMPLE,
       MediaPurpose.VERIFICATION,
+      MediaPurpose.LOGO,
+      MediaPurpose.CERTIFICATE,
     ]),
     contentType: z.enum(ALLOWED_IMAGE_TYPES),
     sizeBytes: z.number().int().positive(),
