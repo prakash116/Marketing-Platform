@@ -20,6 +20,8 @@ import {
   sampleOrderSchema,
   setUsernameSchema,
   updateCreatorSchema,
+  type UpdatePortfolioProfileInput,
+  updatePortfolioProfileSchema,
   updatePlatformSchema,
   updateSampleSchema,
   usernameQuerySchema,
@@ -76,6 +78,16 @@ export class CreatorsController {
     @Body(pipe(updateCreatorSchema)) body: UpdateCreatorInput,
   ) {
     return this.creators.updateBasic(userId, body);
+  }
+
+  @Patch("me/portfolio-profile")
+  @ApiOperation({ summary: "Portfolio hero/about: headline, availability, work modes, audience" })
+  @ApiZodBody(updatePortfolioProfileSchema)
+  updatePortfolioProfile(
+    @CurrentUser("id") userId: string,
+    @Body(pipe(updatePortfolioProfileSchema)) body: UpdatePortfolioProfileInput,
+  ) {
+    return this.creators.updatePortfolioProfile(userId, body);
   }
 
   @Get("username-available")

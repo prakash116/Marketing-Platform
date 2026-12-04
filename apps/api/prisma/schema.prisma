@@ -679,6 +679,22 @@ enum Deliverable {
   @@map("deliverable")
 }
 
+enum Availability {
+  OPEN
+  BUSY
+  NOT_AVAILABLE
+
+  @@map("availability")
+}
+
+enum WorkMode {
+  REMOTE
+  ON_SITE
+  TRAVEL
+
+  @@map("work_mode")
+}
+
 enum SampleKind {
   IMAGE
   LINK
@@ -692,7 +708,15 @@ model CreatorProfile {
   /// Lowercase, 3-30 chars of a-z 0-9 . _ (null until chosen in onboarding).
   username              String?            @unique
   displayName           String?            @map("display_name")
-  bio                   String?            @db.VarChar(500)
+  bio                   String?            @db.VarChar(1000)
+  /// One line under the name, e.g. "Comedy creator · Punjabi + Hindi".
+  headline              String?            @db.VarChar(80)
+  availability          Availability       @default(OPEN)
+  /// When availability is BUSY: the date the creator is free again.
+  availableFrom         DateTime?          @map("available_from") @db.Date
+  workModes             WorkMode[]         @default([]) @map("work_modes")
+  /// Self-reported audience snapshot: { topCities: string[], ageRange?: string, genderSplit?: {...} }.
+  audience              Json?
   avatarMediaId         String?            @map("avatar_media_id")
   coverMediaId          String?            @map("cover_media_id")
   cityId                String?            @map("city_id")

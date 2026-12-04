@@ -339,6 +339,43 @@ describe("Creators (e2e)", () => {
     });
   });
 
+  it("saves the portfolio hero/about fields", async () => {
+    const res = await api()
+      .patch("/api/v1/creators/me/portfolio-profile")
+      .set(bearer(token))
+      .send({
+        headline: "Gurugram food creator · Hindi + English",
+        availability: "BUSY",
+        availableFrom: "2027-01-10",
+        workModes: ["REMOTE", "TRAVEL", "REMOTE"],
+        audience: {
+          topCities: ["Gurugram", "Delhi"],
+          ageRange: "18–24",
+          genderSplit: { female: 62 },
+        },
+      })
+      .expect(200);
+    expect(res.body.data).toMatchObject({
+      headline: "Gurugram food creator · Hindi + English",
+      availability: "BUSY",
+      availableFrom: "2027-01-10",
+      workModes: ["REMOTE", "TRAVEL"],
+      audience: { topCities: ["Gurugram", "Delhi"], ageRange: "18–24" },
+    });
+    await api()
+      .patch("/api/v1/creators/me/portfolio-profile")
+      .set(bearer(token))
+      .send({ headline: "x".repeat(81) })
+      .expect(422);
+    // Back to open: the date is cleared with it.
+    const open = await api()
+      .patch("/api/v1/creators/me/portfolio-profile")
+      .set(bearer(token))
+      .send({ availability: "OPEN" })
+      .expect(200);
+    expect(open.body.data).toMatchObject({ availability: "OPEN", availableFrom: null });
+  });
+
   it("public profile renders and hides private data", async () => {
     const res = await api().get(`/api/v1/public/creators/${username.toUpperCase()}`).expect(200);
     const pub = res.body.data;
@@ -348,6 +385,9 @@ describe("Creators (e2e)", () => {
       city: { name: "Gurugram", state: "Haryana" },
       isVerified: false,
       totalFollowers: 62_400,
+      headline: "Gurugram food creator · Hindi + English",
+      availability: "OPEN",
+      workModes: ["REMOTE", "TRAVEL"],
       rates: [
         { deliverable: "INSTA_REEL", label: "Instagram Reel", pricePaise: 250000 },
         { deliverable: "CUSTOM", label: "Restaurant review", pricePaise: 500000 },

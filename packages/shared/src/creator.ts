@@ -58,6 +58,12 @@ export const Deliverable = {
 } as const;
 export type Deliverable = (typeof Deliverable)[keyof typeof Deliverable];
 
+export const Availability = { OPEN: "OPEN", BUSY: "BUSY", NOT_AVAILABLE: "NOT_AVAILABLE" } as const;
+export type Availability = (typeof Availability)[keyof typeof Availability];
+
+export const WorkMode = { REMOTE: "REMOTE", ON_SITE: "ON_SITE", TRAVEL: "TRAVEL" } as const;
+export type WorkMode = (typeof WorkMode)[keyof typeof WorkMode];
+
 export const SampleKind = { IMAGE: "IMAGE", LINK: "LINK" } as const;
 export type SampleKind = (typeof SampleKind)[keyof typeof SampleKind];
 
@@ -72,7 +78,9 @@ export const CREATOR_LIMITS = {
   usernameMin: 3,
   usernameMax: 30,
   usernameChangeDays: 30,
-  bioMax: 500,
+  bioMax: 1000,
+  headlineMax: 80,
+  audienceCitiesMax: 5,
   displayNameMax: 60,
   languagesMax: 10,
   typesMax: 5,
@@ -288,6 +296,49 @@ export const updateCreatorSchema = z.object({
     .optional(),
 });
 export type UpdateCreatorInput = z.infer<typeof updateCreatorSchema>;
+
+/** Self-reported audience snapshot shown in the portfolio's About section. */
+export const audienceSchema = z.object({
+  topCities: z
+    .array(z.string().trim().min(1).max(60))
+    .max(CREATOR_LIMITS.audienceCitiesMax)
+    .default([]),
+  /** e.g. "18–24", "25–34". */
+  ageRange: z.string().trim().max(20).nullish(),
+  /** Percentages; whatever is given must add up to at most 100. */
+  genderSplit: z
+    .object({
+      female: z.number().int().min(0).max(100).optional(),
+      male: z.number().int().min(0).max(100).optional(),
+      other: z.number().int().min(0).max(100).optional(),
+    })
+    .refine(
+      (g) => (g.female ?? 0) + (g.male ?? 0) + (g.other ?? 0) <= 100,
+      "adds up to more than 100%",
+    )
+    .nullish(),
+});
+export type AudienceInput = z.infer<typeof audienceSchema>;
+
+/** Portfolio hero/about fields, edited from the portfolio editor (and shown publicly). */
+export const updatePortfolioProfileSchema = z
+  .object({
+    headline: z.string().trim().max(CREATOR_LIMITS.headlineMax).nullable().optional(),
+    availability: z.enum(values(Availability)).optional(),
+    /** YYYY-MM-DD; only meaningful with availability BUSY. */
+    availableFrom: z.iso.date().nullable().optional(),
+    workModes: z
+      .array(z.enum(values(WorkMode)))
+      .max(3)
+      .transform((m) => [...new Set(m)])
+      .optional(),
+    audience: audienceSchema.nullable().optional(),
+  })
+  .refine((v) => v.availability !== "BUSY" || v.availableFrom !== null, {
+    path: ["availableFrom"],
+    message: "say when you are free again",
+  });
+export type UpdatePortfolioProfileInput = z.infer<typeof updatePortfolioProfileSchema>;
 
 export const usernameQuerySchema = z.object({ u: z.string().trim().min(1).max(60) });
 export const setUsernameSchema = z.object({ username: usernameSchema });
@@ -572,6 +623,12 @@ export interface CreatorMe {
   bio: string | null;
   city: CityItem | null;
   languages: string[];
+  headline: string | null;
+  availability: Availability;
+  /** YYYY-MM-DD or null. */
+  availableFrom: string | null;
+  workModes: WorkMode[];
+  audience: AudienceInput | null;
   gender: Gender | null;
   dateOfBirth: string | null;
   avatar: MediaRef | null;
@@ -629,6 +686,11 @@ export interface PublicCreatorProfile {
   avatarUrl: string | null;
   coverUrl: string | null;
   city: { name: string; state: string } | null;
+  headline: string | null;
+  availability: Availability;
+  availableFrom: string | null;
+  workModes: WorkMode[];
+  audience: AudienceInput | null;
   languages: { code: string; label: string }[];
   types: { slug: string; name: string }[];
   categories: { slug: string; name: string }[];

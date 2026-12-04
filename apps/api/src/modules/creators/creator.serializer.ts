@@ -5,6 +5,7 @@ import {
   type MediaRef,
   type PublicCreatorProfile,
   type VerificationView,
+  audienceSchema,
   deliverableLabel,
 } from "@aurevia/shared";
 import { Injectable } from "@nestjs/common";
@@ -80,6 +81,18 @@ export class CreatorSerializer {
     };
   }
 
+  /** Hero/about fields the portfolio editor owns; safe for the public page too. */
+  private portfolioFields(p: CreatorWithRelations) {
+    const parsed = audienceSchema.nullable().safeParse(p.audience);
+    return {
+      headline: p.headline,
+      availability: p.availability,
+      availableFrom: p.availableFrom ? p.availableFrom.toISOString().slice(0, 10) : null,
+      workModes: p.workModes,
+      audience: parsed.success ? parsed.data : null,
+    };
+  }
+
   /** The creator's own view (also used inside the admin detail). */
   toMe(p: CreatorWithRelations, verificationScreenshots: MediaFile[] = []): CreatorMe {
     const { percent, missingItems } = this.completion(p);
@@ -92,6 +105,7 @@ export class CreatorSerializer {
         ? { id: p.city.id, slug: p.city.slug, name: p.city.name, state: p.city.state }
         : null,
       languages: p.languages,
+      ...this.portfolioFields(p),
       gender: p.gender,
       dateOfBirth: p.dateOfBirth ? p.dateOfBirth.toISOString().slice(0, 10) : null,
       avatar: this.mediaRef(p.avatar),
@@ -180,6 +194,7 @@ export class CreatorSerializer {
       avatarUrl: this.media.publicUrl(p.avatar),
       coverUrl: this.media.publicUrl(p.cover),
       city: p.city ? { name: p.city.name, state: p.city.state } : null,
+      ...this.portfolioFields(p),
       languages: p.languages.map((code) => ({
         code,
         label: LANGUAGES.find((l) => l.code === code)?.label ?? code,

@@ -44,6 +44,11 @@ const profile = {
   coverMediaId: null,
   cityId: "city1",
   languages: ["hi", "en"],
+  headline: "Delhi food creator · Hindi + English",
+  availability: "BUSY",
+  availableFrom: new Date("2027-01-10"),
+  workModes: ["REMOTE", "TRAVEL"],
+  audience: { topCities: ["Delhi"], ageRange: "18–24", genderSplit: { female: 60 } },
   gender: "FEMALE",
   dateOfBirth: new Date("1998-05-01"),
   status: "ACTIVE",
@@ -158,12 +163,16 @@ describe("CreatorSerializer", () => {
     expect(json).not.toMatch(/"(id|userId|phone|email)":/);
     expect(Object.keys(pub).sort()).toEqual(
       [
+        "audience",
+        "availability",
+        "availableFrom",
         "avatarUrl",
         "bio",
         "categories",
         "city",
         "coverUrl",
         "displayName",
+        "headline",
         "isVerified",
         "languages",
         "platforms",
@@ -174,6 +183,7 @@ describe("CreatorSerializer", () => {
         "types",
         "updatedAt",
         "username",
+        "workModes",
       ].sort(),
     );
   });
