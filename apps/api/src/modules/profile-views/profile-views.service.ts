@@ -36,12 +36,11 @@ export class ProfileViewsService {
 
     const viewerHash = this.hashViewer(meta);
     const day = startOfDayUTC(new Date());
-    // The unique constraint on (creatorId, viewerHash, day) is the actual dedup; a duplicate
-    // insert is expected and harmless, so this is an upsert with a no-op update, not an error path.
-    await this.prisma.profileView.upsert({
-      where: { creatorId_viewerHash_day: { creatorId, viewerHash, day } },
-      create: { creatorId, viewerHash, day },
-      update: {},
+    // The unique constraint on (creatorId, viewerHash, day) is the actual dedup. ON CONFLICT DO
+    // NOTHING, because a Prisma upsert can still throw P2002 when two requests race.
+    await this.prisma.profileView.createMany({
+      data: [{ creatorId, viewerHash, day }],
+      skipDuplicates: true,
     });
   }
 

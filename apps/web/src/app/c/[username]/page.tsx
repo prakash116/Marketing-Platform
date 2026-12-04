@@ -1,27 +1,31 @@
-import { formatFollowers, formatINR } from "@aurevia/shared";
+import { apiPath, formatFollowers, formatINR } from "@aurevia/shared";
 import { BadgeCheck } from "lucide-react";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import { env } from "@/config/env";
-import { ApiError, api } from "@/lib/api/client";
+import { serverEnv } from "@/config/server-env";
 
 import { publicProfileCopy } from "./copy";
 
 import type { ApiSuccess, PublicCreatorProfile } from "@aurevia/shared";
 import type { Metadata } from "next";
 
-async function getProfile(username: string): Promise<PublicCreatorProfile | null> {
-  try {
-    const response = await api<ApiSuccess<PublicCreatorProfile>>(
-      `/public/creators/${encodeURIComponent(username)}`,
-    );
-    return response.data;
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return null;
-    throw error;
-  }
-}
+/**
+ * Runs on the server, so it uses the internal API origin: inside a container the
+ * browser-facing `NEXT_PUBLIC_API_URL` (localhost) is the web container itself.
+ * `cache` shares one request between the metadata and the page.
+ */
+const getProfile = cache(async (username: string): Promise<PublicCreatorProfile | null> => {
+  const response = await fetch(
+    `${serverEnv.API_INTERNAL_URL}${apiPath(`/public/creators/${encodeURIComponent(username)}`)}`,
+    { cache: "no-store", signal: AbortSignal.timeout(10_000) },
+  );
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Public profile request failed (${response.status})`);
+  return ((await response.json()) as ApiSuccess<PublicCreatorProfile>).data;
+});
 
 export async function generateMetadata({ params }: PageProps<"/c/[username]">): Promise<Metadata> {
   const { username } = await params;
