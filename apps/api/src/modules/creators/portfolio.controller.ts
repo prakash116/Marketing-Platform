@@ -1,9 +1,11 @@
 import {
   type ExperienceInput,
   type ReorderInput,
+  type TrainingInput,
   UserRole,
   experienceSchema,
   reorderSchema,
+  trainingSchema,
 } from "@aurevia/shared";
 import { Body, Controller, Delete, Get, Param, Post, Put } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
@@ -66,5 +68,47 @@ export class PortfolioController {
   @ApiOperation({ summary: "Remove an experience" })
   deleteExperience(@CurrentUser("id") userId: string, @Param("id") id: string) {
     return this.portfolio.deleteExperience(userId, id);
+  }
+
+  // ------------------------------------------------------------------ training
+
+  @Get("training")
+  @ApiOperation({ summary: "Training & certifications, in display order" })
+  listTraining(@CurrentUser("id") userId: string) {
+    return this.portfolio.listTraining(userId);
+  }
+
+  @Post("training")
+  @ApiOperation({ summary: "Add a training/certificate (max 20); returns the full list" })
+  @ApiZodBody(trainingSchema)
+  addTraining(@CurrentUser("id") userId: string, @Body(pipe(trainingSchema)) body: TrainingInput) {
+    return this.portfolio.addTraining(userId, body);
+  }
+
+  @Put("training/order")
+  @ApiOperation({ summary: "Reorder trainings ({ ids } in the new order, all of them)" })
+  @ApiZodBody(reorderSchema)
+  reorderTraining(
+    @CurrentUser("id") userId: string,
+    @Body(pipe(reorderSchema)) body: ReorderInput,
+  ) {
+    return this.portfolio.reorderTraining(userId, body);
+  }
+
+  @Put("training/:id")
+  @ApiOperation({ summary: "Replace a training/certificate" })
+  @ApiZodBody(trainingSchema)
+  updateTraining(
+    @CurrentUser("id") userId: string,
+    @Param("id") id: string,
+    @Body(pipe(trainingSchema)) body: TrainingInput,
+  ) {
+    return this.portfolio.updateTraining(userId, id, body);
+  }
+
+  @Delete("training/:id")
+  @ApiOperation({ summary: "Remove a training/certificate" })
+  deleteTraining(@CurrentUser("id") userId: string, @Param("id") id: string) {
+    return this.portfolio.deleteTraining(userId, id);
   }
 }

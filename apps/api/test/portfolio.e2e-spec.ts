@@ -131,4 +131,76 @@ describe("Portfolio (e2e)", () => {
       expect(res.body.data[0]).toMatchObject({ id: firstId, order: 0 });
     });
   });
+
+  describe("training", () => {
+    const course = { name: "Content strategy", institute: "IIM Indore", year: 2023 };
+    let firstId: string;
+    let secondId: string;
+
+    it("starts empty and rejects a future year", async () => {
+      const res = await api().get(`${base}/training`).set(bearer(token)).expect(200);
+      expect(res.body.data).toEqual([]);
+      await api()
+        .post(`${base}/training`)
+        .set(bearer(token))
+        .send({ ...course, year: new Date().getFullYear() + 1 })
+        .expect(422);
+    });
+
+    it("adds entries with a certificate image and a credential link", async () => {
+      const certId = await uploadImage(app, token, "CERTIFICATE");
+      await waitForMedia(app, token, certId);
+      const first = await api()
+        .post(`${base}/training`)
+        .set(bearer(token))
+        .send({ ...course, certificateMediaId: certId })
+        .expect(201);
+      firstId = first.body.data[0].id;
+      expect(first.body.data[0]).toMatchObject({ ...course, credentialUrl: null, order: 0 });
+      expect(first.body.data[0].certificateUrl).toMatch(/\.webp$/);
+      expect(first.body.data[0].certificateThumbUrl).toMatch(/_thumb\.webp$/);
+
+      const second = await api()
+        .post(`${base}/training`)
+        .set(bearer(token))
+        .send({
+          name: "Google Ads certification",
+          institute: "Google",
+          year: 2024,
+          credentialUrl: "https://skillshop.credential.net/abc",
+        })
+        .expect(201);
+      secondId = second.body.data[1].id;
+      expect(second.body.data[1].credentialUrl).toBe("https://skillshop.credential.net/abc");
+    });
+
+    it("reorders, updates, scopes to the owner and deletes", async () => {
+      const reordered = await api()
+        .put(`${base}/training/order`)
+        .set(bearer(token))
+        .send({ ids: [secondId, firstId] })
+        .expect(200);
+      expect(reordered.body.data.map((t: { id: string }) => t.id)).toEqual([secondId, firstId]);
+
+      const updated = await api()
+        .put(`${base}/training/${firstId}`)
+        .set(bearer(token))
+        .send({ ...course, year: 2022, certificateMediaId: null })
+        .expect(200);
+      expect(updated.body.data.find((t: { id: string }) => t.id === firstId)).toMatchObject({
+        year: 2022,
+        certificateUrl: null,
+      });
+
+      await api()
+        .put(`${base}/training/${firstId}`)
+        .set(bearer(otherToken))
+        .send(course)
+        .expect(404);
+      await api().get(`${base}/training`).set(bearer(businessToken)).expect(403);
+
+      const res = await api().delete(`${base}/training/${secondId}`).set(bearer(token)).expect(200);
+      expect(res.body.data).toEqual([expect.objectContaining({ id: firstId, order: 0 })]);
+    });
+  });
 });
