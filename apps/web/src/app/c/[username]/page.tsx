@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { PortfolioHero } from "@/components/portfolio/hero";
+import { AboutSection } from "@/components/portfolio/section-about";
+import { SectionNav } from "@/components/portfolio/section-nav";
+import { SocialSection } from "@/components/portfolio/section-social";
 import { PortfolioSections, type SectionRegistry } from "@/components/portfolio/sections";
 import { serverEnv } from "@/config/server-env";
 
@@ -65,7 +68,10 @@ export async function generateMetadata({ params }: PageProps<"/c/[username]">): 
  * Section components are registered as they land (T13–T19). Until then the renderer
  * simply skips a section it has no component for, so the page never shows a stub.
  */
-const registry: SectionRegistry = {};
+const registry: SectionRegistry = {
+  about: AboutSection,
+  social: SocialSection,
+};
 
 export default async function PublicProfilePage({ params }: PageProps<"/c/[username]">) {
   const { username } = await params;
@@ -78,7 +84,10 @@ export default async function PublicProfilePage({ params }: PageProps<"/c/[usern
   return (
     <main className="min-h-dvh bg-background" data-accent={profile.settings.themeAccent}>
       <PortfolioHero profile={profile} roleHint={roleHint} />
+      {/* The sticky nav shows once this line has scrolled out of view. */}
+      <div id="portfolio-nav-sentinel" aria-hidden="true" />
       <div className="mx-auto flex max-w-5xl flex-col gap-12 px-4 pt-10 pb-24 sm:px-6 lg:gap-16">
+        <SectionNav sections={profile.sections} />
         <PortfolioSections profile={profile} registry={registry} />
       </div>
     </main>

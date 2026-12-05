@@ -51,3 +51,30 @@ export const hireCopy = {
   sentBody: (name: string) => `${name} will see it in their inbox and can reply in chat.`,
   done: "Done",
 };
+
+export const navCopy = {
+  label: "On this page",
+};
+
+export const aboutCopy = {
+  title: "About",
+  niche: "Niche",
+  languages: "Languages",
+  availableFor: "Available for",
+  workModes: { REMOTE: "Remote", ON_SITE: "On-site", TRAVEL: "Will travel" } as const,
+  audienceTitle: "Audience snapshot",
+  audienceNote: "Self-reported by the creator",
+  topCities: "Top cities",
+  ageRange: "Age range",
+  genderSplit: "Audience",
+  female: "Women",
+  male: "Men",
+  other: "Other",
+};
+
+export const socialCopy = {
+  title: "Social",
+  primary: "Primary",
+  followers: "followers",
+  openOn: (platform: string, handle: string) => `Open ${platform} (@${handle})`,
+};
