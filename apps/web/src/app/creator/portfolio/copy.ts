@@ -48,6 +48,11 @@ export const editorCopy = {
   comingSoon: "This section's editor is on its way. The public page already shows your saved data.",
 };
 
+export const socialEditor = {
+  title: "Social",
+  hint: "The follower-count toggle lives under Display. The primary platform shows first on your page.",
+};
+
 export const heroPanelCopy = {
   title: "Hero & About",
   changeCover: "Change cover",

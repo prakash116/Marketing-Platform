@@ -8,6 +8,7 @@ import {
 import { Check, Copy, ExternalLink, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { StepPlatforms } from "@/components/onboarding/step-platforms";
 import { SECTION_LABELS } from "@/components/portfolio/sections";
 import { HeroAboutPanel } from "@/components/portfolio-editor/hero-about-panel";
 import { SectionList, Switch } from "@/components/portfolio-editor/section-list";
@@ -22,7 +23,7 @@ import {
 } from "@/lib/api/portfolio";
 import { cn } from "@/lib/utils";
 
-import { editorCopy } from "./copy";
+import { editorCopy, socialEditor } from "./copy";
 
 /**
  * Portfolio editor shell: section order/visibility on the left, the selected section's
@@ -215,6 +216,16 @@ export default function PortfolioEditorPage() {
 
           {selected === "about" ? (
             <HeroAboutPanel me={me.data} onSaved={() => setSavedAt(Date.now())} />
+          ) : selected === "social" ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>{socialEditor.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="mb-4 text-[13px] text-muted-foreground">{socialEditor.hint}</p>
+                <StepPlatforms me={me.data} onDone={() => setSavedAt(Date.now())} />
+              </CardContent>
+            </Card>
           ) : selected ? (
             <SectionPanelPlaceholder sectionKey={selected} />
           ) : null}
@@ -269,7 +280,6 @@ function ScorePill({ percent }: { percent: number | null }) {
 function SectionPanelPlaceholder({ sectionKey }: { sectionKey: PortfolioSectionKey }) {
   const label = SECTION_LABELS[sectionKey];
   const elsewhere: Partial<Record<PortfolioSectionKey, string>> = {
-    social: "Profile → Platforms",
     rates: "Profile → Rate card",
   };
   const where = elsewhere[sectionKey];
