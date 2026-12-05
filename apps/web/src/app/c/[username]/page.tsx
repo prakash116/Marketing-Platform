@@ -7,6 +7,7 @@ import { PortfolioHero } from "@/components/portfolio/hero";
 import { AboutSection } from "@/components/portfolio/section-about";
 import { ExperienceSection, TrainingSection } from "@/components/portfolio/section-experience";
 import { SectionNav } from "@/components/portfolio/section-nav";
+import { RatesSection } from "@/components/portfolio/section-rates";
 import { SocialSection } from "@/components/portfolio/section-social";
 import { WorkSection } from "@/components/portfolio/section-work";
 import { PortfolioSections, type SectionRegistry } from "@/components/portfolio/sections";
@@ -76,6 +77,7 @@ const registry: SectionRegistry = {
   work: WorkSection,
   experience: ExperienceSection,
   training: TrainingSection,
+  rates: RatesSection,
 };
 
 export default async function PublicProfilePage({ params }: PageProps<"/c/[username]">) {

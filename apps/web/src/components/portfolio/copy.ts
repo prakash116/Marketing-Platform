@@ -102,3 +102,10 @@ export const trainingCopy = {
   viewCredential: "View credential",
   certificateAlt: (name: string) => `Certificate: ${name}`,
 };
+
+export const ratesCopy = {
+  title: "Rate card",
+  startingFrom: "Starting from",
+  hire: "Hire",
+  hireFor: (label: string) => `Hire for ${label}`,
+};

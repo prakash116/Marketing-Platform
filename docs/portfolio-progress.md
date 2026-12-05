@@ -20,3 +20,4 @@ One line per task (see the task list in the brief).
 - T15 done — components/portfolio/section-about.tsx (bio/chips/languages/work modes/audience snapshot +gender bar), section-social.tsx (platform cards, primary first, follower toggle, nofollow links), section-heading.tsx, copy.ts, page.tsx registry, tests
 - T16 done — components/portfolio/section-work.tsx (featured row, kind/category filters, image lightbox, link cards with play overlay, campaign cards, metrics +test), copy.ts, page.tsx registry
 - T17 done — components/portfolio/section-experience.tsx (timeline + training badge cards +tests), copy.ts, page.tsx registry
+- T18 done — shared/money.ts formatINRCompact (+spec), components/portfolio/section-rates.tsx (grouped by platform, per-row Hire pre-selecting the deliverable, +tests), copy.ts, page.tsx registry

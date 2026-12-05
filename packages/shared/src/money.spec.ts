@@ -1,4 +1,4 @@
-import { formatINR, rupeesToPaise } from "./money";
+import { formatINR, formatINRCompact, rupeesToPaise } from "./money";
 
 describe("formatINR", () => {
   it("formats paise with Indian digit grouping", () => {
@@ -21,5 +21,13 @@ describe("formatINR", () => {
 
   it("converts rupees to paise", () => {
     expect(rupeesToPaise(199.99)).toBe(19999);
+  });
+});
+
+describe("formatINRCompact", () => {
+  it("drops .00 on whole rupees and keeps real paise", () => {
+    expect(formatINRCompact(4_000_000)).toBe("₹40,000");
+    expect(formatINRCompact(4_000_050)).toBe("₹40,000.50");
+    expect(formatINRCompact(0)).toBe("₹0");
   });
 });

@@ -27,3 +27,8 @@ export function formatINR(paise: number | bigint): string {
 export function rupeesToPaise(rupees: number): number {
   return Math.round(rupees * 100);
 }
+
+/** Like `formatINR`, but whole-rupee amounts drop the ".00" (₹40,000); paise are kept otherwise. */
+export function formatINRCompact(paise: number | bigint): string {
+  return formatINR(paise).replace(/.00$/, "");
+}
