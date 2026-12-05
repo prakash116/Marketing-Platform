@@ -12,6 +12,7 @@ import { StepPlatforms } from "@/components/onboarding/step-platforms";
 import { SECTION_LABELS } from "@/components/portfolio/sections";
 import { HeroAboutPanel } from "@/components/portfolio-editor/hero-about-panel";
 import { SectionList, Switch } from "@/components/portfolio-editor/section-list";
+import { WorkPanel } from "@/components/portfolio-editor/work-panel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -226,6 +227,8 @@ export default function PortfolioEditorPage() {
                 <StepPlatforms me={me.data} onDone={() => setSavedAt(Date.now())} />
               </CardContent>
             </Card>
+          ) : selected === "work" ? (
+            <WorkPanel onSaved={() => setSavedAt(Date.now())} />
           ) : selected ? (
             <SectionPanelPlaceholder sectionKey={selected} />
           ) : null}
