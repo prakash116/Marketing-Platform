@@ -84,6 +84,22 @@ export const heroPanelCopy = {
   failed: "Could not save. Check the fields and try again.",
 };
 
+export const ratesEditor = {
+  title: "Rate card",
+  hint: "Shown grouped by platform on your page, always visible to visitors.",
+};
+
+export const readOnlyPanels = {
+  reviews: {
+    title: "Reviews",
+    body: "Reviews come from clients when they approve a completed project — they cannot be edited. Use the switch in the section list to show or hide them.",
+  },
+  connections: {
+    title: "Connections",
+    body: "This section shows your accepted connections. Use the switch in the section list to show or hide it.",
+  },
+} as const;
+
 export const workEditor = {
   title: "Work",
   counts: (n: number, max: number, featured: number, featuredMax: number) =>

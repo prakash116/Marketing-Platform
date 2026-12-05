@@ -9,6 +9,7 @@ import { Check, Copy, ExternalLink, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { StepPlatforms } from "@/components/onboarding/step-platforms";
+import { StepRates } from "@/components/onboarding/step-rates";
 import { SECTION_LABELS } from "@/components/portfolio/sections";
 import { ExperiencePanel } from "@/components/portfolio-editor/experience-panel";
 import { HeroAboutPanel } from "@/components/portfolio-editor/hero-about-panel";
@@ -26,7 +27,7 @@ import {
 } from "@/lib/api/portfolio";
 import { cn } from "@/lib/utils";
 
-import { editorCopy, socialEditor } from "./copy";
+import { editorCopy, ratesEditor, readOnlyPanels, socialEditor } from "./copy";
 
 /**
  * Portfolio editor shell: section order/visibility on the left, the selected section's
@@ -231,12 +232,31 @@ export default function PortfolioEditorPage() {
             </Card>
           ) : selected === "work" ? (
             <WorkPanel onSaved={() => setSavedAt(Date.now())} />
+          ) : selected === "rates" ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>{ratesEditor.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="mb-4 text-[13px] text-muted-foreground">{ratesEditor.hint}</p>
+                <StepRates me={me.data} onDone={() => setSavedAt(Date.now())} />
+              </CardContent>
+            </Card>
+          ) : selected === "reviews" || selected === "connections" ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>{readOnlyPanels[selected].title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-[13.5px] text-muted-foreground">
+                  {readOnlyPanels[selected].body}
+                </p>
+              </CardContent>
+            </Card>
           ) : selected === "experience" ? (
             <ExperiencePanel onSaved={() => setSavedAt(Date.now())} />
           ) : selected === "training" ? (
             <TrainingPanel onSaved={() => setSavedAt(Date.now())} />
-          ) : selected ? (
-            <SectionPanelPlaceholder sectionKey={selected} />
           ) : null}
         </div>
       </div>
@@ -282,26 +302,5 @@ function ScorePill({ percent }: { percent: number | null }) {
     >
       {editorCopy.score(percent)}
     </span>
-  );
-}
-
-/** Replaced by the real per-section forms in T22–T26. */
-function SectionPanelPlaceholder({ sectionKey }: { sectionKey: PortfolioSectionKey }) {
-  const label = SECTION_LABELS[sectionKey];
-  const elsewhere: Partial<Record<PortfolioSectionKey, string>> = {
-    rates: "Profile → Rate card",
-  };
-  const where = elsewhere[sectionKey];
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{label}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <p className="text-[13.5px] text-muted-foreground">
-          {where ? editorCopy.editElsewhere(label, where) : editorCopy.comingSoon}
-        </p>
-      </CardContent>
-    </Card>
   );
 }
