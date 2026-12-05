@@ -3,11 +3,13 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
+import { FooterCta } from "@/components/portfolio/footer-cta";
 import { PortfolioHero } from "@/components/portfolio/hero";
 import { AboutSection } from "@/components/portfolio/section-about";
 import { ExperienceSection, TrainingSection } from "@/components/portfolio/section-experience";
 import { SectionNav } from "@/components/portfolio/section-nav";
 import { RatesSection } from "@/components/portfolio/section-rates";
+import { ConnectionsSection, ReviewsSection } from "@/components/portfolio/section-reviews";
 import { SocialSection } from "@/components/portfolio/section-social";
 import { WorkSection } from "@/components/portfolio/section-work";
 import { PortfolioSections, type SectionRegistry } from "@/components/portfolio/sections";
@@ -78,6 +80,8 @@ const registry: SectionRegistry = {
   experience: ExperienceSection,
   training: TrainingSection,
   rates: RatesSection,
+  reviews: ReviewsSection,
+  connections: ConnectionsSection,
 };
 
 export default async function PublicProfilePage({ params }: PageProps<"/c/[username]">) {
@@ -96,6 +100,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/c/[usern
       <div className="mx-auto flex max-w-5xl flex-col gap-12 px-4 pt-10 pb-24 sm:px-6 lg:gap-16">
         <SectionNav sections={profile.sections} />
         <PortfolioSections profile={profile} registry={registry} />
+        <FooterCta profile={profile} />
       </div>
     </main>
   );

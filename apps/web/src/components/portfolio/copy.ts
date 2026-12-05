@@ -109,3 +109,20 @@ export const ratesCopy = {
   hire: "Hire",
   hireFor: (label: string) => `Hire for ${label}`,
 };
+
+export const reviewsCopy = {
+  title: "Reviews",
+  count: (n: number) => `${n} ${n === 1 ? "review" : "reviews"}`,
+  starsLabel: (value: number) => `${value} out of 5 stars`,
+};
+
+export const connectionsCopy = {
+  title: "Connections",
+  count: (n: number) => `${n} ${n === 1 ? "connection" : "connections"}`,
+  view: (name: string) => `View ${name}`,
+};
+
+export const ctaCopy = {
+  title: (name: string) => `Want to work with ${name}?`,
+  body: "Send a brief, agree a rate, and pay safely through Aurevia.",
+};
