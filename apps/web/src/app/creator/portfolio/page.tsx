@@ -9,6 +9,7 @@ import { Check, Copy, ExternalLink, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { SECTION_LABELS } from "@/components/portfolio/sections";
+import { HeroAboutPanel } from "@/components/portfolio-editor/hero-about-panel";
 import { SectionList, Switch } from "@/components/portfolio-editor/section-list";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -212,7 +213,11 @@ export default function PortfolioEditorPage() {
             </CardContent>
           </Card>
 
-          {selected ? <SectionPanelPlaceholder sectionKey={selected} /> : null}
+          {selected === "about" ? (
+            <HeroAboutPanel me={me.data} onSaved={() => setSavedAt(Date.now())} />
+          ) : selected ? (
+            <SectionPanelPlaceholder sectionKey={selected} />
+          ) : null}
         </div>
       </div>
     </div>
@@ -266,7 +271,6 @@ function SectionPanelPlaceholder({ sectionKey }: { sectionKey: PortfolioSectionK
   const elsewhere: Partial<Record<PortfolioSectionKey, string>> = {
     social: "Profile → Platforms",
     rates: "Profile → Rate card",
-    about: "Profile → Basics",
   };
   const where = elsewhere[sectionKey];
   return (

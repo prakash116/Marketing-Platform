@@ -47,3 +47,34 @@ export const editorCopy = {
   editElsewhere: (label: string, where: string) => `${label} is edited in ${where} for now.`,
   comingSoon: "This section's editor is on its way. The public page already shows your saved data.",
 };
+
+export const heroPanelCopy = {
+  title: "Hero & About",
+  changeCover: "Change cover",
+  changeAvatar: "Change photo",
+  fileLabel: "Choose an image",
+  uploadFailed: "Upload failed. Try a JPG, PNG or WebP under 5 MB.",
+  headline: "Headline",
+  headlinePlaceholder: "e.g. Comedy creator · Punjabi + Hindi",
+  availability: "Availability",
+  availabilityLabels: {
+    OPEN: "Open to work",
+    BUSY: "Booked for now",
+    NOT_AVAILABLE: "Not taking work",
+  } as Record<string, string>,
+  availableFrom: "Free from",
+  workModes: "Available for",
+  workModeLabels: { REMOTE: "Remote", ON_SITE: "On-site", TRAVEL: "Will travel" } as Record<
+    string,
+    string
+  >,
+  audience: "Audience snapshot",
+  audienceNote: "(self-reported, shown with that label)",
+  topCities: "Top cities (comma-separated, max 5)",
+  topCitiesPlaceholder: "Delhi, Gurugram, Noida",
+  ageRange: "Age range",
+  women: "Women %",
+  men: "Men %",
+  save: "Save section",
+  failed: "Could not save. Check the fields and try again.",
+};
