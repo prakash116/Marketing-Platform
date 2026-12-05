@@ -7,6 +7,7 @@ import {
   type PublicCreatorListItem,
   type PublicCreatorListQuery,
   type PublicCreatorProfile,
+  type PublicViewerState,
 } from "@aurevia/shared";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { type Prisma } from "@prisma/client";
@@ -17,9 +18,17 @@ import { type Paginated, paginatePage, toPrismaPage } from "../../common/utils/p
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import { RedisService } from "../../infra/redis/redis.service";
 import { ProfileViewsService } from "../profile-views/profile-views.service";
-import { creatorInclude } from "./creator.include";
+import { type PublicPortfolioExtras, creatorInclude } from "./creator.include";
+import { MediaService } from "../media/media.service";
 import { CreatorSerializer } from "./creator.serializer";
 import { normalizeUsername } from "./username";
+
+const ANONYMOUS: PublicViewerState = {
+  isSelf: false,
+  role: "anonymous",
+  connectionStatus: "none",
+  canMessage: false,
+};
 
 @Injectable()
 export class PublicCreatorsService {
@@ -28,6 +37,7 @@ export class PublicCreatorsService {
     private readonly redis: RedisService,
     private readonly serializer: CreatorSerializer,
     private readonly profileViews: ProfileViewsService,
+    private readonly media: MediaService,
   ) {}
 
   async list(query: PublicCreatorListQuery): Promise<Paginated<PublicCreatorListItem>> {
@@ -104,36 +114,163 @@ export class PublicCreatorsService {
     viewerUserId?: string,
   ): Promise<PublicCreatorProfile> {
     const username = normalizeUsername(rawUsername);
-    const cached = await this.redis.cacheGet<PublicCreatorProfile>(
-      CacheKeys.publicCreator(username),
-    );
-    if (cached) {
-      // The cached payload has no id (it is the public, allow-listed shape), so recording the
-      // view on a cache hit needs this one small lookup — cheaper than denormalising an id
-      // into every cached profile just for this.
-      const creator = await this.prisma.creatorProfile.findFirst({
-        where: { username },
-        select: { id: true },
+    type Cached = Omit<PublicCreatorProfile, "viewer"> & { creatorId: string; userId: string };
+    let cached = await this.redis.cacheGet<Cached>(CacheKeys.publicCreator(username));
+    // A payload cached by an older build has no creatorId: treat it as a miss rather than
+    // failing the view record (and the whole request) until the TTL runs out.
+    if (cached && !cached.creatorId) cached = null;
+
+    if (!cached) {
+      const profile = await this.prisma.creatorProfile.findFirst({
+        where: { username, status: "ACTIVE", user: { deletedAt: null, status: "ACTIVE" } },
+        include: creatorInclude,
       });
-      if (creator) await this.profileViews.record(creator.id, meta, viewerUserId);
-      return cached;
+      if (!profile) {
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          ErrorCode.PROFILE_NOT_FOUND,
+          "Creator not found",
+        );
+      }
+      const extras = await this.portfolioExtras(profile.id, profile.userId);
+      // The viewer is injected per request below; cache a neutral anonymous view.
+      const { viewer: _viewer, ...body } = this.serializer.toPublic(profile, extras, ANONYMOUS);
+      cached = { ...body, creatorId: profile.id, userId: profile.userId };
+      await this.redis.cacheSet(CacheKeys.publicCreator(username), cached, CacheTtl.publicCreator);
     }
 
-    const profile = await this.prisma.creatorProfile.findFirst({
-      where: { username, status: "ACTIVE", user: { deletedAt: null, status: "ACTIVE" } },
-      include: creatorInclude,
-    });
-    if (!profile) {
-      throw new AppException(
-        HttpStatus.NOT_FOUND,
-        ErrorCode.PROFILE_NOT_FOUND,
-        "Creator not found",
-      );
+    await this.profileViews.record(cached.creatorId, meta, viewerUserId);
+    const { creatorId: _c, userId: ownerUserId, ...body } = cached;
+    return { ...body, viewer: await this.viewerState(ownerUserId, viewerUserId) };
+  }
+
+  /** Reviews, stats and connection counts: everything `creatorInclude` does not carry. */
+  private async portfolioExtras(creatorId: string, userId: string): Promise<PublicPortfolioExtras> {
+    const [reviews, rating, completed, connections, preview, linked] = await Promise.all([
+      this.prisma.contractReview.findMany({
+        where: { creatorId },
+        include: {
+          business: { select: { businessName: true, logo: true } },
+          contract: { select: { job: { select: { title: true } } } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 5,
+      }),
+      this.prisma.contractReview.aggregate({
+        where: { creatorId },
+        _avg: { rating: true },
+        _count: { _all: true },
+      }),
+      this.prisma.contract.groupBy({
+        by: ["businessId"],
+        where: { creatorId, status: { in: ["APPROVED", "PAYOUT_PENDING", "PAID_OUT"] } },
+        _count: { _all: true },
+      }),
+      this.prisma.connection.count({
+        where: { status: "ACCEPTED", OR: [{ requesterId: userId }, { addresseeId: userId }] },
+      }),
+      this.prisma.connection.findMany({
+        where: { status: "ACCEPTED", OR: [{ requesterId: userId }, { addresseeId: userId }] },
+        orderBy: { respondedAt: "desc" },
+        take: 8,
+        include: {
+          requester: {
+            include: {
+              creatorProfile: { include: { avatar: true } },
+              businessProfile: { include: { logo: true } },
+            },
+          },
+          addressee: {
+            include: {
+              creatorProfile: { include: { avatar: true } },
+              businessProfile: { include: { logo: true } },
+            },
+          },
+        },
+      }),
+      this.prisma.creatorSample.findMany({
+        where: { creatorId, contractId: { not: null } },
+        select: {
+          contractId: true,
+          contract: { select: { business: { select: { businessName: true } } } },
+        },
+      }),
+    ]);
+
+    const clientNames = new Map<string, string>();
+    for (const row of linked) {
+      if (row.contractId && row.contract?.business.businessName) {
+        clientNames.set(row.contractId, row.contract.business.businessName);
+      }
     }
-    const view = this.serializer.toPublic(profile);
-    await this.redis.cacheSet(CacheKeys.publicCreator(username), view, CacheTtl.publicCreator);
-    await this.profileViews.record(profile.id, meta, viewerUserId);
-    return view;
+
+    return {
+      reviews,
+      ratingAverage: rating._avg.rating === null ? null : Math.round(rating._avg.rating * 10) / 10,
+      ratingCount: rating._count._all,
+      projectsCompleted: completed.reduce((sum, c) => sum + c._count._all, 0),
+      clients: completed.length,
+      connections,
+      connectionsPreview: preview.map((c) => {
+        const other = c.requesterId === userId ? c.addressee : c.requester;
+        const creator = other.creatorProfile;
+        if (creator?.username) {
+          return {
+            name: creator.displayName ?? creator.username,
+            avatarUrl: this.media.publicUrl(creator.avatar),
+            username: creator.username,
+          };
+        }
+        return {
+          name: other.businessProfile?.businessName ?? other.name ?? "Member",
+          avatarUrl: this.media.publicUrl(other.businessProfile?.logo),
+          username: null,
+        };
+      }),
+      clientNames,
+    };
+  }
+
+  /** How the viewer relates to the creator. Never cached: it differs per viewer. */
+  private async viewerState(
+    ownerUserId: string,
+    viewerUserId?: string,
+  ): Promise<PublicViewerState> {
+    if (!viewerUserId) return ANONYMOUS;
+    if (viewerUserId === ownerUserId) {
+      return { isSelf: true, role: "creator", connectionStatus: "none", canMessage: false };
+    }
+    const [viewer, connection] = await Promise.all([
+      this.prisma.user.findUnique({ where: { id: viewerUserId }, select: { activeRole: true } }),
+      this.prisma.connection.findFirst({
+        where: {
+          OR: [
+            { requesterId: viewerUserId, addresseeId: ownerUserId },
+            { requesterId: ownerUserId, addresseeId: viewerUserId },
+          ],
+        },
+        select: { status: true },
+      }),
+    ]);
+    const role: PublicViewerState["role"] =
+      viewer?.activeRole === "BUSINESS"
+        ? "business"
+        : viewer?.activeRole === "ADMIN"
+          ? "admin"
+          : "creator";
+    const connectionStatus: PublicViewerState["connectionStatus"] =
+      connection?.status === "ACCEPTED"
+        ? "accepted"
+        : connection?.status === "PENDING"
+          ? "pending"
+          : connection?.status === "BLOCKED"
+            ? "blocked"
+            : "none";
+    // Businesses can always start a conversation (the chat module opens one on a job/invite);
+    // creators can message once connected.
+    const canMessage =
+      connectionStatus !== "blocked" && (role === "business" || connectionStatus === "accepted");
+    return { isSelf: false, role, connectionStatus, canMessage };
   }
 
   /** Everything the onboarding forms need. Cached 1 h. */

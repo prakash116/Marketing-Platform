@@ -31,6 +31,8 @@ enum MediaPurpose {
   COVER
   SAMPLE
   VERIFICATION
+  LOGO
+  CERTIFICATE
 
   @@map("media_purpose")
 }
@@ -67,6 +69,8 @@ model User {
   auditLogs              AuditLog[]
   creatorProfile         CreatorProfile?
   businessProfile        BusinessProfile?
+  connectionsRequested   Connection[]      @relation("ConnectionRequester")
+  connectionsReceived    Connection[]      @relation("ConnectionAddressee")
   verificationReviews    VerificationRequest[]   @relation("VerificationReviewer")
   sentMessages           Message[]
   notifications          Notification[]
@@ -136,6 +140,9 @@ model MediaFile {
   coverFor     CreatorProfile[]  @relation("CreatorCover")
   samples      CreatorSample[]
   businessLogo BusinessProfile[] @relation("BusinessLogo")
+  experienceLogo CreatorExperience[] @relation("ExperienceLogo")
+  trainingCertificate CreatorTraining[] @relation("TrainingCertificate")
+  sampleThumbnail CreatorSample[]   @relation("SampleThumbnail")
 
   @@index([ownerId])
   @@index([status])
@@ -232,6 +239,7 @@ model BusinessProfile {
   logo          MediaFile?     @relation("BusinessLogo", fields: [logoMediaId], references: [id], onDelete: SetNull)
   jobs          Job[]
   contracts     Contract[]
+  reviewsGiven  ContractReview[]
   conversations Conversation[]
   payments      Payment[]
   invoices      Invoice[]
@@ -390,6 +398,8 @@ model Contract {
   deliveries    Delivery[]
   conversations Conversation[]
   payments      Payment[]
+  workItems     CreatorSample[]
+  review        ContractReview?
   payouts       Payout[]
   invoices      Invoice[]
 
@@ -398,6 +408,26 @@ model Contract {
   @@index([businessId, status])
   @@index([status])
   @@map("contracts")
+}
+
+/// One review per contract, left by the business on approval. Shown on the creator's public page.
+model ContractReview {
+  id         String   @id @default(cuid())
+  contractId String   @unique @map("contract_id")
+  creatorId  String   @map("creator_id")
+  businessId String   @map("business_id")
+  /// 1–5
+  rating     Int
+  text       String?  @db.VarChar(1000)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  contract Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  creator  CreatorProfile  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  business BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([creatorId, createdAt])
+  @@map("contract_reviews")
 }
 
 model Delivery {
@@ -415,6 +445,37 @@ model Delivery {
 
   @@index([contractId])
   @@map("deliveries")
+}
+
+// ---------- connections ----------
+
+enum ConnectionStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  BLOCKED
+
+  @@map("connection_status")
+}
+
+/// A connection between two users (creator↔creator or creator↔business). The full
+/// request/accept UI comes later; the portfolio only reads ACCEPTED rows.
+model Connection {
+  id          String           @id @default(cuid())
+  requesterId String           @map("requester_id")
+  addresseeId String           @map("addressee_id")
+  status      ConnectionStatus @default(PENDING)
+  message     String?          @db.VarChar(200)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  respondedAt DateTime?        @map("responded_at") @db.Timestamptz(3)
+
+  requester User @relation("ConnectionRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addressee User @relation("ConnectionAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, addresseeId])
+  @@index([addresseeId, status])
+  @@index([requesterId, status])
+  @@map("connections")
 }
 
 // ---------- chat ----------
@@ -679,9 +740,29 @@ enum Deliverable {
   @@map("deliverable")
 }
 
+enum Availability {
+  OPEN
+  BUSY
+  NOT_AVAILABLE
+
+  @@map("availability")
+}
+
+enum WorkMode {
+  REMOTE
+  ON_SITE
+  TRAVEL
+
+  @@map("work_mode")
+}
+
+/// Work item kinds. IMAGE and LINK are the original sample kinds; LINK stays as a generic link.
 enum SampleKind {
   IMAGE
   LINK
+  VIDEO_LINK
+  REEL_LINK
+  CAMPAIGN
 
   @@map("sample_kind")
 }
@@ -692,7 +773,15 @@ model CreatorProfile {
   /// Lowercase, 3-30 chars of a-z 0-9 . _ (null until chosen in onboarding).
   username              String?            @unique
   displayName           String?            @map("display_name")
-  bio                   String?            @db.VarChar(500)
+  bio                   String?            @db.VarChar(1000)
+  /// One line under the name, e.g. "Comedy creator · Punjabi + Hindi".
+  headline              String?            @db.VarChar(80)
+  availability          Availability       @default(OPEN)
+  /// When availability is BUSY: the date the creator is free again.
+  availableFrom         DateTime?          @map("available_from") @db.Date
+  workModes             WorkMode[]         @default([]) @map("work_modes")
+  /// Self-reported audience snapshot: { topCities: string[], ageRange?: string, genderSplit?: {...} }.
+  audience              Json?
   avatarMediaId         String?            @map("avatar_media_id")
   coverMediaId          String?            @map("cover_media_id")
   cityId                String?            @map("city_id")
@@ -724,6 +813,9 @@ model CreatorProfile {
   categories           CreatorProfileCategory[]
   rates                CreatorRate[]
   samples              CreatorSample[]
+  experiences          CreatorExperience[]
+  trainings            CreatorTraining[]
+  reviews              ContractReview[]
   payout               CreatorPayoutDetails?
   verificationRequests VerificationRequest[]
   portfolio            PortfolioSettings?
@@ -809,24 +901,97 @@ model CreatorRate {
   @@map("creator_rates")
 }
 
+/// Portfolio work items (the original "samples", extended in place so old rows keep working).
 model CreatorSample {
-  id        String     @id @default(cuid())
-  creatorId String     @map("creator_id")
-  kind      SampleKind
-  mediaId   String?    @map("media_id")
-  url       String?
-  title     String?
-  platform  Platform?
-  order     Int        @default(0)
-  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id               String     @id @default(cuid())
+  creatorId        String     @map("creator_id")
+  kind             SampleKind
+  mediaId          String?    @map("media_id")
+  url              String?
+  title            String?
+  brandName        String?    @map("brand_name") @db.VarChar(80)
+  platform         Platform?
+  /// Free text niche label, e.g. "Food", "Travel" (not a lookup: creators type their own).
+  category         String?    @db.VarChar(40)
+  /// Thumbnail for link kinds (uploaded by the creator); IMAGE kinds use media's own thumb.
+  thumbnailMediaId String?    @map("thumbnail_media_id")
+  /// { views?, likes?, comments? }, self-reported.
+  metrics          Json?
+  publishedAt      DateTime?  @map("published_at") @db.Date
+  isFeatured       Boolean    @default(false) @map("is_featured")
+  /// A completed Aurevia project this item came from (client name shown only if allowed).
+  contractId       String?    @map("contract_id")
+  order            Int        @default(0)
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
-  media   MediaFile?     @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  creator   CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  media     MediaFile?     @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  thumbnail MediaFile?     @relation("SampleThumbnail", fields: [thumbnailMediaId], references: [id], onDelete: SetNull)
+  contract  Contract?      @relation(fields: [contractId], references: [id], onDelete: SetNull)
 
   @@index([creatorId])
   @@index([mediaId])
+  @@index([thumbnailMediaId])
+  @@index([contractId])
+  @@index([creatorId, isFeatured])
   @@map("creator_samples")
+}
+
+enum ExperienceType {
+  BRAND_COLLAB
+  AGENCY
+  FREELANCE
+  FULL_TIME
+  EVENT
+
+  @@map("experience_type")
+}
+
+/// Portfolio "Experience" timeline: roles and collaborations, newest first by order.
+model CreatorExperience {
+  id           String         @id @default(cuid())
+  creatorId    String         @map("creator_id")
+  title        String         @db.VarChar(80)
+  organisation String         @db.VarChar(80)
+  type         ExperienceType
+  startDate    DateTime       @map("start_date") @db.Date
+  endDate      DateTime?      @map("end_date") @db.Date
+  isCurrent    Boolean        @default(false) @map("is_current")
+  location     String?        @db.VarChar(80)
+  description  String?        @db.VarChar(500)
+  logoMediaId  String?        @map("logo_media_id")
+  order        Int            @default(0)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  logo    MediaFile?     @relation("ExperienceLogo", fields: [logoMediaId], references: [id], onDelete: SetNull)
+
+  @@index([creatorId, order])
+  @@index([logoMediaId])
+  @@map("creator_experiences")
+}
+
+/// Portfolio "Training & certifications": courses and certificates.
+model CreatorTraining {
+  id                 String   @id @default(cuid())
+  creatorId          String   @map("creator_id")
+  name               String   @db.VarChar(100)
+  institute          String   @db.VarChar(80)
+  year               Int
+  credentialUrl      String?  @map("credential_url") @db.VarChar(500)
+  certificateMediaId String?  @map("certificate_media_id")
+  order              Int      @default(0)
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  creator     CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  certificate MediaFile?     @relation("TrainingCertificate", fields: [certificateMediaId], references: [id], onDelete: SetNull)
+
+  @@index([creatorId, order])
+  @@index([certificateMediaId])
+  @@map("creator_trainings")
 }
 
 model CreatorPayoutDetails {
@@ -868,15 +1033,20 @@ model VerificationRequest {
 }
 
 /// Kept for the portfolio editor (comes later). Created with every creator profile.
+/// One row per creator (created with the profile, backfilled for older ones).
 model PortfolioSettings {
-  id         String   @id @default(cuid())
-  creatorId  String   @unique @map("creator_id")
-  template   String   @default("classic")
-  themeColor String?  @map("theme_color")
-  /// [{ "key": "about", "visible": true }, ...] in display order.
-  sections   Json     @default("[]")
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                 String   @id @default(cuid())
+  creatorId          String   @unique @map("creator_id")
+  template           String   @default("classic")
+  /// One of the fixed accent tokens (see PORTFOLIO_ACCENTS in shared), never a raw colour.
+  themeAccent        String   @default("primary") @map("theme_accent")
+  /// [{ "key": "about", "visible": true }, ...] in display order; missing keys use the defaults.
+  sections           Json     @default("[]")
+  /// Show client names on work items imported from completed projects.
+  showClientNames    Boolean  @default(true) @map("show_client_names")
+  showFollowerCounts Boolean  @default(true) @map("show_follower_counts")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
 

@@ -2,6 +2,11 @@
 
 Standalone Next.js 16 frontend. The backend is a separate repository and is reached through `NEXT_PUBLIC_API_URL`.
 
+Notable routes: `/c/[username]` — the public creator portfolio (Server Component, OG metadata, viewer-aware
+hire/invite actions) — and `/creator/portfolio` — the portfolio editor (section reorder/visibility, work items,
+experience, training, rates, live completeness score). Components live in `src/components/portfolio/` and
+`src/components/portfolio-editor/`; all copy is in the colocated `copy.ts` files.
+
 ## Quick start
 
 ```bash

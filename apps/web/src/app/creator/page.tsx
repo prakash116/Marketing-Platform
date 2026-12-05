@@ -26,6 +26,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { env } from "@/config/env";
 import { useCreatorDashboard } from "@/lib/api/dashboard";
+import { usePortfolioScore } from "@/lib/api/portfolio";
 import { cn } from "@/lib/utils";
 
 import { homeCopy, pendingActionLabel } from "./copy";
@@ -276,15 +277,18 @@ function Hero({ data }: { data: CreatorDashboard }) {
             <li>{homeCopy.followers(formatFollowers(hero.totalFollowers))}</li>
             <li>{homeCopy.platforms(hero.platformsCount)}</li>
           </ul>
-          {data.username ? (
-            <Link
-              href={`/c/${data.username}` as Route}
-              className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-primary hover:underline"
-            >
-              {homeCopy.viewPublicProfile}
-              <ArrowRight className="size-3.5" aria-hidden="true" />
-            </Link>
-          ) : null}
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+            {data.username ? (
+              <Link
+                href={`/c/${data.username}` as Route}
+                className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary hover:underline"
+              >
+                {homeCopy.viewPublicProfile}
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </Link>
+            ) : null}
+            <PortfolioLink />
+          </div>
         </div>
 
         <div className="flex items-center gap-4 rounded-2xl bg-card/80 p-4 backdrop-blur md:w-72">
@@ -310,6 +314,20 @@ function Hero({ data }: { data: CreatorDashboard }) {
         </div>
       </div>
     </section>
+  );
+}
+
+/** "Portfolio · 72% complete" — straight into the editor. */
+function PortfolioLink() {
+  const { data: score } = usePortfolioScore();
+  return (
+    <Link
+      href="/creator/portfolio"
+      className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary hover:underline"
+    >
+      {score ? homeCopy.portfolioLink(score.percent) : homeCopy.portfolioLinkBare}
+      <ArrowRight className="size-3.5" aria-hidden="true" />
+    </Link>
   );
 }
 

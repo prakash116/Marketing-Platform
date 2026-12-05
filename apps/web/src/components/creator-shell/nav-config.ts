@@ -1,5 +1,6 @@
 import {
   Bell,
+  LayoutPanelLeft,
   Briefcase,
   ClipboardList,
   Home,
@@ -28,6 +29,7 @@ export const creatorNavItems: CreatorNavItem[] = [
   { label: "Earnings", href: "/creator/earnings", icon: Wallet },
   { label: "Notifications", href: "/creator/notifications", icon: Bell },
   { label: "Profile", href: "/creator/profile", icon: User },
+  { label: "Portfolio", href: "/creator/portfolio", icon: LayoutPanelLeft },
   { label: "Verification", href: "/creator/verification", icon: ShieldCheck },
   { label: "Settings", href: "/creator/settings", icon: Settings },
 ];

@@ -1,6 +1,7 @@
 import {
   CREATOR_LIMITS,
   type CreateSampleInput,
+  type UpdatePortfolioProfileInput,
   type CreatePlatformInput,
   type CreatorMe,
   ErrorCode,
@@ -192,6 +193,38 @@ export class CreatorsService {
       entityId: profile.id,
       data: { from: profile.username, to: check.username },
       ip: meta.ip,
+    });
+    return this.refreshAndGet(profile.id, userId);
+  }
+
+  /** Portfolio hero/about fields (headline, availability, work modes, audience). */
+  async updatePortfolioProfile(
+    userId: string,
+    input: UpdatePortfolioProfileInput,
+  ): Promise<CreatorMe> {
+    const profile = await this.findProfile(userId);
+    const busy = (input.availability ?? profile.availability) === "BUSY";
+    await this.prisma.creatorProfile.update({
+      where: { id: profile.id },
+      data: {
+        headline: input.headline,
+        availability: input.availability,
+        availableFrom:
+          input.availableFrom === undefined
+            ? busy
+              ? undefined
+              : null
+            : input.availableFrom === null
+              ? null
+              : new Date(input.availableFrom),
+        workModes: input.workModes,
+        audience:
+          input.audience === undefined
+            ? undefined
+            : input.audience === null
+              ? Prisma.JsonNull
+              : input.audience,
+      },
     });
     return this.refreshAndGet(profile.id, userId);
   }

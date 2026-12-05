@@ -23,6 +23,11 @@ export const VARIANTS: Record<MediaPurpose, VariantSpec[]> = {
     { name: "thumb", width: 400, height: 400, fit: "inside" },
   ],
   VERIFICATION: [{ name: "main", width: 1600, height: 1600, fit: "inside" }],
+  LOGO: [{ name: "main", width: 256, height: 256, fit: "cover" }],
+  CERTIFICATE: [
+    { name: "main", width: 1600, height: 1600, fit: "inside" },
+    { name: "thumb", width: 400, height: 400, fit: "inside" },
+  ],
 };
 
 export interface ProcessedImage {

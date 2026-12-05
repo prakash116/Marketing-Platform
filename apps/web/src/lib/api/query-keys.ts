@@ -42,6 +42,14 @@ export const queryKeys = {
   profile: {
     me: ["creator", "me"] as const,
   },
+  portfolio: {
+    settings: ["portfolio", "settings"] as const,
+    score: ["portfolio", "score"] as const,
+    experience: ["portfolio", "experience"] as const,
+    training: ["portfolio", "training"] as const,
+    workItems: ["portfolio", "work-items"] as const,
+    importable: ["portfolio", "importable"] as const,
+  },
   admin: {
     pendingPayments: ["admin", "payments", "pending"] as const,
     payoutsDue: ["admin", "payouts-due"] as const,

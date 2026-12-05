@@ -26,6 +26,8 @@ export const homeCopy = {
   nextStepCta: "Do it now",
   profileReady: "Your profile is complete",
   viewPublicProfile: "View public profile",
+  portfolioLink: (percent: number) => `Portfolio · ${percent}% complete`,
+  portfolioLinkBare: "Portfolio",
   completionRing: (percent: number) => `Profile ${percent}% complete`,
   // Tiles
   statClients: "Clients worked with",

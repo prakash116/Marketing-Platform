@@ -20,6 +20,7 @@ docker compose up -d                     # postgres, redis, minio (+ bucket), ma
 pnpm db:migrate                          # apply migrations
 pnpm db:seed                             # lookup tables + settings + admin (idempotent)
 pnpm db:seed:dev                         # optional: 20 sample creators (local only)
+pnpm db:seed:portfolios                  # optional: 5 full + 1 sparse creator portfolios (needs db:seed:dev)
 pnpm --filter api dev                    # http://localhost:4000/api/v1 (watch mode)
 ```
 
@@ -40,6 +41,13 @@ pnpm --filter api dev                    # http://localhost:4000/api/v1 (watch m
 one at every resting `ContractStatus` — plus jobs, applications, invites, conversations, payments, payouts,
 invoices and notifications to match.
 
+`pnpm db:seed:portfolios` (after `db:seed:dev`) upgrades 5 of those creators to complete public portfolios
+(work items with processed thumbnails, experience, training, reviews, connections) — e.g. `/c/vikram.laughs` —
+plus one sparse profile (`/c/meera.styles`).
+
+For Playwright/CI only, `OTP_DISABLE_RATE_LIMITS=true` skips the OTP resend cooldown and hourly caps (the app
+refuses it in production, and the API test env forces it off so the throttler suites stay meaningful).
+
 Any other number gets `OTP_PROVIDER_NOT_CONFIGURED`. The app **refuses to start** with
 `OTP_PROVIDER=static` in production. Switching to real SMS means setting `OTP_PROVIDER=msg91` plus
 `MSG91_AUTH_KEY` and `MSG91_TEMPLATE_ID`.
@@ -56,6 +64,7 @@ curl -X POST localhost:4000/api/v1/auth/otp/verify -H 'content-type: application
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Auth          | `POST /auth/otp/send`, `/otp/verify`, `/refresh`, `/logout`, `/roles`, `/active-role`, `GET /auth/me`                                                                                                                                                                                         |
 | Creators      | `GET/PATCH /creators/me`, `username-available`, `me/username`, `me/onboarding-step`, `me/platforms`, `me/types`, `me/categories`, `me/rates`, `me/samples`, `me/payout`, `me/verification`, `GET /creators/me/dashboard` (role CREATOR)                                                       |
+| Portfolio     | `GET/PUT /creators/me/portfolio` (settings + section order), `GET …/portfolio/score`, `PATCH …/portfolio-profile`, CRUD + `POST …/reorder` on `me/experience`, `me/training` and `me/work-items`, `GET …/work-items/importable` (import from completed contracts) — all role CREATOR          |
 | Media         | `POST /media/presign` → PUT the file to `uploadUrl` → `POST /media/:id/complete` → poll `GET /media/:id`                                                                                                                                                                                      |
 | Public        | `GET /public/creators/:username`, `GET /lookups` (no auth)                                                                                                                                                                                                                                    |
 | Business      | `GET/PUT /business/me` (role BUSINESS)                                                                                                                                                                                                                                                        |

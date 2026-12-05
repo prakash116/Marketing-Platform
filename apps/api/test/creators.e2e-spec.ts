@@ -339,6 +339,43 @@ describe("Creators (e2e)", () => {
     });
   });
 
+  it("saves the portfolio hero/about fields", async () => {
+    const res = await api()
+      .patch("/api/v1/creators/me/portfolio-profile")
+      .set(bearer(token))
+      .send({
+        headline: "Gurugram food creator · Hindi + English",
+        availability: "BUSY",
+        availableFrom: "2027-01-10",
+        workModes: ["REMOTE", "TRAVEL", "REMOTE"],
+        audience: {
+          topCities: ["Gurugram", "Delhi"],
+          ageRange: "18–24",
+          genderSplit: { female: 62 },
+        },
+      })
+      .expect(200);
+    expect(res.body.data).toMatchObject({
+      headline: "Gurugram food creator · Hindi + English",
+      availability: "BUSY",
+      availableFrom: "2027-01-10",
+      workModes: ["REMOTE", "TRAVEL"],
+      audience: { topCities: ["Gurugram", "Delhi"], ageRange: "18–24" },
+    });
+    await api()
+      .patch("/api/v1/creators/me/portfolio-profile")
+      .set(bearer(token))
+      .send({ headline: "x".repeat(81) })
+      .expect(422);
+    // Back to open: the date is cleared with it.
+    const open = await api()
+      .patch("/api/v1/creators/me/portfolio-profile")
+      .set(bearer(token))
+      .send({ availability: "OPEN" })
+      .expect(200);
+    expect(open.body.data).toMatchObject({ availability: "OPEN", availableFrom: null });
+  });
+
   it("public profile renders and hides private data", async () => {
     const res = await api().get(`/api/v1/public/creators/${username.toUpperCase()}`).expect(200);
     const pub = res.body.data;
@@ -348,6 +385,9 @@ describe("Creators (e2e)", () => {
       city: { name: "Gurugram", state: "Haryana" },
       isVerified: false,
       totalFollowers: 62_400,
+      headline: "Gurugram food creator · Hindi + English",
+      availability: "OPEN",
+      workModes: ["REMOTE", "TRAVEL"],
       rates: [
         { deliverable: "INSTA_REEL", label: "Instagram Reel", pricePaise: 250000 },
         { deliverable: "CUSTOM", label: "Restaurant review", pricePaise: 500000 },
@@ -356,10 +396,74 @@ describe("Creators (e2e)", () => {
     expect(pub.avatarUrl).toMatch(/\.webp$/);
     expect(pub.samples).toHaveLength(3);
     const json = JSON.stringify(pub);
-    for (const secret of ["riya@okhdfc", "ABCDE", "1998-05-01", "+91", creatorId]) {
+    for (const secret of ["riya@okhdfc", "ABCDE", "1998-05-01", "+91"]) {
       expect(json).not.toContain(secret);
     }
+    // The profile cuid is public exactly once, as inviteId (what a business invites with).
+    expect(pub.inviteId).toBe(creatorId);
+    expect(json.split(creatorId)).toHaveLength(2);
     await api().get("/api/v1/public/creators/nobody-here").expect(404);
+  });
+
+  it("public portfolio follows saved order and visibility and knows its owner", async () => {
+    await api()
+      .post("/api/v1/creators/me/experience")
+      .set(bearer(token))
+      .send({
+        title: "Campaign face",
+        organisation: "Chai Point",
+        type: "BRAND_COLLAB",
+        startDate: "2024-03-01",
+        isCurrent: true,
+      })
+      .expect(201);
+    await api()
+      .put("/api/v1/creators/me/portfolio")
+      .set(bearer(token))
+      .send({
+        sections: [
+          { key: "experience", visible: true },
+          { key: "work", visible: false },
+          { key: "social", visible: true },
+        ],
+        showFollowerCounts: false,
+        themeAccent: "success",
+      })
+      .expect(200);
+
+    const anon = await api().get(`/api/v1/public/creators/${username}`).expect(200);
+    // experience first (saved order), work hidden, the rest appended in default order.
+    expect(anon.body.data.sections).toEqual(["experience", "social", "about", "rates"]);
+    expect(anon.body.data.experience).toEqual([
+      expect.objectContaining({
+        title: "Campaign face",
+        organisation: "Chai Point",
+        isCurrent: true,
+      }),
+    ]);
+    expect(anon.body.data.settings).toEqual({ showFollowerCounts: false, themeAccent: "success" });
+
+    const self = await api()
+      .get(`/api/v1/public/creators/${username}`)
+      .set(bearer(token))
+      .expect(200);
+    expect(self.body.data.viewer).toMatchObject({ isSelf: true, role: "creator" });
+
+    const other = (await loginAs(app, await testPhone(app), "CREATOR")).accessToken;
+    const asOther = await api()
+      .get(`/api/v1/public/creators/${username}`)
+      .set(bearer(other))
+      .expect(200);
+    expect(asOther.body.data.viewer).toEqual({
+      isSelf: false,
+      role: "creator",
+      connectionStatus: "none",
+      canMessage: false,
+    });
+    for (const secret of ["riya@okhdfc", "ABCDE", "1998-05-01", "+91"]) {
+      expect(JSON.stringify(asOther.body.data)).not.toContain(secret);
+    }
+    expect(JSON.stringify(asOther.body.data).split(creatorId)).toHaveLength(2);
   });
 
   it("verification request → admin approves → verified badge", async () => {

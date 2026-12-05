@@ -33,6 +33,9 @@ export function applyTestEnv(): void {
   // e2e always uses the static OTP provider, with a larger pool of test phones
   // (+919000000001 … +919000000099) so every spec can use fresh users.
   process.env.OTP_PROVIDER = "static";
+  // The auth/throttler suites assert the rate limits, so a dev .env that disables them
+  // (OTP_DISABLE_RATE_LIMITS=true for Playwright) must never leak into this env.
+  process.env.OTP_DISABLE_RATE_LIMITS = "false";
   process.env.OTP_STATIC_CODE ??= "123456";
   const pool = Array.from({ length: 99 }, (_, i) => `+9190000000${String(i + 1).padStart(2, "0")}`);
   process.env.OTP_TEST_PHONES = [

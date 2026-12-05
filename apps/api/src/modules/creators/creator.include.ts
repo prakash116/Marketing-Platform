@@ -9,10 +9,31 @@ export const creatorInclude = {
   types: { include: { creatorType: true }, orderBy: { creatorType: { sortOrder: "asc" } } },
   categories: { include: { category: true }, orderBy: { category: { sortOrder: "asc" } } },
   rates: { orderBy: { order: "asc" } },
-  samples: { include: { media: true }, orderBy: { order: "asc" } },
+  samples: { include: { media: true, thumbnail: true }, orderBy: { order: "asc" } },
   payout: true,
   verificationRequests: { orderBy: { createdAt: "desc" }, take: 1 },
+  experiences: { include: { logo: true }, orderBy: { order: "asc" } },
+  trainings: { include: { certificate: true }, orderBy: { order: "asc" } },
+  portfolio: true,
 } satisfies Prisma.CreatorProfileInclude;
+
+/** Extra rows the public portfolio needs beyond `creatorInclude` (fetched separately). */
+export interface PublicPortfolioExtras {
+  reviews: Prisma.ContractReviewGetPayload<{
+    include: {
+      business: { select: { businessName: true; logo: true } };
+      contract: { select: { job: { select: { title: true } } } };
+    };
+  }>[];
+  ratingAverage: number | null;
+  ratingCount: number;
+  projectsCompleted: number;
+  clients: number;
+  connections: number;
+  connectionsPreview: { name: string; avatarUrl: string | null; username: string | null }[];
+  /** Business names for work items linked to contracts, keyed by contract id. */
+  clientNames: Map<string, string>;
+}
 
 export type CreatorWithRelations = Prisma.CreatorProfileGetPayload<{
   include: typeof creatorInclude;

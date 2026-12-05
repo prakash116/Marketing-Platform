@@ -1,4 +1,6 @@
 import {
+  CREATOR_LIMITS,
+  updatePortfolioProfileSchema,
   createPlatformSchema,
   createSampleSchema,
   detectPlatform,
@@ -130,4 +132,44 @@ describe("createSampleSchema", () => {
 
 it("completion weights add up to 100", () => {
   expect(COMPLETION_ITEMS.reduce((sum, i) => sum + i.weight, 0)).toBe(100);
+});
+
+describe("updatePortfolioProfileSchema", () => {
+  it("caps the headline at 80 characters and the bio at 1000", () => {
+    expect(updatePortfolioProfileSchema.safeParse({ headline: "x".repeat(80) }).success).toBe(true);
+    expect(updatePortfolioProfileSchema.safeParse({ headline: "x".repeat(81) }).success).toBe(
+      false,
+    );
+    expect(CREATOR_LIMITS.bioMax).toBe(1000);
+  });
+
+  it("needs a date when busy, dedupes work modes and bounds the audience", () => {
+    expect(
+      updatePortfolioProfileSchema.safeParse({ availability: "BUSY", availableFrom: null }).success,
+    ).toBe(false);
+    expect(
+      updatePortfolioProfileSchema.safeParse({ availability: "BUSY", availableFrom: "2027-01-10" })
+        .success,
+    ).toBe(true);
+    const modes = updatePortfolioProfileSchema.parse({ workModes: ["REMOTE", "REMOTE", "TRAVEL"] });
+    expect(modes.workModes).toEqual(["REMOTE", "TRAVEL"]);
+    expect(
+      updatePortfolioProfileSchema.safeParse({
+        audience: { topCities: ["Delhi"], genderSplit: { female: 70, male: 40 } },
+      }).success,
+    ).toBe(false);
+    expect(
+      updatePortfolioProfileSchema.safeParse({
+        audience: {
+          topCities: ["Delhi", "Jaipur"],
+          ageRange: "18–24",
+          genderSplit: { female: 60 },
+        },
+      }).success,
+    ).toBe(true);
+    expect(
+      updatePortfolioProfileSchema.safeParse({ audience: { topCities: Array(6).fill("x") } })
+        .success,
+    ).toBe(false);
+  });
 });
