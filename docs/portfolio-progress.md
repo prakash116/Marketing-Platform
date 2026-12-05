@@ -18,3 +18,4 @@ One line per task (see the task list in the brief).
 - T13 done — components/portfolio/hero.tsx (cover/avatar ring/headline/location/languages/availability pill/stats strip/viewer-aware actions +test), hire-dialog.tsx (business invites to an open job), share-menu.tsx (copy link + WhatsApp), copy.ts; shared/creator.ts inviteId; page.tsx mounts the hero
 - T14 done — components/portfolio/section-nav.tsx (sticky scroll-spy nav shown after the hero, horizontal on phones, +test), copy.ts navCopy, page.tsx sentinel + nav
 - T15 done — components/portfolio/section-about.tsx (bio/chips/languages/work modes/audience snapshot +gender bar), section-social.tsx (platform cards, primary first, follower toggle, nofollow links), section-heading.tsx, copy.ts, page.tsx registry, tests
+- T16 done — components/portfolio/section-work.tsx (featured row, kind/category filters, image lightbox, link cards with play overlay, campaign cards, metrics +test), copy.ts, page.tsx registry

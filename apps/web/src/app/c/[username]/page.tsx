@@ -7,6 +7,7 @@ import { PortfolioHero } from "@/components/portfolio/hero";
 import { AboutSection } from "@/components/portfolio/section-about";
 import { SectionNav } from "@/components/portfolio/section-nav";
 import { SocialSection } from "@/components/portfolio/section-social";
+import { WorkSection } from "@/components/portfolio/section-work";
 import { PortfolioSections, type SectionRegistry } from "@/components/portfolio/sections";
 import { serverEnv } from "@/config/server-env";
 
@@ -71,6 +72,7 @@ export async function generateMetadata({ params }: PageProps<"/c/[username]">): 
 const registry: SectionRegistry = {
   about: AboutSection,
   social: SocialSection,
+  work: WorkSection,
 };
 
 export default async function PublicProfilePage({ params }: PageProps<"/c/[username]">) {

@@ -78,3 +78,16 @@ export const socialCopy = {
   followers: "followers",
   openOn: (platform: string, handle: string) => `Open ${platform} (@${handle})`,
 };
+
+export const workCopy = {
+  title: "Work",
+  count: (n: number) => `${n} ${n === 1 ? "piece" : "pieces"}`,
+  featured: "Featured",
+  filtersLabel: "Filter work",
+  filterAll: "All",
+  buckets: { image: "Photos", video: "Videos & reels", campaign: "Campaigns" } as const,
+  filterEmpty: "Nothing in this filter yet.",
+  watchOn: (platform: string) => `Watch on ${platform}`,
+  openImage: (title: string | null) => (title ? `Open "${title}"` : "Open image"),
+  untitled: "Untitled",
+};
