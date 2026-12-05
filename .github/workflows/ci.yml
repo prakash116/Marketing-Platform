@@ -171,6 +171,19 @@ jobs:
       - name: Install Playwright browsers
         run: pnpm --filter @aurevia/web exec playwright install --with-deps chromium
 
+      # The portfolio editor spec uploads an avatar through /media/presign, so the
+      # API needs a real S3. Same step as in e2e (api): service containers cannot
+      # be given a command, so MinIO is started here instead.
+      - name: Start MinIO (S3 for media uploads)
+        run: |
+          docker run -d --name minio -p 9000:9000 \
+            -e MINIO_ROOT_USER=minio -e MINIO_ROOT_PASSWORD=minio12345 \
+            cgr.dev/chainguard/minio:latest server /data
+          for i in $(seq 1 30); do curl -sf http://localhost:9000/minio/health/ready && break; sleep 1; done
+          docker run --rm --network host -e MC_HOST_local=http://minio:minio12345@localhost:9000 \
+            --entrypoint bash cgr.dev/chainguard/minio:latest -c \
+            "mc mb --ignore-existing local/aurevia-media-dev && mc anonymous set download local/aurevia-media-dev/creators"
+
       - name: Build web and its dependencies
         run: pnpm --filter "@aurevia/web..." build
 
@@ -198,6 +211,10 @@ jobs:
           CORS_ORIGINS: http://localhost:3000
           REDIS_URL: redis://localhost:6379/0
           S3_BUCKET_MEDIA: aurevia-media-dev
+          S3_ENDPOINT: http://localhost:9000
+          S3_FORCE_PATH_STYLE: "true"
+          S3_ACCESS_KEY_ID: minio
+          S3_SECRET_ACCESS_KEY: minio12345
           MEDIA_CDN_URL: http://localhost:9000/aurevia-media-dev
           MAIL_FROM: Aurevia <no-reply@example.com>
           SMTP_HOST: localhost
