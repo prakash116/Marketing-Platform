@@ -12,3 +12,4 @@ One line per task (see the task list in the brief).
 - T7 done — creators/portfolio.service.ts (training CRUD, typed ordered-table adapter), creators/portfolio.controller.ts, test/portfolio.e2e-spec.ts
 - T8 done — creators/portfolio.service.ts (work items CRUD/reorder/feature cap, importable contracts), creators/portfolio.controller.ts, shared/portfolio.ts (ImportableContract), test/portfolio.e2e-spec.ts
 - T9 done — shared/portfolio.ts (score weights + computePortfolioScore +spec, settings view), creators/portfolio.service.ts (settings GET/PUT, score), creators/portfolio.controller.ts, test/portfolio.e2e-spec.ts
+- T10 done — prisma/schema.prisma (ContractReview, Connection; +migration portfolio_reviews_connections), shared/creator.ts (public portfolio types, no row ids), creator.include.ts, creator.serializer.ts (sections/stats/work/experience/training/rateGroups/reviews/connections), public-creators.service.ts (viewer state outside the cache), tests

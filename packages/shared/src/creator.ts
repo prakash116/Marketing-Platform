@@ -726,6 +726,7 @@ export interface PublicCreatorProfile {
   }[];
   totalFollowers: number;
   rates: { deliverable: Deliverable; label: string; pricePaise: number; note: string | null }[];
+  /** Kept for older clients; the portfolio page uses `work`. */
   samples: {
     kind: SampleKind;
     imageUrl: string | null;
@@ -737,6 +738,97 @@ export interface PublicCreatorProfile {
   isVerified: boolean;
   portfolioUrl: string;
   updatedAt: string;
+
+  // ---- portfolio (T10) ----
+  /** Visible sections in the creator's saved order. The page renders exactly these. */
+  sections: PublicPortfolioSectionKey[];
+  settings: { showFollowerCounts: boolean; themeAccent: string };
+  stats: {
+    totalFollowers: number;
+    projectsCompleted: number;
+    clients: number;
+    connections: number;
+    rating: { average: number; count: number } | null;
+  };
+  work: PublicWorkItem[];
+  experience: PublicExperience[];
+  training: PublicTraining[];
+  /** Rates grouped by platform, in rate-card order. */
+  rateGroups: { platform: Platform | "OTHER"; label: string; rates: PublicRate[] }[];
+  reviews: PublicReview[];
+  connectionsPreview: PublicConnection[];
+  /** How the current viewer relates to this creator. */
+  viewer: PublicViewerState;
+}
+
+export type PublicPortfolioSectionKey =
+  "about" | "social" | "work" | "experience" | "training" | "rates" | "reviews" | "connections";
+
+export interface PublicRate {
+  deliverable: Deliverable;
+  label: string;
+  pricePaise: number;
+  note: string | null;
+}
+
+/** No database id on purpose: the public page keys items by their position. */
+export interface PublicWorkItem {
+  kind: SampleKind;
+  title: string | null;
+  /** Null when the creator hides client names. */
+  brandName: string | null;
+  platform: Platform | null;
+  category: string | null;
+  imageUrl: string | null;
+  thumbUrl: string | null;
+  url: string | null;
+  metrics: WorkMetrics | null;
+  publishedAt: string | null;
+  isFeatured: boolean;
+}
+
+export interface PublicExperience {
+  title: string;
+  organisation: string;
+  type: string;
+  startDate: string;
+  endDate: string | null;
+  isCurrent: boolean;
+  location: string | null;
+  description: string | null;
+  logoUrl: string | null;
+}
+
+export interface PublicTraining {
+  name: string;
+  institute: string;
+  year: number;
+  credentialUrl: string | null;
+  certificateThumbUrl: string | null;
+}
+
+export interface PublicReview {
+  rating: number;
+  text: string | null;
+  clientName: string;
+  clientLogoUrl: string | null;
+  jobTitle: string;
+  createdAt: string;
+}
+
+export interface PublicConnection {
+  name: string;
+  avatarUrl: string | null;
+  /** Creator username (link target) or null for a business. */
+  username: string | null;
+}
+
+export interface PublicViewerState {
+  isSelf: boolean;
+  /** Logged-out viewers get "anonymous". */
+  role: "anonymous" | "creator" | "business" | "admin";
+  connectionStatus: "none" | "pending" | "accepted" | "blocked";
+  canMessage: boolean;
 }
 
 /** Public directory card. Deliberately excludes private account and payout fields. */

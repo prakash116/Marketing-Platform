@@ -6,9 +6,14 @@ import {
   type PublicCreatorProfile,
   type VerificationView,
   type WorkMetrics,
+  PLATFORMS,
+  type Platform,
+  type PublicPortfolioSectionKey,
+  type PublicViewerState,
   audienceSchema,
-  workMetricsSchema,
   deliverableLabel,
+  normalizeSections,
+  workMetricsSchema,
 } from "@aurevia/shared";
 import { Injectable } from "@nestjs/common";
 import { type MediaFile, type VerificationRequest } from "@prisma/client";
@@ -16,7 +21,7 @@ import { ConfigService } from "../../config/config.service";
 import { FieldEncryptionService, maskPan } from "../../infra/crypto/field-encryption.service";
 import { MediaService } from "../media/media.service";
 import { computeCompletion } from "./completion";
-import { type CreatorWithRelations } from "./creator.include";
+import { type CreatorWithRelations, type PublicPortfolioExtras } from "./creator.include";
 
 const DAY_MS = 86_400_000;
 
@@ -200,7 +205,28 @@ export class CreatorSerializer {
    * Public profile. Built field by field (allow-list) so private data — phone, email, payout,
    * date of birth, gender, statuses, ids — can never leak by adding a column.
    */
-  toPublic(p: CreatorWithRelations): PublicCreatorProfile {
+  toPublic(
+    p: CreatorWithRelations,
+    extras: PublicPortfolioExtras,
+    viewer: PublicViewerState,
+  ): PublicCreatorProfile {
+    const settings = p.portfolio;
+    const showClientNames = settings?.showClientNames ?? true;
+    const hasContent: Record<PublicPortfolioSectionKey, boolean> = {
+      about: true,
+      social: p.platforms.length > 0,
+      work: p.samples.length > 0,
+      experience: p.experiences.length > 0,
+      training: p.trainings.length > 0,
+      rates: p.rates.length > 0,
+      reviews: extras.reviews.length > 0,
+      connections: extras.connections > 0,
+    };
+    // Saved order and visibility, minus sections with nothing to show.
+    const sections = normalizeSections(settings?.sections)
+      .filter((s) => s.visible && hasContent[s.key])
+      .map((s) => s.key);
+
     return {
       username: p.username ?? "",
       displayName: p.displayName ?? p.username ?? "",
@@ -242,6 +268,99 @@ export class CreatorSerializer {
       isVerified: p.verificationStatus === "VERIFIED",
       portfolioUrl: this.portfolioUrl(p.username) ?? "",
       updatedAt: p.updatedAt.toISOString(),
+
+      sections,
+      settings: {
+        showFollowerCounts: settings?.showFollowerCounts ?? true,
+        themeAccent: settings?.themeAccent ?? "primary",
+      },
+      stats: {
+        totalFollowers: p.totalFollowers,
+        projectsCompleted: extras.projectsCompleted,
+        clients: extras.clients,
+        connections: extras.connections,
+        rating:
+          extras.ratingAverage === null
+            ? null
+            : { average: extras.ratingAverage, count: extras.ratingCount },
+      },
+      work: p.samples
+        .filter((s) => s.kind !== "IMAGE" || s.media?.status === "READY")
+        .map((s) => ({
+          kind: s.kind,
+          title: s.title,
+          brandName: showClientNames
+            ? (s.brandName ??
+              (s.contractId ? (extras.clientNames.get(s.contractId) ?? null) : null))
+            : null,
+          platform: s.platform,
+          category: s.category,
+          imageUrl: s.kind === "IMAGE" ? this.media.publicUrl(s.media) : null,
+          thumbUrl:
+            s.kind === "IMAGE"
+              ? this.media.publicUrl(s.media, "thumb")
+              : this.media.publicUrl(s.thumbnail, "thumb"),
+          url: s.kind === "IMAGE" ? null : s.url,
+          metrics: this.metrics(s.metrics),
+          publishedAt: s.publishedAt ? s.publishedAt.toISOString().slice(0, 10) : null,
+          isFeatured: s.isFeatured,
+        })),
+      experience: p.experiences.map((e) => ({
+        title: e.title,
+        organisation: e.organisation,
+        type: e.type,
+        startDate: e.startDate.toISOString().slice(0, 10),
+        endDate: e.endDate ? e.endDate.toISOString().slice(0, 10) : null,
+        isCurrent: e.isCurrent,
+        location: e.location,
+        description: e.description,
+        logoUrl: this.media.publicUrl(e.logo),
+      })),
+      training: p.trainings.map((t) => ({
+        name: t.name,
+        institute: t.institute,
+        year: t.year,
+        credentialUrl: t.credentialUrl,
+        certificateThumbUrl: this.media.publicUrl(t.certificate, "thumb"),
+      })),
+      rateGroups: this.rateGroups(p),
+      reviews: extras.reviews.map((r) => ({
+        rating: r.rating,
+        text: r.text,
+        clientName: r.business.businessName ?? "Client",
+        clientLogoUrl: this.media.publicUrl(r.business.logo),
+        jobTitle: r.contract.job.title,
+        createdAt: r.createdAt.toISOString(),
+      })),
+      connectionsPreview: extras.connectionsPreview,
+      viewer,
     };
+  }
+
+  /** Rate card grouped by the platform each deliverable belongs to, in rate-card order. */
+  private rateGroups(p: CreatorWithRelations): PublicCreatorProfile["rateGroups"] {
+    const platformOf = (d: string): Platform | "OTHER" => {
+      if (d.startsWith("INSTA_")) return "INSTAGRAM";
+      if (d.startsWith("YT_")) return "YOUTUBE";
+      return "OTHER";
+    };
+    const labelOf = (key: Platform | "OTHER") =>
+      key === "OTHER" ? "Other" : (PLATFORMS.find((pl) => pl.value === key)?.label ?? key);
+    const groups = new Map<Platform | "OTHER", PublicCreatorProfile["rateGroups"][number]>();
+    for (const r of p.rates) {
+      const key = platformOf(r.deliverable);
+      let group = groups.get(key);
+      if (!group) {
+        group = { platform: key, label: labelOf(key), rates: [] };
+        groups.set(key, group);
+      }
+      group.rates.push({
+        deliverable: r.deliverable,
+        label: deliverableLabel(r.deliverable, r.customLabel),
+        pricePaise: r.pricePaise,
+        note: r.note,
+      });
+    }
+    return [...groups.values()];
   }
 }

@@ -69,6 +69,8 @@ model User {
   auditLogs              AuditLog[]
   creatorProfile         CreatorProfile?
   businessProfile        BusinessProfile?
+  connectionsRequested   Connection[]      @relation("ConnectionRequester")
+  connectionsReceived    Connection[]      @relation("ConnectionAddressee")
   verificationReviews    VerificationRequest[]   @relation("VerificationReviewer")
   sentMessages           Message[]
   notifications          Notification[]
@@ -237,6 +239,7 @@ model BusinessProfile {
   logo          MediaFile?     @relation("BusinessLogo", fields: [logoMediaId], references: [id], onDelete: SetNull)
   jobs          Job[]
   contracts     Contract[]
+  reviewsGiven  ContractReview[]
   conversations Conversation[]
   payments      Payment[]
   invoices      Invoice[]
@@ -396,6 +399,7 @@ model Contract {
   conversations Conversation[]
   payments      Payment[]
   workItems     CreatorSample[]
+  review        ContractReview?
   payouts       Payout[]
   invoices      Invoice[]
 
@@ -404,6 +408,26 @@ model Contract {
   @@index([businessId, status])
   @@index([status])
   @@map("contracts")
+}
+
+/// One review per contract, left by the business on approval. Shown on the creator's public page.
+model ContractReview {
+  id         String   @id @default(cuid())
+  contractId String   @unique @map("contract_id")
+  creatorId  String   @map("creator_id")
+  businessId String   @map("business_id")
+  /// 1–5
+  rating     Int
+  text       String?  @db.VarChar(1000)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  contract Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  creator  CreatorProfile  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  business BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([creatorId, createdAt])
+  @@map("contract_reviews")
 }
 
 model Delivery {
@@ -421,6 +445,37 @@ model Delivery {
 
   @@index([contractId])
   @@map("deliveries")
+}
+
+// ---------- connections ----------
+
+enum ConnectionStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  BLOCKED
+
+  @@map("connection_status")
+}
+
+/// A connection between two users (creator↔creator or creator↔business). The full
+/// request/accept UI comes later; the portfolio only reads ACCEPTED rows.
+model Connection {
+  id          String           @id @default(cuid())
+  requesterId String           @map("requester_id")
+  addresseeId String           @map("addressee_id")
+  status      ConnectionStatus @default(PENDING)
+  message     String?          @db.VarChar(200)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  respondedAt DateTime?        @map("responded_at") @db.Timestamptz(3)
+
+  requester User @relation("ConnectionRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addressee User @relation("ConnectionAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, addresseeId])
+  @@index([addresseeId, status])
+  @@index([requesterId, status])
+  @@map("connections")
 }
 
 // ---------- chat ----------
@@ -760,6 +815,7 @@ model CreatorProfile {
   samples              CreatorSample[]
   experiences          CreatorExperience[]
   trainings            CreatorTraining[]
+  reviews              ContractReview[]
   payout               CreatorPayoutDetails?
   verificationRequests VerificationRequest[]
   portfolio            PortfolioSettings?

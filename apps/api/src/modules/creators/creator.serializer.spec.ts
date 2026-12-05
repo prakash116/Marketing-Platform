@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
+import { type PublicViewerState } from "@aurevia/shared";
 import { type ConfigService } from "../../config/config.service";
 import { FieldEncryptionService } from "../../infra/crypto/field-encryption.service";
 import { type MediaService } from "../media/media.service";
-import { type CreatorWithRelations } from "./creator.include";
+import { type CreatorWithRelations, type PublicPortfolioExtras } from "./creator.include";
 import { CreatorSerializer } from "./creator.serializer";
 
 const env: Record<string, string> = {
@@ -139,13 +140,34 @@ const profile = {
     updatedAt: now,
   },
   verificationRequests: [],
+  experiences: [],
+  trainings: [],
+  portfolio: null,
 } as unknown as CreatorWithRelations;
+
+/** No reviews, no projects, no connections: the public page for a fresh creator. */
+const noExtras: PublicPortfolioExtras = {
+  reviews: [],
+  ratingAverage: null,
+  ratingCount: 0,
+  projectsCompleted: 0,
+  clients: 0,
+  connections: 0,
+  connectionsPreview: [],
+  clientNames: new Map(),
+};
+const anonymous: PublicViewerState = {
+  isSelf: false,
+  role: "anonymous",
+  connectionStatus: "none",
+  canMessage: false,
+};
 
 describe("CreatorSerializer", () => {
   const serializer = new CreatorSerializer(media, crypto, config);
 
   it("public profile exposes only public fields", () => {
-    const pub = serializer.toPublic(profile);
+    const pub = serializer.toPublic(profile, noExtras, anonymous);
     const json = JSON.stringify(pub);
     // payout, PAN, DOB, gender, admin notes and database ids never appear.
     // (Media URLs do contain the owner id, by the bucket key layout creators/<userId>/…)
@@ -170,26 +192,36 @@ describe("CreatorSerializer", () => {
         "bio",
         "categories",
         "city",
+        "connectionsPreview",
         "coverUrl",
+        "experience",
         "displayName",
         "headline",
         "isVerified",
         "languages",
         "platforms",
         "portfolioUrl",
+        "rateGroups",
         "rates",
+        "reviews",
         "samples",
+        "sections",
+        "settings",
+        "stats",
         "totalFollowers",
+        "training",
         "types",
         "updatedAt",
         "username",
+        "viewer",
+        "work",
         "workModes",
       ].sort(),
     );
   });
 
   it("public profile shows the rate card, verified badge and only ready samples", () => {
-    const pub = serializer.toPublic(profile);
+    const pub = serializer.toPublic(profile, noExtras, anonymous);
     expect(pub.rates).toEqual([
       { deliverable: "INSTA_REEL", label: "Instagram Reel", pricePaise: 250000, note: null },
       { deliverable: "CUSTOM", label: "Podcast", pricePaise: 500000, note: "1 hr" },

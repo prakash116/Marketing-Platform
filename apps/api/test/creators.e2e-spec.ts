@@ -402,6 +402,66 @@ describe("Creators (e2e)", () => {
     await api().get("/api/v1/public/creators/nobody-here").expect(404);
   });
 
+  it("public portfolio follows saved order and visibility and knows its owner", async () => {
+    await api()
+      .post("/api/v1/creators/me/experience")
+      .set(bearer(token))
+      .send({
+        title: "Campaign face",
+        organisation: "Chai Point",
+        type: "BRAND_COLLAB",
+        startDate: "2024-03-01",
+        isCurrent: true,
+      })
+      .expect(201);
+    await api()
+      .put("/api/v1/creators/me/portfolio")
+      .set(bearer(token))
+      .send({
+        sections: [
+          { key: "experience", visible: true },
+          { key: "work", visible: false },
+          { key: "social", visible: true },
+        ],
+        showFollowerCounts: false,
+        themeAccent: "success",
+      })
+      .expect(200);
+
+    const anon = await api().get(`/api/v1/public/creators/${username}`).expect(200);
+    // experience first (saved order), work hidden, the rest appended in default order.
+    expect(anon.body.data.sections).toEqual(["experience", "social", "about", "rates"]);
+    expect(anon.body.data.experience).toEqual([
+      expect.objectContaining({
+        title: "Campaign face",
+        organisation: "Chai Point",
+        isCurrent: true,
+      }),
+    ]);
+    expect(anon.body.data.settings).toEqual({ showFollowerCounts: false, themeAccent: "success" });
+
+    const self = await api()
+      .get(`/api/v1/public/creators/${username}`)
+      .set(bearer(token))
+      .expect(200);
+    expect(self.body.data.viewer).toMatchObject({ isSelf: true, role: "creator" });
+
+    const other = (await loginAs(app, await testPhone(app), "CREATOR")).accessToken;
+    const asOther = await api()
+      .get(`/api/v1/public/creators/${username}`)
+      .set(bearer(other))
+      .expect(200);
+    expect(asOther.body.data.viewer).toEqual({
+      isSelf: false,
+      role: "creator",
+      connectionStatus: "none",
+      canMessage: false,
+    });
+    for (const secret of ["riya@okhdfc", "ABCDE", "1998-05-01", "+91", creatorId]) {
+      expect(JSON.stringify(asOther.body.data)).not.toContain(secret);
+    }
+  });
+
   it("verification request → admin approves → verified badge", async () => {
     // creator submits screenshots
     const shot = await uploadImage(app, token, "VERIFICATION");
