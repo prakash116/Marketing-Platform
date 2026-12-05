@@ -91,3 +91,14 @@ export const workCopy = {
   openImage: (title: string | null) => (title ? `Open "${title}"` : "Open image"),
   untitled: "Untitled",
 };
+
+export const experienceCopy = {
+  title: "Experience",
+  present: "Present",
+};
+
+export const trainingCopy = {
+  title: "Training & certifications",
+  viewCredential: "View credential",
+  certificateAlt: (name: string) => `Certificate: ${name}`,
+};
