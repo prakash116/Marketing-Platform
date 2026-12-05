@@ -740,6 +740,11 @@ export interface PublicCreatorProfile {
   updatedAt: string;
 
   // ---- portfolio (T10) ----
+  /**
+   * The only identifier on the public page: what a business passes to invite this
+   * creator to a job. It is the profile cuid, which already appears in media URL paths.
+   */
+  inviteId: string;
   /** Visible sections in the creator's saved order. The page renders exactly these. */
   sections: PublicPortfolioSectionKey[];
   settings: { showFollowerCounts: boolean; themeAccent: string };

@@ -171,17 +171,12 @@ describe("CreatorSerializer", () => {
     const json = JSON.stringify(pub);
     // payout, PAN, DOB, gender, admin notes and database ids never appear.
     // (Media URLs do contain the owner id, by the bucket key layout creators/<userId>/…)
-    for (const secret of [
-      "ABCDE",
-      "riya@okhdfc",
-      "1998",
-      "FEMALE",
-      "internal note",
-      "cp1",
-      "234F",
-    ]) {
+    for (const secret of ["ABCDE", "riya@okhdfc", "1998", "FEMALE", "internal note", "234F"]) {
       expect(json).not.toContain(secret);
     }
+    // The profile cuid is exposed once, as inviteId, and never under any other key.
+    expect(pub.inviteId).toBe("cp1");
+    expect(json.split("cp1")).toHaveLength(2);
     expect(json).not.toMatch(/"(id|userId|phone|email)":/);
     expect(Object.keys(pub).sort()).toEqual(
       [
@@ -197,6 +192,7 @@ describe("CreatorSerializer", () => {
         "experience",
         "displayName",
         "headline",
+        "inviteId",
         "isVerified",
         "languages",
         "platforms",

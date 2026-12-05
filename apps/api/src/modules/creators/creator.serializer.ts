@@ -269,6 +269,7 @@ export class CreatorSerializer {
       portfolioUrl: this.portfolioUrl(p.username) ?? "",
       updatedAt: p.updatedAt.toISOString(),
 
+      inviteId: p.id,
       sections,
       settings: {
         showFollowerCounts: settings?.showFollowerCounts ?? true,

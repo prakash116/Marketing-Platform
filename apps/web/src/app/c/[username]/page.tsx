@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
+import { PortfolioHero } from "@/components/portfolio/hero";
 import { PortfolioSections, type SectionRegistry } from "@/components/portfolio/sections";
 import { serverEnv } from "@/config/server-env";
 
@@ -76,35 +77,10 @@ export default async function PublicProfilePage({ params }: PageProps<"/c/[usern
 
   return (
     <main className="min-h-dvh bg-background" data-accent={profile.settings.themeAccent}>
-      <PortfolioHeroPlaceholder profile={profile} roleHint={roleHint} />
+      <PortfolioHero profile={profile} roleHint={roleHint} />
       <div className="mx-auto flex max-w-5xl flex-col gap-12 px-4 pt-10 pb-24 sm:px-6 lg:gap-16">
         <PortfolioSections profile={profile} registry={registry} />
       </div>
     </main>
-  );
-}
-
-/** Replaced by the real hero in T13; keeps the page renderable in the meantime. */
-function PortfolioHeroPlaceholder({
-  profile,
-  roleHint,
-}: {
-  profile: PublicCreatorProfile;
-  roleHint: string | null;
-}) {
-  return (
-    <header
-      className="border-b border-border bg-card px-4 py-10 sm:px-6"
-      data-role-hint={roleHint ?? "anonymous"}
-    >
-      <div className="mx-auto max-w-5xl">
-        <h1 className="font-display text-[28px] leading-9 font-bold text-foreground">
-          {profile.displayName}
-        </h1>
-        {profile.headline ? (
-          <p className="mt-1 text-[15px] text-text-secondary">{profile.headline}</p>
-        ) : null}
-      </div>
-    </header>
   );
 }

@@ -1,0 +1,53 @@
+/** User-facing strings for the public portfolio components (`components/portfolio`). */
+
+export const heroCopy = {
+  verified: "Verified",
+  openToWork: "Open to work",
+  bookedTill: (date: string) => `Booked till ${date}`,
+  notAvailable: "Not taking new work",
+  hireMe: "Hire me",
+  editPortfolio: "Edit portfolio",
+  connect: "Connect",
+  requestSent: "Request sent",
+  connected: "Connected",
+  message: "Message",
+  loginToHire: "Log in to hire",
+  stats: {
+    followers: "Followers",
+    projects: "Projects",
+    clients: "Clients",
+    connections: "Connections",
+    rating: "Rating",
+  },
+  ratingOutOf: (avg: number, count: number) =>
+    `${avg.toFixed(1)} out of 5 from ${count} ${count === 1 ? "review" : "reviews"}`,
+  avatarAlt: (name: string) => `${name}'s photo`,
+  coverAlt: "",
+};
+
+export const shareCopy = {
+  share: "Share",
+  copied: "Copied",
+  copyLink: "Copy link",
+  whatsApp: "Share on WhatsApp",
+  text: (name: string) => `Check out ${name} on Aurevia:`,
+};
+
+export const hireCopy = {
+  title: (name: string) => `Hire ${name}`,
+  subtitle: "Invite them to one of your open jobs. They can accept or reply with a quote.",
+  pickJob: "Which job?",
+  loadingJobs: "Loading your jobs…",
+  noJobs: "You have no open jobs yet. Post one first, then invite creators to it.",
+  postJob: "Post a job",
+  applicants: (n: number) => `${n} ${n === 1 ? "applicant" : "applicants"}`,
+  messageLabel: "Message (optional)",
+  messagePlaceholder: "Tell them what you have in mind.",
+  draftFor: (deliverable: string) => `Hi! I'd like to book you for: ${deliverable}.`,
+  sendInvite: "Send invite",
+  cancel: "Cancel",
+  failed: "Could not send the invite. Please try again.",
+  sentTitle: "Invite sent",
+  sentBody: (name: string) => `${name} will see it in their inbox and can reply in chat.`,
+  done: "Done",
+};
