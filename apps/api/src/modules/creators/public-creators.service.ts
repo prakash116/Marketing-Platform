@@ -116,6 +116,9 @@ export class PublicCreatorsService {
     const username = normalizeUsername(rawUsername);
     type Cached = Omit<PublicCreatorProfile, "viewer"> & { creatorId: string; userId: string };
     let cached = await this.redis.cacheGet<Cached>(CacheKeys.publicCreator(username));
+    // A payload cached by an older build has no creatorId: treat it as a miss rather than
+    // failing the view record (and the whole request) until the TTL runs out.
+    if (cached && !cached.creatorId) cached = null;
 
     if (!cached) {
       const profile = await this.prisma.creatorProfile.findFirst({
