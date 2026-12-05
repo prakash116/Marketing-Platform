@@ -396,9 +396,12 @@ describe("Creators (e2e)", () => {
     expect(pub.avatarUrl).toMatch(/\.webp$/);
     expect(pub.samples).toHaveLength(3);
     const json = JSON.stringify(pub);
-    for (const secret of ["riya@okhdfc", "ABCDE", "1998-05-01", "+91", creatorId]) {
+    for (const secret of ["riya@okhdfc", "ABCDE", "1998-05-01", "+91"]) {
       expect(json).not.toContain(secret);
     }
+    // The profile cuid is public exactly once, as inviteId (what a business invites with).
+    expect(pub.inviteId).toBe(creatorId);
+    expect(json.split(creatorId)).toHaveLength(2);
     await api().get("/api/v1/public/creators/nobody-here").expect(404);
   });
 
@@ -457,9 +460,10 @@ describe("Creators (e2e)", () => {
       connectionStatus: "none",
       canMessage: false,
     });
-    for (const secret of ["riya@okhdfc", "ABCDE", "1998-05-01", "+91", creatorId]) {
+    for (const secret of ["riya@okhdfc", "ABCDE", "1998-05-01", "+91"]) {
       expect(JSON.stringify(asOther.body.data)).not.toContain(secret);
     }
+    expect(JSON.stringify(asOther.body.data).split(creatorId)).toHaveLength(2);
   });
 
   it("verification request → admin approves → verified badge", async () => {
