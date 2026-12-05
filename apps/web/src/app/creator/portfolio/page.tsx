@@ -10,8 +10,10 @@ import { useEffect, useRef, useState } from "react";
 
 import { StepPlatforms } from "@/components/onboarding/step-platforms";
 import { SECTION_LABELS } from "@/components/portfolio/sections";
+import { ExperiencePanel } from "@/components/portfolio-editor/experience-panel";
 import { HeroAboutPanel } from "@/components/portfolio-editor/hero-about-panel";
 import { SectionList, Switch } from "@/components/portfolio-editor/section-list";
+import { TrainingPanel } from "@/components/portfolio-editor/training-panel";
 import { WorkPanel } from "@/components/portfolio-editor/work-panel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -229,6 +231,10 @@ export default function PortfolioEditorPage() {
             </Card>
           ) : selected === "work" ? (
             <WorkPanel onSaved={() => setSavedAt(Date.now())} />
+          ) : selected === "experience" ? (
+            <ExperiencePanel onSaved={() => setSavedAt(Date.now())} />
+          ) : selected === "training" ? (
+            <TrainingPanel onSaved={() => setSavedAt(Date.now())} />
           ) : selected ? (
             <SectionPanelPlaceholder sectionKey={selected} />
           ) : null}

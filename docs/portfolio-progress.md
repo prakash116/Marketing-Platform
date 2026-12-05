@@ -27,3 +27,4 @@ One line per task (see the task list in the brief).
 - T22 done — components/portfolio-editor/hero-about-panel.tsx (cover/avatar upload via the media pipeline, headline, availability + free-from date, work modes, audience snapshot), editor copy, page wiring; live edit verified against the public page
 - T23 done — editor social panel reuses StepPlatforms (platform CRUD, primary flag); follower-count toggle already under Display
 - T24 done — components/portfolio-editor/work-panel.tsx (add photo/reel/video/campaign with thumbnail+metrics, feature cap, reorder, delete with undo, import from completed projects); verified live (import, delete+undo)
+- T25 done — components/portfolio-editor/experience-panel.tsx and training-panel.tsx (add/edit/delete/reorder, Present toggle, certificate upload); verified live (add+delete both)

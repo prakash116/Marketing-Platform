@@ -127,3 +127,48 @@ export const workEditor = {
   cancel: "Cancel",
   failed: "Could not save this item.",
 };
+
+const listRowCopy = {
+  moveUp: (name: string) => `Move "${name}" up`,
+  moveDown: (name: string) => `Move "${name}" down`,
+  edit: (name: string) => `Edit "${name}"`,
+  remove: (name: string) => `Remove "${name}"`,
+  save: "Save",
+  cancel: "Cancel",
+};
+
+export const experienceEditor = {
+  ...listRowCopy,
+  title: "Experience",
+  add: "Add experience",
+  addTitle: "Add experience",
+  editTitle: "Edit experience",
+  empty: "Nothing yet. Brand collabs, agency work, events — add what you've done.",
+  present: "Present",
+  fieldTitle: "Role / what you did",
+  fieldOrganisation: "Brand / organisation",
+  fieldType: "Type",
+  fieldLocation: "Location (optional)",
+  fieldStart: "Start",
+  fieldEnd: "End",
+  fieldCurrent: "I still do this (Present)",
+  fieldDescription: "Short description (optional)",
+  failed: "Could not save. Check the dates and try again.",
+};
+
+export const trainingEditor = {
+  ...listRowCopy,
+  title: "Training & certifications",
+  add: "Add training",
+  addTitle: "Add training / certificate",
+  editTitle: "Edit training / certificate",
+  empty: "Nothing yet. Courses and certificates build trust with clients.",
+  fieldName: "Course / certificate",
+  fieldInstitute: "Institute",
+  fieldYear: "Year",
+  fieldCredential: "Credential link (optional)",
+  fieldCertificate: "Certificate image (optional)",
+  certificateReady: "Certificate ready.",
+  uploadFailed: "Upload failed. Try a JPG, PNG or WebP.",
+  failed: "Could not save. Check the fields and try again.",
+};
