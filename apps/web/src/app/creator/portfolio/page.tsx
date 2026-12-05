@@ -142,7 +142,11 @@ export default function PortfolioEditorPage() {
                 <p className="mb-2 text-[13px] font-medium text-foreground">
                   {editorCopy.accentLabel}
                 </p>
-                <div className="flex gap-2" role="radiogroup" aria-label={editorCopy.accentLabel}>
+                <div
+                  className="flex flex-wrap gap-2"
+                  role="radiogroup"
+                  aria-label={editorCopy.accentLabel}
+                >
                   {PORTFOLIO_ACCENTS.map((accent) => (
                     <button
                       key={accent}
