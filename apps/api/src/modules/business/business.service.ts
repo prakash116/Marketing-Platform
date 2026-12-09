@@ -1,6 +1,6 @@
 import { ErrorCode, type UpdateBusinessInput, type BusinessMe } from "@aurevia/shared";
 import { HttpStatus, Injectable } from "@nestjs/common";
-import { type BusinessProfile, type Prisma } from "@prisma/client";
+import { Prisma, type BusinessProfile } from "@prisma/client";
 import { AppException } from "../../common/exceptions/app.exception";
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import { MediaService } from "../media/media.service";
@@ -67,7 +67,13 @@ export class BusinessService {
         cityId: input.cityId,
         logoMediaId: input.logoMediaId,
         gstin: input.gstin,
-        billingAddress: input.billingAddress,
+        // Legacy string input is wrapped into the new Json shape; T2 replaces this endpoint.
+        billingAddress:
+          input.billingAddress === undefined
+            ? undefined
+            : input.billingAddress === null
+              ? Prisma.JsonNull
+              : { line1: input.billingAddress },
       },
       include,
     });
@@ -80,6 +86,16 @@ export class BusinessService {
     return profile;
   }
 
+  /** Render the stored Json billing address back to the legacy single-line string. */
+  private static billingText(v: Prisma.JsonValue | null): string | null {
+    if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+    const a = v as Record<string, unknown>;
+    const parts = [a.line1, a.line2, a.city, a.state, a.pincode].filter(
+      (x): x is string => typeof x === "string" && x.length > 0,
+    );
+    return parts.length ? parts.join(", ") : null;
+  }
+
   private toView(p: BusinessWithRelations): BusinessMe {
     return {
       id: p.id,
@@ -88,7 +104,7 @@ export class BusinessService {
       city: p.city ? { id: p.city.id, name: p.city.name, state: p.city.state } : null,
       logoUrl: this.media.publicUrl(p.logo),
       gstin: p.gstin,
-      billingAddress: p.billingAddress,
+      billingAddress: BusinessService.billingText(p.billingAddress),
       onboardingCompleted: Boolean(p.businessName && p.category),
     };
   }

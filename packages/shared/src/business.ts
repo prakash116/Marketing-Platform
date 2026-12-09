@@ -7,7 +7,122 @@ export const BUSINESS_LIMITS = {
   businessNameMax: 120,
   categoryMax: 60,
   billingAddressMax: 300,
+  slugMin: 3,
+  slugMax: 40,
+  taglineMax: 80,
+  aboutMax: 1000,
+  addressLineMax: 200,
+  websiteMax: 200,
+  languagesMax: 8,
+  legalNameMax: 160,
+  socialMax: 200,
+  /// Days before the slug can be changed again.
+  slugChangeCooldownDays: 30,
 } as const;
+
+export const BUSINESS_ACCOUNT_TYPES = ["BUSINESS", "AGENCY"] as const;
+export type BusinessAccountType = (typeof BUSINESS_ACCOUNT_TYPES)[number];
+
+export const TEAM_SIZES = ["SOLO", "T2_10", "T11_50", "T51_200", "T200_PLUS"] as const;
+export type TeamSize = (typeof TEAM_SIZES)[number];
+
+/** Human label per team-size range (UI copy may override). */
+export const TEAM_SIZE_LABELS: Record<TeamSize, string> = {
+  SOLO: "Solo",
+  T2_10: "2–10",
+  T11_50: "11–50",
+  T51_200: "51–200",
+  T200_PLUS: "200+",
+};
+
+/// Lowercase, 3-40 chars of a-z 0-9 -, no leading/trailing or double hyphen.
+export const BUSINESS_SLUG_REGEX = /^[a-z0-9](?:-?[a-z0-9]){2,39}$/;
+
+export const businessSlugSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(BUSINESS_LIMITS.slugMin)
+  .max(BUSINESS_LIMITS.slugMax)
+  .regex(BUSINESS_SLUG_REGEX, "use a-z, 0-9 and single hyphens");
+
+/** Derive a slug candidate from a business name (may need a numeric suffix for uniqueness). */
+export function slugifyBusinessName(name: string): string {
+  const slug = name
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/-{2,}/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, BUSINESS_LIMITS.slugMax)
+    .replace(/-+$/, "");
+  return slug.length >= BUSINESS_LIMITS.slugMin ? slug : slug.padEnd(BUSINESS_LIMITS.slugMin, "0");
+}
+
+const socialHandle = z.string().trim().min(1).max(BUSINESS_LIMITS.socialMax);
+
+/** Handles or full URLs; unknown keys stripped. */
+export const businessSocialsSchema = z.object({
+  instagram: socialHandle.nullable().optional(),
+  youtube: socialHandle.nullable().optional(),
+  facebook: socialHandle.nullable().optional(),
+  linkedin: socialHandle.nullable().optional(),
+  x: socialHandle.nullable().optional(),
+});
+export type BusinessSocials = z.infer<typeof businessSocialsSchema>;
+
+export const PINCODE_REGEX = /^[1-9][0-9]{5}$/;
+
+export const billingAddressSchema = z.object({
+  line1: z.string().trim().min(1).max(200),
+  line2: z.string().trim().max(200).nullable().optional(),
+  city: z.string().trim().min(1).max(80),
+  state: z.string().trim().min(1).max(80),
+  pincode: z.string().trim().regex(PINCODE_REGEX, "must be a 6-digit PIN code"),
+});
+export type BillingAddress = z.infer<typeof billingAddressSchema>;
+
+export const updateBusinessBillingSchema = z.object({
+  legalName: z.string().trim().min(1).max(BUSINESS_LIMITS.legalNameMax),
+  gstin: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(GSTIN_REGEX, "must be a 15-character GSTIN")
+    .nullable()
+    .optional(),
+  billingAddress: billingAddressSchema,
+  invoiceEmail: z.email().trim().toLowerCase().max(120),
+});
+export type UpdateBusinessBillingInput = z.infer<typeof updateBusinessBillingSchema>;
+
+const currentYear = new Date().getFullYear();
+
+/** PATCH /businesses/me - every field optional; unknown fields stripped. */
+export const patchBusinessProfileSchema = z
+  .object({
+    businessName: z.string().trim().min(1).max(BUSINESS_LIMITS.businessNameMax),
+    accountType: z.enum(BUSINESS_ACCOUNT_TYPES),
+    categoryId: cuidSchema.nullable(),
+    cityId: cuidSchema.nullable(),
+    state: z.string().trim().min(1).max(80).nullable(),
+    addressLine: z.string().trim().max(BUSINESS_LIMITS.addressLineMax).nullable(),
+    tagline: z.string().trim().max(BUSINESS_LIMITS.taglineMax).nullable(),
+    about: z.string().trim().max(BUSINESS_LIMITS.aboutMax).nullable(),
+    website: z
+      .url({ protocol: /^https?$/ })
+      .max(BUSINESS_LIMITS.websiteMax)
+      .nullable(),
+    socials: businessSocialsSchema.nullable(),
+    foundedYear: z.number().int().min(1900).max(currentYear).nullable(),
+    teamSize: z.enum(TEAM_SIZES).nullable(),
+    languages: z.array(z.string().trim().min(2).max(10)).max(BUSINESS_LIMITS.languagesMax),
+    logoMediaId: cuidSchema.nullable(),
+    coverMediaId: cuidSchema.nullable(),
+  })
+  .partial();
+export type PatchBusinessProfileInput = z.infer<typeof patchBusinessProfileSchema>;
 
 export const updateBusinessSchema = z.object({
   businessName: z.string().trim().min(1).max(BUSINESS_LIMITS.businessNameMax),

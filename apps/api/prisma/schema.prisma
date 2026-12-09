@@ -140,6 +140,7 @@ model MediaFile {
   coverFor     CreatorProfile[]  @relation("CreatorCover")
   samples      CreatorSample[]
   businessLogo BusinessProfile[] @relation("BusinessLogo")
+  businessCover BusinessProfile[] @relation("BusinessCover")
   experienceLogo CreatorExperience[] @relation("ExperienceLogo")
   trainingCertificate CreatorTraining[] @relation("TrainingCertificate")
   sampleThumbnail CreatorSample[]   @relation("SampleThumbnail")
@@ -194,7 +195,8 @@ model Category {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  profiles CreatorProfileCategory[]
+  profiles   CreatorProfileCategory[]
+  businesses BusinessProfile[]        @relation("BusinessCategory")
 
   @@map("categories")
 }
@@ -220,23 +222,90 @@ model City {
 
 // ---------- business ----------
 
+enum BusinessAccountType {
+  BUSINESS
+  AGENCY
+
+  @@map("business_account_type")
+}
+
+enum BusinessStatus {
+  DRAFT
+  ACTIVE
+  SUSPENDED
+
+  @@map("business_status")
+}
+
+/// Shown as a label on the public profile; ranges keep it anonymous-friendly.
+enum TeamSize {
+  SOLO
+  T2_10
+  T11_50
+  T51_200
+  T200_PLUS
+
+  @@map("team_size")
+}
+
 model BusinessProfile {
-  id             String   @id @default(cuid())
-  userId         String   @unique @map("user_id")
-  businessName   String?  @map("business_name")
-  /// Free-text industry label (e.g. "Restaurant", "Salon"). Not a lookup table: the business
-  /// side of this build is intentionally minimal (see creator-dashboard-audit.md section I).
-  category       String?
-  cityId         String?  @map("city_id")
-  logoMediaId    String?  @map("logo_media_id")
+  id           String              @id @default(cuid())
+  userId       String              @unique @map("user_id")
+  /// Lowercase, 3-40 chars of a-z 0-9 -, generated from the name; editable once per 30 days.
+  slug         String?             @unique
+  slugChangedAt DateTime?          @map("slug_changed_at") @db.Timestamptz(3)
+  businessName String?             @map("business_name")
+  /// Business vs agency is a label only: one flow, one role (see docs/business-audit.md).
+  accountType  BusinessAccountType @default(BUSINESS) @map("account_type")
+  /// Legacy free-text industry label, superseded by categoryId; kept for old rows.
+  category     String?
+  categoryId   String?             @map("category_id")
+  cityId       String?             @map("city_id")
+  /// Used for the GST CGST/SGST vs IGST split and invoices; falls back to the city's state.
+  state        String?
+  /// Private: printed on invoices only, never returned on public routes.
+  addressLine  String?             @map("address_line") @db.VarChar(200)
+  logoMediaId  String?             @map("logo_media_id")
+  coverMediaId String?             @map("cover_media_id")
+  tagline      String?             @db.VarChar(80)
+  about        String?             @db.VarChar(1000)
+  website      String?
+  /// { instagram?, youtube?, facebook?, linkedin?, x? } - handles or URLs.
+  socials      Json?
+  foundedYear  Int?                @map("founded_year")
+  teamSize     TeamSize?           @map("team_size")
+  /// ISO 639 codes, e.g. ["hi", "en"].
+  languages    String[]            @default([])
+
+  verificationStatus VerificationStatus @default(NONE) @map("verification_status")
+  status             BusinessStatus     @default(DRAFT)
+  /// Set by admins when suspending or re-activating.
+  statusReason       String?            @map("status_reason")
+  /// Wizard progress 0-5.
+  onboardingStep        Int       @default(0) @map("onboarding_step")
+  onboardingCompletedAt DateTime? @map("onboarding_completed_at") @db.Timestamptz(3)
+  completionPercent     Int       @default(0) @map("completion_percent")
+
+  // Billing (private; invoices only).
+  legalName      String? @map("legal_name")
   gstin          String?
-  billingAddress String?  @map("billing_address")
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /// { line1, line2?, city, state, pincode } - replaces the old free-text column.
+  billingAddress Json?   @map("billing_address_json")
+  invoiceEmail   String? @map("invoice_email")
+
+  /// Soft delete: filter `deletedAt: null` in queries; 30-day restore window, then anonymised.
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deleteReason String?   @map("delete_reason")
+  anonymizedAt DateTime? @map("anonymized_at") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   city          City?          @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  categoryRef   Category?      @relation("BusinessCategory", fields: [categoryId], references: [id], onDelete: SetNull)
   logo          MediaFile?     @relation("BusinessLogo", fields: [logoMediaId], references: [id], onDelete: SetNull)
+  cover         MediaFile?     @relation("BusinessCover", fields: [coverMediaId], references: [id], onDelete: SetNull)
   jobs          Job[]
   contracts     Contract[]
   reviewsGiven  ContractReview[]
@@ -245,7 +314,10 @@ model BusinessProfile {
   invoices      Invoice[]
 
   @@index([cityId])
+  @@index([categoryId])
   @@index([logoMediaId])
+  @@index([coverMediaId])
+  @@index([status, deletedAt])
   @@map("business_profiles")
 }
 
