@@ -1,5 +1,8 @@
 import { Module } from "@nestjs/common";
+import { CreatorsModule } from "../creators/creators.module";
 import { MediaModule } from "../media/media.module";
+import { ShortlistsController } from "./shortlists.controller";
+import { ShortlistsService } from "./shortlists.service";
 import { BusinessVerificationService } from "./business-verification.service";
 import { BusinessProfileService } from "./business-profile.service";
 import { BusinessController } from "./business.controller";
@@ -7,9 +10,14 @@ import { BusinessesController } from "./businesses.controller";
 import { BusinessService } from "./business.service";
 
 @Module({
-  imports: [MediaModule],
-  controllers: [BusinessController, BusinessesController],
-  providers: [BusinessService, BusinessProfileService, BusinessVerificationService],
+  imports: [MediaModule, CreatorsModule],
+  controllers: [BusinessController, BusinessesController, ShortlistsController],
+  providers: [
+    BusinessService,
+    BusinessProfileService,
+    BusinessVerificationService,
+    ShortlistsService,
+  ],
   exports: [BusinessService, BusinessProfileService, BusinessVerificationService],
 })
 export class BusinessModule {}

@@ -270,3 +270,30 @@ export interface BusinessVerificationView {
   reason: string | null;
   submittedAt: string | null;
 }
+
+// ---------- shortlists ----------
+
+export const SHORTLIST_LIMITS = { lists: 20, creators: 200, nameMax: 60, noteMax: 300 } as const;
+
+export const createShortlistSchema = z.object({
+  name: z.string().trim().min(1).max(SHORTLIST_LIMITS.nameMax),
+});
+export type CreateShortlistInput = z.infer<typeof createShortlistSchema>;
+
+export const addShortlistItemSchema = z.object({
+  creatorId: cuidSchema,
+  note: z.string().trim().max(SHORTLIST_LIMITS.noteMax).nullable().optional(),
+});
+export type AddShortlistItemInput = z.infer<typeof addShortlistItemSchema>;
+
+export const updateShortlistItemSchema = z.object({
+  note: z.string().trim().max(SHORTLIST_LIMITS.noteMax).nullable(),
+});
+export type UpdateShortlistItemInput = z.infer<typeof updateShortlistItemSchema>;
+
+export interface ShortlistSummary {
+  id: string;
+  name: string;
+  creatorCount: number;
+  updatedAt: string;
+}

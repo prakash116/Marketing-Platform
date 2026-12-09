@@ -30,6 +30,6 @@ import { PublicCreatorsService } from "./public-creators.service";
     PublicCreatorsService,
     AdminCreatorsService,
   ],
-  exports: [CreatorsService],
+  exports: [CreatorsService, CreatorSearchService],
 })
 export class CreatorsModule {}

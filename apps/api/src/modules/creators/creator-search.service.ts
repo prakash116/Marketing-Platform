@@ -59,6 +59,21 @@ export class CreatorSearchService {
     return page;
   }
 
+  /** Cards for known creator ids (shortlists, invites); same shape as search results. */
+  async cardsByIds(ids: string[]): Promise<CreatorSearchCard[]> {
+    if (!ids.length) return [];
+    const rows = await this.prisma.$queryRaw<SearchRow[]>(Prisma.sql`
+      SELECT cp."id",
+        (SELECT min(r."price_paise") FROM "creator_rates" r WHERE r."creator_id" = cp."id") AS min_rate,
+        (SELECT avg(cr."rating")::float FROM "contract_reviews" cr WHERE cr."creator_id" = cp."id") AS rating_avg,
+        (SELECT count(*) FROM "contract_reviews" cr WHERE cr."creator_id" = cp."id") AS rating_count
+      FROM "creator_profiles" cp WHERE cp."id" = ANY(${ids})
+    `);
+    const order = new Map(ids.map((id, i) => [id, i]));
+    rows.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+    return this.hydrate(rows);
+  }
+
   private hash(query: CreatorSearchQuery): string {
     const normalised = Object.fromEntries(
       Object.entries(query)

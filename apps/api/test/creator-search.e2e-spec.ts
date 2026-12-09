@@ -91,7 +91,10 @@ describe("Creator search (e2e)", () => {
     creatorToken = (await loginAs(app, await testPhone(app), "CREATOR")).accessToken;
 
     const cities = await prisma.city.findMany({ take: 2, orderBy: { sortOrder: "asc" } });
-    [cityA, cityB] = cities as [typeof cityA, typeof cityB];
+    const [a, b] = cities;
+    if (!a || !b) throw new Error("seed left fewer than 2 cities");
+    cityA = a;
+    cityB = b;
     foodCategory = await prisma.category.findFirstOrThrow({ orderBy: { sortOrder: "asc" } });
     anyType = await prisma.creatorType.findFirstOrThrow();
 
