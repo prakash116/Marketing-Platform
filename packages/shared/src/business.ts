@@ -156,3 +156,97 @@ export interface BusinessMe {
   billingAddress: string | null;
   onboardingCompleted: boolean;
 }
+
+// ---------- completion & onboarding ----------
+
+/** Weights sum to 100; see docs/business-audit.md T2. */
+export const BUSINESS_COMPLETION_WEIGHTS = {
+  basics: 25,
+  branding: 15,
+  about: 15,
+  socials: 10,
+  billing: 20,
+  verified: 15,
+} as const;
+
+export interface BusinessCompletionInput {
+  businessName: string | null;
+  categoryId: string | null;
+  cityId: string | null;
+  logoMediaId: string | null;
+  coverMediaId: string | null;
+  about: string | null;
+  socials: BusinessSocials | null;
+  legalName: string | null;
+  billingAddress: unknown;
+  invoiceEmail: string | null;
+  verificationStatus: string;
+}
+
+export function computeBusinessCompletion(p: BusinessCompletionInput): number {
+  const w = BUSINESS_COMPLETION_WEIGHTS;
+  let score = 0;
+  if (p.businessName && p.categoryId && p.cityId) score += w.basics;
+  if (p.logoMediaId && p.coverMediaId) score += w.branding;
+  if (p.about && p.about.trim().length > 0) score += w.about;
+  if (p.socials && Object.values(p.socials).some((v) => typeof v === "string" && v.length > 0))
+    score += w.socials;
+  if (p.legalName && p.billingAddress && p.invoiceEmail) score += w.billing;
+  if (p.verificationStatus === "VERIFIED") score += w.verified;
+  return score;
+}
+
+export const BUSINESS_ONBOARDING_STEPS = 5;
+
+export const setBusinessSlugSchema = z.object({ slug: businessSlugSchema });
+export type SetBusinessSlugInput = z.infer<typeof setBusinessSlugSchema>;
+
+export const businessOnboardingStepSchema = z.object({
+  step: z.number().int().min(0).max(BUSINESS_ONBOARDING_STEPS),
+});
+export type BusinessOnboardingStepInput = z.infer<typeof businessOnboardingStepSchema>;
+
+export const businessSlugAvailableQuerySchema = z.object({ s: businessSlugSchema });
+
+// ---------- views ----------
+
+export interface BusinessBillingView {
+  legalName: string | null;
+  gstin: string | null;
+  billingAddress: BillingAddress | null;
+  invoiceEmail: string | null;
+}
+
+export interface BusinessCategoryView {
+  id: string;
+  slug: string;
+  name: string;
+}
+
+/** GET /businesses/me - the full own-profile view the editor and shell read. */
+export interface BusinessProfileMe {
+  id: string;
+  slug: string | null;
+  /** Earliest time the slug may change again (null = changeable now). */
+  slugChangeAllowedAt: string | null;
+  businessName: string | null;
+  accountType: BusinessAccountType;
+  category: BusinessCategoryView | null;
+  city: BusinessCityView | null;
+  state: string | null;
+  addressLine: string | null;
+  logoUrl: string | null;
+  coverUrl: string | null;
+  tagline: string | null;
+  about: string | null;
+  website: string | null;
+  socials: BusinessSocials | null;
+  foundedYear: number | null;
+  teamSize: TeamSize | null;
+  languages: string[];
+  verificationStatus: string;
+  status: string;
+  onboardingStep: number;
+  onboardingCompleted: boolean;
+  completionPercent: number;
+}

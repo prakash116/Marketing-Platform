@@ -1,6 +1,7 @@
 import {
   BUSINESS_SLUG_REGEX,
   billingAddressSchema,
+  computeBusinessCompletion,
   businessSlugSchema,
   businessSocialsSchema,
   patchBusinessProfileSchema,
@@ -118,5 +119,57 @@ describe("patchBusinessProfileSchema", () => {
 
   it("rejects a non-http website", () => {
     expect(patchBusinessProfileSchema.safeParse({ website: "ftp://x.dev" }).success).toBe(false);
+  });
+});
+
+describe("computeBusinessCompletion", () => {
+  const empty = {
+    businessName: null,
+    categoryId: null,
+    cityId: null,
+    logoMediaId: null,
+    coverMediaId: null,
+    about: null,
+    socials: null,
+    legalName: null,
+    billingAddress: null,
+    invoiceEmail: null,
+    verificationStatus: "NONE",
+  };
+
+  it("is 0 for an empty profile and 100 for a full one", () => {
+    expect(computeBusinessCompletion(empty)).toBe(0);
+    expect(
+      computeBusinessCompletion({
+        businessName: "Spice Route",
+        categoryId: "c1",
+        cityId: "c2",
+        logoMediaId: "m1",
+        coverMediaId: "m2",
+        about: "We make food content.",
+        socials: { instagram: "spiceroute" },
+        legalName: "Spice Route Pvt Ltd",
+        billingAddress: { line1: "x" },
+        invoiceEmail: "b@x.in",
+        verificationStatus: "VERIFIED",
+      }),
+    ).toBe(100);
+  });
+
+  it("needs both logo and cover for the branding slice", () => {
+    expect(computeBusinessCompletion({ ...empty, logoMediaId: "m1" })).toBe(0);
+    expect(computeBusinessCompletion({ ...empty, logoMediaId: "m1", coverMediaId: "m2" })).toBe(15);
+  });
+
+  it("counts billing only when complete", () => {
+    expect(computeBusinessCompletion({ ...empty, legalName: "L", invoiceEmail: "a@b.c" })).toBe(0);
+    expect(
+      computeBusinessCompletion({
+        ...empty,
+        legalName: "L",
+        invoiceEmail: "a@b.c",
+        billingAddress: { line1: "x" },
+      }),
+    ).toBe(20);
   });
 });

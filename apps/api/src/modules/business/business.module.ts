@@ -1,12 +1,14 @@
 import { Module } from "@nestjs/common";
 import { MediaModule } from "../media/media.module";
+import { BusinessProfileService } from "./business-profile.service";
 import { BusinessController } from "./business.controller";
+import { BusinessesController } from "./businesses.controller";
 import { BusinessService } from "./business.service";
 
 @Module({
   imports: [MediaModule],
-  controllers: [BusinessController],
-  providers: [BusinessService],
-  exports: [BusinessService],
+  controllers: [BusinessController, BusinessesController],
+  providers: [BusinessService, BusinessProfileService],
+  exports: [BusinessService, BusinessProfileService],
 })
 export class BusinessModule {}
