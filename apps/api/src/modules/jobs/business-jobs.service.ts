@@ -1,5 +1,6 @@
 import {
   type ApplicantActionInput,
+  type ApplicantListQuery,
   ApplicantAction,
   type ApplicantView,
   ApplicationStatus,
@@ -7,6 +8,7 @@ import {
   type ContractView,
   ContractStatus,
   type CreateJobInput,
+  type UpdateJobInput,
   type CursorMeta,
   DeliveryStatus,
   type InviteCreatorInput,
@@ -54,20 +56,34 @@ export class BusinessJobsService {
 
   // ------------------------------------------------------------------ post / list / close
 
+  private async assertCity(cityId: string | null | undefined): Promise<void> {
+    if (!cityId) return;
+    const city = await this.prisma.city.findFirst({ where: { id: cityId, isActive: true } });
+    if (!city) {
+      throw new AppException(
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        ErrorCode.VALIDATION_ERROR,
+        "Unknown city",
+      );
+    }
+  }
+
+  private assertFutureDates(applyBy: Date, deliverBy: Date): void {
+    if (applyBy.getTime() <= Date.now() || deliverBy.getTime() <= Date.now()) {
+      throw new AppException(
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        ErrorCode.VALIDATION_ERROR,
+        "applyBy and deliverBy must be in the future",
+      );
+    }
+  }
+
   async create(userId: string, input: CreateJobInput): Promise<JobListItem> {
     const business = await this.business.findProfile(userId);
-    if (input.cityId) {
-      const city = await this.prisma.city.findFirst({
-        where: { id: input.cityId, isActive: true },
-      });
-      if (!city) {
-        throw new AppException(
-          HttpStatus.UNPROCESSABLE_ENTITY,
-          ErrorCode.VALIDATION_ERROR,
-          "Unknown city",
-        );
-      }
-    }
+    await this.assertCity(input.cityId);
+    if (!input.saveAsDraft) this.assertFutureDates(input.applyBy, input.deliverBy);
+    if (input.referenceMediaIds.length)
+      await this.media.assertUsable(userId, input.referenceMediaIds, "SAMPLE");
     const job = await this.prisma.job.create({
       data: {
         businessId: business.id,
@@ -82,11 +98,122 @@ export class BusinessJobsService {
         creatorsNeeded: input.creatorsNeeded,
         applyBy: input.applyBy,
         deliverBy: input.deliverBy,
-        status: JobStatus.OPEN,
+        referenceMediaIds: input.referenceMediaIds,
+        status: input.saveAsDraft ? JobStatus.DRAFT : JobStatus.OPEN,
       },
       include: jobListInclude,
     });
     return this.jobs.toListItem(job);
+  }
+
+  /** Edit while the job has no hires and is still a draft or open. */
+  async update(userId: string, jobId: string, input: UpdateJobInput): Promise<JobDetail> {
+    const business = await this.business.findProfile(userId);
+    const job = await this.prisma.job.findFirst({
+      where: ownedWhere(jobId, { ownerField: "businessId", ownerId: business.id }),
+      include: { _count: { select: { contracts: true } } },
+    });
+    if (!job) throw jobNotFound();
+    if (
+      job._count.contracts > 0 ||
+      (job.status !== JobStatus.DRAFT && job.status !== JobStatus.OPEN)
+    ) {
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        ErrorCode.JOB_NOT_OPEN,
+        "A job can only be edited before anyone is hired",
+      );
+    }
+    await this.assertCity(input.cityId);
+    if (input.referenceMediaIds?.length)
+      await this.media.assertUsable(userId, input.referenceMediaIds, "SAMPLE");
+    const merged = {
+      budgetMinPaise: input.budgetMinPaise ?? job.budgetMinPaise,
+      budgetMaxPaise: input.budgetMaxPaise ?? job.budgetMaxPaise,
+      applyBy: input.applyBy ?? job.applyBy,
+      deliverBy: input.deliverBy ?? job.deliverBy,
+    };
+    if (merged.budgetMinPaise > merged.budgetMaxPaise) {
+      throw new AppException(
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        ErrorCode.VALIDATION_ERROR,
+        "budgetMinPaise must be <= budgetMaxPaise",
+      );
+    }
+    if (merged.applyBy.getTime() >= merged.deliverBy.getTime()) {
+      throw new AppException(
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        ErrorCode.VALIDATION_ERROR,
+        "applyBy must be before deliverBy",
+      );
+    }
+    await this.prisma.job.update({ where: { id: jobId }, data: { ...input } });
+    return this.getDetail(userId, jobId);
+  }
+
+  /** DRAFT → OPEN. */
+  async publish(userId: string, jobId: string): Promise<JobDetail> {
+    const business = await this.business.findProfile(userId);
+    const job = await this.prisma.job.findFirst({
+      where: ownedWhere(jobId, { ownerField: "businessId", ownerId: business.id }),
+    });
+    if (!job) throw jobNotFound();
+    if (job.status !== JobStatus.DRAFT) {
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        ErrorCode.JOB_NOT_OPEN,
+        "Only a draft can be published",
+      );
+    }
+    this.assertFutureDates(job.applyBy, job.deliverBy);
+    await this.prisma.job.update({ where: { id: jobId }, data: { status: JobStatus.OPEN } });
+    return this.getDetail(userId, jobId);
+  }
+
+  /** Copy everything into a fresh DRAFT (dates included; edit before publishing). */
+  async duplicate(userId: string, jobId: string): Promise<JobDetail> {
+    const business = await this.business.findProfile(userId);
+    const job = await this.prisma.job.findFirst({
+      where: ownedWhere(jobId, { ownerField: "businessId", ownerId: business.id }),
+    });
+    if (!job) throw jobNotFound();
+    const copy = await this.prisma.job.create({
+      data: {
+        businessId: business.id,
+        title: `Copy of ${job.title}`.slice(0, 120),
+        description: job.description,
+        deliverables: job.deliverables,
+        creatorTypeIds: job.creatorTypeIds,
+        categoryIds: job.categoryIds,
+        cityId: job.cityId,
+        budgetMinPaise: job.budgetMinPaise,
+        budgetMaxPaise: job.budgetMaxPaise,
+        creatorsNeeded: job.creatorsNeeded,
+        applyBy: job.applyBy,
+        deliverBy: job.deliverBy,
+        referenceMediaIds: job.referenceMediaIds,
+        status: JobStatus.DRAFT,
+      },
+    });
+    return this.getDetail(userId, copy.id);
+  }
+
+  /** Cancel a job nobody was hired for; with hires, close it instead. */
+  async cancel(userId: string, jobId: string): Promise<void> {
+    const business = await this.business.findProfile(userId);
+    const job = await this.prisma.job.findFirst({
+      where: ownedWhere(jobId, { ownerField: "businessId", ownerId: business.id }),
+      include: { _count: { select: { contracts: true } } },
+    });
+    if (!job) throw jobNotFound();
+    if (job._count.contracts > 0) {
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        ErrorCode.JOB_NOT_OPEN,
+        "Creators are already hired; close the job instead",
+      );
+    }
+    await this.prisma.job.update({ where: { id: jobId }, data: { status: JobStatus.CANCELLED } });
   }
 
   /** A business only ever sees detail for its own job — unlike `JobsService.getDetail`, which
@@ -99,12 +226,20 @@ export class BusinessJobsService {
     });
     if (!job) throw jobNotFound();
 
+    const referenceMedia = job.referenceMediaIds.length
+      ? await this.prisma.mediaFile.findMany({ where: { id: { in: job.referenceMediaIds } } })
+      : [];
     return {
       ...this.jobs.toListItem(job),
       description: job.description,
       creatorsNeeded: job.creatorsNeeded,
       deliverBy: job.deliverBy.toISOString(),
       status: job.status,
+      referenceFiles: referenceMedia.map((m) => ({
+        id: m.id,
+        url: this.media.publicUrl(m),
+        thumbUrl: this.media.publicUrl(m, "thumb"),
+      })),
       myApplication: null,
     };
   }
@@ -144,7 +279,7 @@ export class BusinessJobsService {
   async applicants(
     userId: string,
     jobId: string,
-    query: { cursor?: string; limit: number },
+    query: ApplicantListQuery,
   ): Promise<Paginated<ApplicantView, CursorMeta>> {
     const business = await this.business.findProfile(userId);
     const job = await this.prisma.job.findFirst({
@@ -152,8 +287,11 @@ export class BusinessJobsService {
     });
     if (!job) throw jobNotFound();
 
+    // Applicants per job are bounded (hundreds at most), so the whole set is fetched, rated,
+    // sorted in memory and cut at the cursor - which keeps the rating sort honest without a
+    // raw-SQL path.
     const rows = await this.prisma.jobApplication.findMany({
-      where: { jobId },
+      where: { jobId, ...(query.status ? { status: query.status } : {}) },
       include: {
         creator: {
           select: {
@@ -168,12 +306,40 @@ export class BusinessJobsService {
         },
       },
       orderBy: { createdAt: "desc" },
-      ...toPrismaCursor(query),
     });
-    // paginateCursor needs `.id` on each row to compute nextCursor, so it runs on the raw rows
-    // first and the view mapping happens after, reusing the same cursor meta it produced.
-    const page = paginateCursor(rows, query);
-    const items: ApplicantView[] = page.items.map((a) => ({
+    const ratings = await this.prisma.contractReview.groupBy({
+      by: ["creatorId"],
+      where: { creatorId: { in: rows.map((r) => r.creatorId) } },
+      _avg: { rating: true },
+      _count: true,
+    });
+    const ratingByCreator = new Map(
+      ratings.map((r) => [
+        r.creatorId,
+        { average: Math.round((r._avg.rating ?? 0) * 10) / 10, count: r._count },
+      ]),
+    );
+    const sorted = [...rows].sort((a, b) => {
+      switch (query.sort) {
+        case "quote_low":
+          return a.quotePaise - b.quotePaise;
+        case "quote_high":
+          return b.quotePaise - a.quotePaise;
+        case "followers":
+          return b.creator.totalFollowers - a.creator.totalFollowers;
+        case "rating": {
+          const ra = ratingByCreator.get(a.creatorId);
+          const rb = ratingByCreator.get(b.creatorId);
+          return (rb?.average ?? -1) - (ra?.average ?? -1) || (rb?.count ?? 0) - (ra?.count ?? 0);
+        }
+        case "newest":
+          return b.createdAt.getTime() - a.createdAt.getTime();
+      }
+    });
+    const start = query.cursor ? sorted.findIndex((r) => r.id === query.cursor) + 1 : 0;
+    const pageRows = sorted.slice(start, start + query.limit);
+    const hasMore = start + query.limit < sorted.length;
+    const items: ApplicantView[] = pageRows.map((a) => ({
       applicationId: a.id,
       creator: {
         id: a.creator.id,
@@ -182,13 +348,18 @@ export class BusinessJobsService {
         avatarUrl: this.media.publicUrl(a.creator.avatar),
         totalFollowers: a.creator.totalFollowers,
         isVerified: a.creator.verificationStatus === "VERIFIED",
+        rating: ratingByCreator.get(a.creatorId) ?? null,
       },
       message: a.message,
       quotePaise: a.quotePaise,
       status: a.status,
       createdAt: a.createdAt.toISOString(),
     }));
-    return new Paginated(items, page.meta);
+    return new Paginated(items, {
+      limit: query.limit,
+      hasMore,
+      nextCursor: hasMore ? (pageRows.at(-1)?.id ?? null) : null,
+    });
   }
 
   async actOnApplicant(
@@ -237,6 +408,15 @@ export class BusinessJobsService {
         link: `/creator/jobs/${jobId}`,
       });
       return;
+    }
+
+    const hired = await this.prisma.contract.count({ where: { jobId } });
+    if (hired >= job.creatorsNeeded) {
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        ErrorCode.JOB_NOT_OPEN,
+        "All the creators this job asked for are already hired",
+      );
     }
 
     // HIRE: create the contract, mark the application HIRED, and reject the remaining open

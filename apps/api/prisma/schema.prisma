@@ -391,6 +391,8 @@ model Job {
   categoryIds    String[]      @map("category_ids")
   /// Null = remote/any city.
   cityId         String?       @map("city_id")
+  /// Brief/moodboard media (SAMPLE purpose), shown on the job detail.
+  referenceMediaIds String[]   @default([]) @map("reference_media_ids")
   budgetMinPaise Int           @map("budget_min_paise")
   budgetMaxPaise Int           @map("budget_max_paise")
   creatorsNeeded Int           @default(1) @map("creators_needed")

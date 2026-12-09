@@ -86,6 +86,7 @@ export const JOB_LIMITS = {
   maxRevisions: 2,
   deliveryLinksMax: 10,
   deliveryMediaMax: 10,
+  referenceMediaMax: 5,
   budgetMinPaise: 100,
   /** ₹10 lakh, in paise — a generous ceiling for a single creator job. */
   budgetMaxPaise: 1_000_000_00,
@@ -95,33 +96,77 @@ export const JOB_LIMITS = {
 // Business: create / list a job
 // ---------------------------------------------------------------------------------------------
 
-export const createJobSchema = z
-  .object({
-    title: z.string().trim().min(3).max(JOB_LIMITS.titleMax),
-    description: z.string().trim().min(10).max(JOB_LIMITS.descriptionMax),
-    deliverables: z
-      .array(z.enum(enumValues(Deliverable)))
-      .min(1)
-      .max(10),
-    creatorTypeIds: z.array(cuidSchema).max(10).default([]),
-    categoryIds: z.array(cuidSchema).max(10).default([]),
-    /** Omitted or null = remote/any city. */
-    cityId: cuidSchema.nullable().optional(),
-    budgetMinPaise: z.number().int().min(JOB_LIMITS.budgetMinPaise).max(JOB_LIMITS.budgetMaxPaise),
-    budgetMaxPaise: z.number().int().min(JOB_LIMITS.budgetMinPaise).max(JOB_LIMITS.budgetMaxPaise),
-    creatorsNeeded: z.number().int().min(1).max(50).default(1),
-    applyBy: z.coerce.date(),
-    deliverBy: z.coerce.date(),
+const jobFieldsSchema = z.object({
+  title: z.string().trim().min(3).max(JOB_LIMITS.titleMax),
+  description: z.string().trim().min(10).max(JOB_LIMITS.descriptionMax),
+  deliverables: z
+    .array(z.enum(enumValues(Deliverable)))
+    .min(1)
+    .max(10),
+  creatorTypeIds: z.array(cuidSchema).max(10).default([]),
+  categoryIds: z.array(cuidSchema).max(10).default([]),
+  /** Omitted or null = remote/any city. */
+  cityId: cuidSchema.nullable().optional(),
+  budgetMinPaise: z.number().int().min(JOB_LIMITS.budgetMinPaise).max(JOB_LIMITS.budgetMaxPaise),
+  budgetMaxPaise: z.number().int().min(JOB_LIMITS.budgetMinPaise).max(JOB_LIMITS.budgetMaxPaise),
+  creatorsNeeded: z.number().int().min(1).max(50).default(1),
+  applyBy: z.coerce.date(),
+  deliverBy: z.coerce.date(),
+  /** Brief/moodboard images uploaded with the SAMPLE media purpose. */
+  referenceMediaIds: z.array(cuidSchema).max(JOB_LIMITS.referenceMediaMax).default([]),
+});
+
+const budgetOrdered = (v: { budgetMinPaise?: number; budgetMaxPaise?: number }) =>
+  v.budgetMinPaise === undefined ||
+  v.budgetMaxPaise === undefined ||
+  v.budgetMinPaise <= v.budgetMaxPaise;
+const datesOrdered = (v: { applyBy?: Date; deliverBy?: Date }) =>
+  v.applyBy === undefined ||
+  v.deliverBy === undefined ||
+  v.applyBy.getTime() < v.deliverBy.getTime();
+
+export const createJobSchema = jobFieldsSchema
+  .extend({
+    /** True saves the job as a DRAFT instead of publishing it. */
+    saveAsDraft: z.boolean().default(false),
   })
-  .refine((v) => v.budgetMinPaise <= v.budgetMaxPaise, {
+  .refine(budgetOrdered, {
     message: "budgetMinPaise must be <= budgetMaxPaise",
     path: ["budgetMaxPaise"],
   })
-  .refine((v) => v.applyBy.getTime() < v.deliverBy.getTime(), {
+  .refine(datesOrdered, {
     message: "applyBy must be before deliverBy",
     path: ["deliverBy"],
   });
 export type CreateJobInput = z.infer<typeof createJobSchema>;
+
+/** Editing is allowed only while the job has no hires; partial, same cross-field rules. */
+export const updateJobSchema = jobFieldsSchema
+  .partial()
+  .refine(budgetOrdered, {
+    message: "budgetMinPaise must be <= budgetMaxPaise",
+    path: ["budgetMaxPaise"],
+  })
+  .refine(datesOrdered, {
+    message: "applyBy must be before deliverBy",
+    path: ["deliverBy"],
+  });
+export type UpdateJobInput = z.infer<typeof updateJobSchema>;
+
+export const APPLICANT_SORTS = [
+  "newest",
+  "quote_low",
+  "quote_high",
+  "followers",
+  "rating",
+] as const;
+export type ApplicantSort = (typeof APPLICANT_SORTS)[number];
+
+export const applicantListQuerySchema = cursorQuerySchema.extend({
+  sort: z.enum(APPLICANT_SORTS).default("newest"),
+  status: z.enum(enumValues(ApplicationStatus)).optional(),
+});
+export type ApplicantListQuery = z.infer<typeof applicantListQuerySchema>;
 
 export const JOB_SORT = { NEWEST: "newest", BUDGET: "budget" } as const;
 export type JobSort = (typeof JOB_SORT)[keyof typeof JOB_SORT];
@@ -245,6 +290,8 @@ export interface JobListItem {
 
 export interface JobDetail extends JobListItem {
   description: string;
+  /** Brief/moodboard files (business + applicants see them). */
+  referenceFiles: { id: string; url: string | null; thumbUrl: string | null }[];
   creatorsNeeded: number;
   deliverBy: string;
   status: JobStatus;
@@ -271,6 +318,7 @@ export interface ApplicantView {
     avatarUrl: string | null;
     totalFollowers: number;
     isVerified: boolean;
+    rating: { average: number; count: number } | null;
   };
   message: string;
   quotePaise: number;

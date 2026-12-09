@@ -98,12 +98,20 @@ export class JobsService {
       }
     }
 
+    const referenceMedia = job.referenceMediaIds.length
+      ? await this.prisma.mediaFile.findMany({ where: { id: { in: job.referenceMediaIds } } })
+      : [];
     return {
       ...this.toListItem(job),
       description: job.description,
       creatorsNeeded: job.creatorsNeeded,
       deliverBy: job.deliverBy.toISOString(),
       status: job.status,
+      referenceFiles: referenceMedia.map((m) => ({
+        id: m.id,
+        url: this.media.publicUrl(m),
+        thumbUrl: this.media.publicUrl(m, "thumb"),
+      })),
       myApplication,
     };
   }

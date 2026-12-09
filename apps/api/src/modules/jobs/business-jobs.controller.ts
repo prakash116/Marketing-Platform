@@ -2,18 +2,30 @@ import {
   type ApplicantActionInput,
   type BusinessJobListQuery,
   type CreateJobInput,
-  type CursorQuery,
+  type UpdateJobInput,
+  type ApplicantListQuery,
   type InviteCreatorInput,
   type ReviewDeliveryInput,
   UserRole,
   applicantActionSchema,
   businessJobListQuerySchema,
   createJobSchema,
-  cursorQuerySchema,
+  updateJobSchema,
+  applicantListQuerySchema,
   inviteCreatorSchema,
   reviewDeliverySchema,
 } from "@aurevia/shared";
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser, Roles } from "../../common/decorators";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
@@ -30,7 +42,7 @@ export class BusinessJobsController {
 
   @Post("jobs")
   @ApiZodBody(createJobSchema)
-  @ApiOperation({ summary: "Post a new job (OPEN immediately)" })
+  @ApiOperation({ summary: "Post a new job (OPEN, or DRAFT with saveAsDraft)" })
   create(
     @CurrentUser("id") userId: string,
     @Body(new ZodValidationPipe(createJobSchema)) body: CreateJobInput,
@@ -48,6 +60,38 @@ export class BusinessJobsController {
     return this.businessJobs.listMine(userId, query);
   }
 
+  @Patch("jobs/:id")
+  @ApiZodBody(updateJobSchema)
+  @ApiOperation({ summary: "Edit a job (only while nobody is hired)" })
+  update(
+    @CurrentUser("id") userId: string,
+    @Param("id", idParam) id: string,
+    @Body(new ZodValidationPipe(updateJobSchema)) body: UpdateJobInput,
+  ) {
+    return this.businessJobs.update(userId, id, body);
+  }
+
+  @Post("jobs/:id/publish")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Publish a draft job" })
+  publish(@CurrentUser("id") userId: string, @Param("id", idParam) id: string) {
+    return this.businessJobs.publish(userId, id);
+  }
+
+  @Post("jobs/:id/duplicate")
+  @ApiOperation({ summary: "Duplicate a job as a new draft" })
+  duplicate(@CurrentUser("id") userId: string, @Param("id", idParam) id: string) {
+    return this.businessJobs.duplicate(userId, id);
+  }
+
+  @Post("jobs/:id/cancel")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Cancel a job nobody was hired for" })
+  async cancel(@CurrentUser("id") userId: string, @Param("id", idParam) id: string) {
+    await this.businessJobs.cancel(userId, id);
+    return { success: true };
+  }
+
   @Get("jobs/:id")
   @ApiOperation({ summary: "One of my jobs, full detail (ownership-scoped)" })
   getDetail(@CurrentUser("id") userId: string, @Param("id", idParam) id: string) {
@@ -63,12 +107,12 @@ export class BusinessJobsController {
   }
 
   @Get("jobs/:id/applicants")
-  @ApiZodQuery(cursorQuerySchema)
-  @ApiOperation({ summary: "Applicants for one of my jobs" })
+  @ApiZodQuery(applicantListQuerySchema)
+  @ApiOperation({ summary: "Applicants for one of my jobs (sortable)" })
   applicants(
     @CurrentUser("id") userId: string,
     @Param("id", idParam) id: string,
-    @Query(new ZodValidationPipe(cursorQuerySchema)) query: CursorQuery,
+    @Query(new ZodValidationPipe(applicantListQuerySchema)) query: ApplicantListQuery,
   ) {
     return this.businessJobs.applicants(userId, id, query);
   }
