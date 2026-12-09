@@ -3,26 +3,32 @@ import {
   businessOnboardingStepSchema,
   businessSlugAvailableQuerySchema,
   patchBusinessProfileSchema,
+  submitBusinessVerificationSchema,
   setBusinessSlugSchema,
   updateBusinessBillingSchema,
   type BusinessOnboardingStepInput,
   type PatchBusinessProfileInput,
   type SetBusinessSlugInput,
+  type SubmitBusinessVerificationInput,
   type UpdateBusinessBillingInput,
 } from "@aurevia/shared";
-import { Body, Controller, Get, Patch, Put, Query } from "@nestjs/common";
+import { Body, Controller, Get, Patch, Post, Put, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser, Roles } from "../../common/decorators";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import { ApiZodBody } from "../../common/swagger/zod-openapi";
 import { BusinessProfileService } from "./business-profile.service";
+import { BusinessVerificationService } from "./business-verification.service";
 
 @ApiTags("Businesses")
 @ApiBearerAuth()
 @Roles(UserRole.BUSINESS)
 @Controller("businesses")
 export class BusinessesController {
-  constructor(private readonly profile: BusinessProfileService) {}
+  constructor(
+    private readonly profile: BusinessProfileService,
+    private readonly verification: BusinessVerificationService,
+  ) {}
 
   @Get("me")
   @ApiOperation({ summary: "Own business profile (full view)" })
@@ -89,5 +95,22 @@ export class BusinessesController {
     @Body(new ZodValidationPipe(updateBusinessBillingSchema)) body: UpdateBusinessBillingInput,
   ) {
     return this.profile.putBilling(userId, body);
+  }
+
+  @Get("me/verification")
+  @ApiOperation({ summary: "Verification status + rejection reason" })
+  getVerification(@CurrentUser("id") userId: string) {
+    return this.verification.get(userId);
+  }
+
+  @Post("me/verification")
+  @ApiZodBody(submitBusinessVerificationSchema)
+  @ApiOperation({ summary: "Submit GST certificate or registration proof (1-3 private files)" })
+  submitVerification(
+    @CurrentUser("id") userId: string,
+    @Body(new ZodValidationPipe(submitBusinessVerificationSchema))
+    body: SubmitBusinessVerificationInput,
+  ) {
+    return this.verification.submit(userId, body);
   }
 }

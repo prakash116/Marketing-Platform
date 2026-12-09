@@ -250,3 +250,23 @@ export interface BusinessProfileMe {
   onboardingCompleted: boolean;
   completionPercent: number;
 }
+
+// ---------- verification ----------
+
+export const BUSINESS_VERIFICATION_LIMITS = { proofMin: 1, proofMax: 3, noteMax: 500 } as const;
+
+export const submitBusinessVerificationSchema = z.object({
+  proofMediaIds: z
+    .array(cuidSchema)
+    .min(BUSINESS_VERIFICATION_LIMITS.proofMin)
+    .max(BUSINESS_VERIFICATION_LIMITS.proofMax),
+  note: z.string().trim().max(BUSINESS_VERIFICATION_LIMITS.noteMax).nullable().optional(),
+});
+export type SubmitBusinessVerificationInput = z.infer<typeof submitBusinessVerificationSchema>;
+
+export interface BusinessVerificationView {
+  status: "NONE" | "PENDING" | "VERIFIED" | "REJECTED";
+  /** Reviewer's reason when the last request was rejected. */
+  reason: string | null;
+  submittedAt: string | null;
+}

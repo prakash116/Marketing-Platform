@@ -72,6 +72,7 @@ model User {
   connectionsRequested   Connection[]      @relation("ConnectionRequester")
   connectionsReceived    Connection[]      @relation("ConnectionAddressee")
   verificationReviews    VerificationRequest[]   @relation("VerificationReviewer")
+  businessVerificationReviews BusinessVerificationRequest[] @relation("BusinessVerificationReviewer")
   sentMessages           Message[]
   notifications          Notification[]
   notificationPreference NotificationPreference?
@@ -312,6 +313,7 @@ model BusinessProfile {
   conversations Conversation[]
   payments      Payment[]
   invoices      Invoice[]
+  verificationRequests BusinessVerificationRequest[]
 
   @@index([cityId])
   @@index([categoryId])
@@ -1123,4 +1125,26 @@ model PortfolioSettings {
   creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
 
   @@map("portfolio_settings")
+}
+
+model BusinessVerificationRequest {
+  id           String                    @id @default(cuid())
+  businessId   String                    @map("business_id")
+  /// GST certificate or website/registration proof; private, never served publicly.
+  proofMediaIds String[]                 @map("proof_media_ids")
+  note         String?
+  status       VerificationRequestStatus @default(PENDING)
+  reviewedById String?                   @map("reviewed_by_id")
+  reviewReason String?                   @map("review_reason")
+  reviewedAt   DateTime?                 @map("reviewed_at") @db.Timestamptz(3)
+  createdAt    DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  business   BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  reviewedBy User?           @relation("BusinessVerificationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([businessId, status])
+  @@index([status])
+  @@index([reviewedById])
+  @@map("business_verification_requests")
 }

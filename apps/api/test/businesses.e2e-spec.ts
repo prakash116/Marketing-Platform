@@ -4,6 +4,8 @@ import { PrismaService } from "../src/infra/prisma/prisma.service";
 import { seed } from "../prisma/seed";
 import { bearer, loginAs, testPhone } from "./utils/auth";
 import { createTestApp } from "./utils/create-test-app";
+import { uploadImage } from "./utils/media";
+import { BusinessVerificationService } from "../src/modules/business/business-verification.service";
 
 /**
  * /businesses/me/**: profile view + patch, slug rules (availability, cooldown, uniqueness),
@@ -229,6 +231,65 @@ describe("Businesses (e2e)", () => {
       expect(json).not.toContain("Glow & Co. Media LLP");
       expect(json).not.toContain("29ABCDE1234F1Z5");
       expect(json).not.toContain("accounts@glowco.in");
+    });
+  });
+
+  describe("verification", () => {
+    it("starts as NONE", async () => {
+      const res = await api()
+        .get("/api/v1/businesses/me/verification")
+        .set(bearer(token))
+        .expect(200);
+      expect(res.body.data).toMatchObject({ status: "NONE", reason: null, submittedAt: null });
+    });
+
+    it("submits proof and goes PENDING; a second submit conflicts", async () => {
+      const mediaId = await uploadImage(app, token, "VERIFICATION");
+      const res = await api()
+        .post("/api/v1/businesses/me/verification")
+        .set(bearer(token))
+        .send({ proofMediaIds: [mediaId] })
+        .expect(201);
+      expect(res.body.data.status).toBe("PENDING");
+
+      const again = await api()
+        .post("/api/v1/businesses/me/verification")
+        .set(bearer(token))
+        .send({ proofMediaIds: [mediaId] })
+        .expect(409);
+      expect(again.body.error.code).toBe("VERIFICATION_ALREADY_PENDING");
+    });
+
+    it("reject stores the reason; approve verifies and bumps completion by 15", async () => {
+      const review = app.get(BusinessVerificationService);
+      const profile = await prisma.businessProfile.findFirstOrThrow({
+        where: { slug: "glow-and-co" },
+      });
+      await review.review(profile.id, "REJECT", null, "Blurry document");
+      const rejected = await api()
+        .get("/api/v1/businesses/me/verification")
+        .set(bearer(token))
+        .expect(200);
+      expect(rejected.body.data).toMatchObject({ status: "REJECTED", reason: "Blurry document" });
+
+      const mediaId = await uploadImage(app, token, "VERIFICATION");
+      await api()
+        .post("/api/v1/businesses/me/verification")
+        .set(bearer(token))
+        .send({ proofMediaIds: [mediaId], note: "GST certificate attached" })
+        .expect(201);
+      const before = await api().get("/api/v1/businesses/me").set(bearer(token)).expect(200);
+      await review.review(profile.id, "APPROVE", null);
+      const after = await api().get("/api/v1/businesses/me").set(bearer(token)).expect(200);
+      expect(after.body.data.verificationStatus).toBe("VERIFIED");
+      expect(after.body.data.completionPercent).toBe(before.body.data.completionPercent + 15);
+
+      const res = await api()
+        .post("/api/v1/businesses/me/verification")
+        .set(bearer(token))
+        .send({ proofMediaIds: [mediaId] })
+        .expect(409);
+      expect(res.body.error.code).toBe("ALREADY_VERIFIED");
     });
   });
 });
