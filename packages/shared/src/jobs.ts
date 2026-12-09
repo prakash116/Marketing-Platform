@@ -341,7 +341,11 @@ export interface ContractTimelineEntry {
 
 export interface ContractView {
   id: string;
-  job: Pick<JobListItem, "id" | "title">;
+  /** Null when the contract came from a direct offer. */
+  job: Pick<JobListItem, "id" | "title"> | null;
+  offerId: string | null;
+  /** Job title, offer title, or "Direct offer". */
+  title: string;
   creator: { id: string; username: string | null; displayName: string | null };
   business: JobBusinessView;
   agreedPaise: number;

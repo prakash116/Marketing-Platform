@@ -15,6 +15,7 @@ export type JobWithRelations = Prisma.JobGetPayload<{ include: typeof jobListInc
 
 export const contractInclude = {
   job: { select: { id: true, title: true } },
+  offer: { select: { id: true, title: true } },
   creator: { select: { id: true, username: true, displayName: true } },
   business: { select: businessSelect },
   // Newest first: the frontend's delivery history and the business's review screen both want

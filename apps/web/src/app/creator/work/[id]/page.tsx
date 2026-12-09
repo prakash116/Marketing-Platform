@@ -41,7 +41,7 @@ export default function WorkDetailPage() {
             {contract.business.businessName}
           </p>
           <h1 className="font-display text-[20px] leading-7 font-bold text-foreground">
-            {contract.job.title}
+            {contract.title}
           </h1>
         </div>
         <StatusBadge status={contract.status} />

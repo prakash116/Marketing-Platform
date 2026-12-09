@@ -567,7 +567,7 @@ export class BusinessJobsService {
         userId: contract.creator.userId,
         type: NotificationType.WORK_APPROVED,
         title: "Your work was approved!",
-        body: `"${contract.job.title}" — payout is on its way.`,
+        body: `"${contract.job?.title ?? "Direct offer"}" — payout is on its way.`,
         link: "/creator/earnings",
       });
       return;
@@ -606,7 +606,7 @@ export class BusinessJobsService {
       userId: contract.creator.userId,
       type: NotificationType.REVISION_REQUESTED,
       title: "A revision was requested",
-      body: input.feedback ?? `Changes requested for "${contract.job.title}"`,
+      body: input.feedback ?? `Changes requested for "${contract.job?.title ?? "Direct offer"}"`,
       link: `/creator/work/${contractId}`,
     });
   }

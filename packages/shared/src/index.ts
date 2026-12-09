@@ -11,6 +11,7 @@ export * from "./jobs";
 export * from "./media";
 export * from "./money";
 export * from "./notifications";
+export * from "./offers";
 export * from "./payments";
 export * from "./phone";
 export * from "./portfolio";

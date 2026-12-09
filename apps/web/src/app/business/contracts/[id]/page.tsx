@@ -42,7 +42,7 @@ export default function BusinessContractDetailPage() {
             {contract.creator.displayName ?? contract.creator.username}
           </p>
           <h1 className="font-display text-[20px] leading-7 font-bold text-foreground">
-            {contract.job.title}
+            {contract.title}
           </h1>
         </div>
         <StatusBadge status={contract.status} />

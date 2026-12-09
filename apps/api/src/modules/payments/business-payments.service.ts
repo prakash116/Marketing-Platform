@@ -46,7 +46,7 @@ export class BusinessPaymentsService {
 
     return {
       contractId: contract.id,
-      jobTitle: contract.job.title,
+      jobTitle: contract.job?.title ?? "Direct offer",
       breakdown,
       companyUpiId,
       companyUpiName,
@@ -54,7 +54,7 @@ export class BusinessPaymentsService {
         payeeVpa: companyUpiId,
         payeeName: companyUpiName,
         amountPaise: breakdown.totalPaise,
-        note: `Aurevia ${contract.job.title}`.slice(0, 50),
+        note: `Aurevia ${contract.job?.title ?? "Direct offer"}`.slice(0, 50),
       }),
     };
   }

@@ -10,6 +10,7 @@ import { NotificationsService } from "../notifications/notifications.service";
 import { assertTransition } from "./contract-state";
 
 export const AUTO_APPROVE_JOB_NAME = "auto-approve-deliveries";
+export const OFFER_EXPIRY_JOB_NAME = "expire-offers";
 /** TODO(deliveries) in sample.jobs.ts asked for 5 days; matched here. */
 export const AUTO_APPROVE_AFTER_DAYS = 5;
 
@@ -33,6 +34,11 @@ export class AutoApproveScheduler implements OnModuleInit {
       {},
       { repeat: { every: 30 * 60 * 1000 }, jobId: AUTO_APPROVE_JOB_NAME },
     );
+    await this.queue.add(
+      OFFER_EXPIRY_JOB_NAME,
+      {},
+      { repeat: { every: 30 * 60 * 1000 }, jobId: OFFER_EXPIRY_JOB_NAME },
+    );
   }
 }
 
@@ -48,7 +54,8 @@ export class ScheduledJobsProcessor extends WorkerHost {
     super();
   }
 
-  async process(job: Job): Promise<{ approved: number }> {
+  async process(job: Job): Promise<{ approved: number } | { expired: number }> {
+    if (job.name === OFFER_EXPIRY_JOB_NAME) return this.expireOffers();
     if (job.name !== AUTO_APPROVE_JOB_NAME) return { approved: 0 };
 
     const cutoff = new Date(Date.now() - AUTO_APPROVE_AFTER_DAYS * 24 * 60 * 60 * 1000);
@@ -90,12 +97,22 @@ export class ScheduledJobsProcessor extends WorkerHost {
         userId: contract.creator.userId,
         type: NotificationType.WORK_APPROVED,
         title: "Your work was auto-approved",
-        body: `"${contract.job.title}" was automatically approved after ${AUTO_APPROVE_AFTER_DAYS} days with no response. Payout is on its way.`,
+        body: `"${contract.job?.title ?? "Direct offer"}" was automatically approved after ${AUTO_APPROVE_AFTER_DAYS} days with no response. Payout is on its way.`,
         link: "/creator/earnings",
       });
       this.logger.log({ contractId: contract.id }, "Contract auto-approved");
     }
 
     return { approved: stale.length };
+  }
+
+  /** PENDING offers past expiresAt become EXPIRED (7-day window; see OFFER_LIMITS). */
+  private async expireOffers(): Promise<{ expired: number }> {
+    const res = await this.prisma.offer.updateMany({
+      where: { status: "PENDING", expiresAt: { lte: new Date() } },
+      data: { status: "EXPIRED", respondedAt: new Date() },
+    });
+    if (res.count) this.logger.log({ count: res.count }, "Offers expired");
+    return { expired: res.count };
   }
 }

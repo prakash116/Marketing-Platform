@@ -251,7 +251,7 @@ export class JobsService {
       ...toPrismaCursor(query),
     });
     return paginateCursor(
-      rows.map((r) => ({ ...this.toApplicationView(r), jobTitle: r.job.title })),
+      rows.map((r) => ({ ...this.toApplicationView(r), jobTitle: r.job?.title ?? "Direct offer" })),
       query,
     );
   }
@@ -272,7 +272,11 @@ export class JobsService {
     return paginateCursor(
       rows.map((r) => ({
         id: r.id,
-        job: { id: r.job.id, title: r.job.title, business: this.toListItem(r.job).business },
+        job: {
+          id: r.job.id,
+          title: r.job?.title ?? "Direct offer",
+          business: this.toListItem(r.job).business,
+        },
         message: r.message,
         status: r.status,
         createdAt: r.createdAt.toISOString(),
@@ -428,7 +432,9 @@ export class JobsService {
     const timeline = await this.timeline(c.id, c.createdAt);
     return {
       id: c.id,
-      job: { id: c.job.id, title: c.job.title },
+      job: c.job ? { id: c.job.id, title: c.job.title } : null,
+      offerId: c.offerId,
+      title: c.job?.title ?? c.offer?.title ?? "Direct offer",
       creator: {
         id: c.creator.id,
         username: c.creator.username,

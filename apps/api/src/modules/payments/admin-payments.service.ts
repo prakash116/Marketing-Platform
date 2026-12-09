@@ -82,7 +82,10 @@ export class AdminPaymentsService {
           contractId: payment.contractId,
           businessId: payment.payerBusinessId,
           lines: [
-            { label: payment.contract.job.title, amountPaise: payment.amountPaise },
+            {
+              label: payment.contract.job?.title ?? "Direct offer",
+              amountPaise: payment.amountPaise,
+            },
             { label: "Platform fee", amountPaise: payment.platformFeePaise },
             { label: "GST", amountPaise: payment.gstPaise },
           ] satisfies Prisma.InputJsonValue,
@@ -100,7 +103,7 @@ export class AdminPaymentsService {
       userId: payment.contract.business.userId,
       type: NotificationType.PAYMENT_CONFIRMED,
       title: "Payment confirmed",
-      body: `Your payment for "${payment.contract.job.title}" is verified. The creator can now start work.`,
+      body: `Your payment for "${payment.contract.job?.title ?? "Direct offer"}" is verified. The creator can now start work.`,
       link: `/business/jobs/${payment.contract.jobId}`,
     });
   }
@@ -166,7 +169,7 @@ export class AdminPaymentsService {
     const page = paginateCursor(rows, query);
     const items: PayoutDueItem[] = page.items.map((c) => ({
       contractId: c.id,
-      jobTitle: c.job.title,
+      jobTitle: c.job?.title ?? "Direct offer",
       creatorName: c.creator.displayName || c.creator.username,
       businessName: c.business.businessName,
       breakdown: computePayoutBreakdown(c.agreedPaise, rates),
@@ -238,14 +241,14 @@ export class AdminPaymentsService {
       userId: contract.creator.userId,
       type: NotificationType.PAYOUT_SENT,
       title: "You've been paid!",
-      body: `₹${(breakdown.netPaise / 100).toFixed(2)} for "${contract.job.title}" is on its way.`,
+      body: `₹${(breakdown.netPaise / 100).toFixed(2)} for "${contract.job?.title ?? "Direct offer"}" is on its way.`,
       link: "/creator/earnings",
     });
 
     return {
       id: payout.id,
       contractId: payout.contractId,
-      jobTitle: contract.job.title,
+      jobTitle: contract.job?.title ?? "Direct offer",
       grossPaise: payout.grossPaise,
       commissionPaise: payout.commissionPaise,
       tdsPaise: payout.tdsPaise,

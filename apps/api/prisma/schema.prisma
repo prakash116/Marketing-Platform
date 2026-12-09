@@ -315,6 +315,7 @@ model BusinessProfile {
   invoices      Invoice[]
   verificationRequests BusinessVerificationRequest[]
   shortlists    Shortlist[]
+  offers        Offer[]
 
   @@index([cityId])
   @@index([categoryId])
@@ -458,7 +459,9 @@ model JobInvite {
 /// One per hire. `creatorsNeeded` on the job may be >1, so a Job can have several Contracts.
 model Contract {
   id            String         @id @default(cuid())
-  jobId         String         @map("job_id")
+  /// Null when the contract came from a direct offer instead of a job.
+  jobId         String?        @map("job_id")
+  offerId       String?        @unique @map("offer_id")
   creatorId     String         @map("creator_id")
   businessId    String         @map("business_id")
   agreedPaise   Int            @map("agreed_paise")
@@ -469,7 +472,8 @@ model Contract {
   createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  job           Job             @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  job           Job?            @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  offer         Offer?          @relation(fields: [offerId], references: [id], onDelete: SetNull)
   creator       CreatorProfile  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
   business      BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
   deliveries    Delivery[]
@@ -700,6 +704,22 @@ enum NotificationType {
   VERIFICATION_APPROVED
   VERIFICATION_REJECTED
   NEW_MESSAGE
+  NEW_APPLICATION
+  INVITE_ACCEPTED
+  INVITE_DECLINED
+  OFFER_RECEIVED
+  OFFER_ACCEPTED
+  OFFER_DECLINED
+  WORK_UPDATE
+  DELIVERY_SUBMITTED
+  PAYMENT_VERIFIED
+  PAYMENT_REJECTED
+  CONTRACT_AUTO_APPROVED
+  DISPUTE_UPDATE
+  BUSINESS_VERIFICATION_RESULT
+  CONNECTION_REQUEST
+  CONNECTION_ACCEPTED
+  JOB_MATCH
 
   @@map("notification_type")
 }
@@ -903,6 +923,7 @@ model CreatorProfile {
   payouts              Payout[]
   profileViews         ProfileView[]
   shortlistItems       ShortlistItem[]
+  offers               Offer[]
 
   @@index([cityId])
   @@index([verificationStatus])
@@ -1180,4 +1201,42 @@ model ShortlistItem {
   @@id([shortlistId, creatorId])
   @@index([creatorId])
   @@map("shortlist_items")
+}
+
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+  EXPIRED
+
+  @@map("offer_status")
+}
+
+/// Direct hire: a business offers work to one creator with no job post.
+model Offer {
+  id           String        @id @default(cuid())
+  businessId   String        @map("business_id")
+  creatorId    String        @map("creator_id")
+  title        String        @db.VarChar(120)
+  brief        String        @db.VarChar(2000)
+  deliverables Deliverable[]
+  amountPaise  Int           @map("amount_paise")
+  deliverBy    DateTime      @map("deliver_by") @db.Timestamptz(3)
+  message      String?       @db.VarChar(1000)
+  status       OfferStatus   @default(PENDING)
+  /// PENDING offers expire 7 days after creation (swept by a repeatable job).
+  expiresAt    DateTime      @map("expires_at") @db.Timestamptz(3)
+  respondedAt  DateTime?     @map("responded_at") @db.Timestamptz(3)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  business BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  creator  CreatorProfile  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  contract Contract?
+
+  @@index([businessId, status])
+  @@index([creatorId, status])
+  @@index([status, expiresAt])
+  @@map("offers")
 }

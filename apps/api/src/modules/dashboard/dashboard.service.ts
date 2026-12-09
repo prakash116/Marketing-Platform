@@ -266,19 +266,19 @@ export class DashboardService {
     const actions: PendingAction[] = [
       ...invites.map((i) => ({
         kind: PendingActionKind.INVITE,
-        jobTitle: i.job.title,
+        jobTitle: i.job?.title ?? "Direct offer",
         dueAt: null,
         link: "/creator/jobs/invites",
       })),
       ...revisions.map((c) => ({
         kind: PendingActionKind.REVISION_REQUESTED,
-        jobTitle: c.job.title,
+        jobTitle: c.job?.title ?? "Direct offer",
         dueAt: c.deliverBy.toISOString(),
         link: `/creator/work/${c.id}`,
       })),
       ...dueSoon.map((c) => ({
         kind: PendingActionKind.DELIVERY_DUE_SOON,
-        jobTitle: c.job.title,
+        jobTitle: c.job?.title ?? "Direct offer",
         dueAt: c.deliverBy.toISOString(),
         link: `/creator/work/${c.id}`,
       })),

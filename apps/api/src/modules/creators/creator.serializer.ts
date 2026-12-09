@@ -330,7 +330,7 @@ export class CreatorSerializer {
         text: r.text,
         clientName: r.business.businessName ?? "Client",
         clientLogoUrl: this.media.publicUrl(r.business.logo),
-        jobTitle: r.contract.job.title,
+        jobTitle: r.contract.job?.title ?? "Direct offer",
         createdAt: r.createdAt.toISOString(),
       })),
       connectionsPreview: extras.connectionsPreview,
