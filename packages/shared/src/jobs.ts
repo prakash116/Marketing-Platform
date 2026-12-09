@@ -368,3 +368,25 @@ export interface DeliveryView {
   feedback: string | null;
   createdAt: string;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Business: contracts list / revision / dispute (T8)
+// ---------------------------------------------------------------------------------------------
+
+export const businessContractListQuerySchema = cursorQuerySchema.extend({
+  status: z.enum(enumValues(ContractStatus)).optional(),
+  creatorId: cuidSchema.optional(),
+});
+export type BusinessContractListQuery = z.infer<typeof businessContractListQuerySchema>;
+
+/** Unlike the combined review action, a standalone revision request requires feedback. */
+export const requestRevisionSchema = z.object({
+  feedback: z.string().trim().min(5).max(JOB_LIMITS.messageMax),
+});
+export type RequestRevisionInput = z.infer<typeof requestRevisionSchema>;
+
+export const raiseDisputeSchema = z.object({
+  reason: z.string().trim().min(10).max(1000),
+  mediaIds: z.array(cuidSchema).max(5).default([]),
+});
+export type RaiseDisputeInput = z.infer<typeof raiseDisputeSchema>;

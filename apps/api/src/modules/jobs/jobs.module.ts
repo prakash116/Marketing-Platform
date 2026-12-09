@@ -6,6 +6,7 @@ import { CreatorsModule } from "../creators/creators.module";
 import { MediaModule } from "../media/media.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { AutoApproveScheduler, ScheduledJobsProcessor } from "./auto-approve.processor";
+import { BusinessContractsController } from "./business-contracts.controller";
 import { BusinessJobsController } from "./business-jobs.controller";
 import { BusinessJobsService } from "./business-jobs.service";
 import { JobsController } from "./jobs.controller";
@@ -19,7 +20,7 @@ import { JobsService } from "./jobs.service";
     NotificationsModule,
     BullModule.registerQueue({ name: QUEUES.SCHEDULED }),
   ],
-  controllers: [JobsController, BusinessJobsController],
+  controllers: [JobsController, BusinessJobsController, BusinessContractsController],
   providers: [JobsService, BusinessJobsService, AutoApproveScheduler, ScheduledJobsProcessor],
   exports: [JobsService, BusinessJobsService],
 })

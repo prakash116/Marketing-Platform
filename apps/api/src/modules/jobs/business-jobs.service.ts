@@ -7,7 +7,9 @@ import {
   type BusinessJobListQuery,
   type ContractView,
   ContractStatus,
+  type BusinessContractListQuery,
   type CreateJobInput,
+  type RaiseDisputeInput,
   type UpdateJobInput,
   type CursorMeta,
   DeliveryStatus,
@@ -607,6 +609,98 @@ export class BusinessJobsService {
       type: NotificationType.REVISION_REQUESTED,
       title: "A revision was requested",
       body: input.feedback ?? `Changes requested for "${contract.job?.title ?? "Direct offer"}"`,
+      link: `/creator/work/${contractId}`,
+    });
+  }
+
+  // ------------------------------------------------------------------ contracts (T8)
+
+  async listContracts(
+    userId: string,
+    query: BusinessContractListQuery,
+  ): Promise<Paginated<ContractView, CursorMeta>> {
+    const business = await this.business.findProfile(userId);
+    const rows = await this.prisma.contract.findMany({
+      where: {
+        businessId: business.id,
+        ...(query.status ? { status: query.status } : {}),
+        ...(query.creatorId ? { creatorId: query.creatorId } : {}),
+      },
+      include: contractInclude,
+      orderBy: { createdAt: "desc" },
+      ...toPrismaCursor(query),
+    });
+    const page = paginateCursor(rows, query);
+    const items = await Promise.all(page.items.map((r) => this.jobs.toContractView(r)));
+    return new Paginated(items, page.meta);
+  }
+
+  /** Cancel is only possible before any payment is submitted. */
+  async cancelContract(userId: string, contractId: string): Promise<void> {
+    const business = await this.business.findProfile(userId);
+    const contract = await this.prisma.contract.findFirst({
+      where: ownedWhere(contractId, { ownerField: "businessId", ownerId: business.id }),
+      include: {
+        job: { select: { title: true } },
+        offer: { select: { title: true } },
+        creator: { select: { userId: true } },
+      },
+    });
+    if (!contract) throw contractNotFound();
+    if (contract.status !== ContractStatus.AWAITING_PAYMENT) {
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        ErrorCode.CONTRACT_INVALID_STATUS,
+        "A contract can only be cancelled before payment",
+      );
+    }
+    assertTransition(contract.status, ContractStatus.CANCELLED);
+    await this.prisma.contract.update({
+      where: { id: contractId },
+      data: { status: ContractStatus.CANCELLED },
+    });
+    await this.jobs.logStatusChange(userId, contractId, contract.status, ContractStatus.CANCELLED);
+    await this.notifications.notify({
+      userId: contract.creator.userId,
+      type: NotificationType.WORK_UPDATE,
+      title: "Contract cancelled",
+      body: `"${contract.job?.title ?? contract.offer?.title ?? "Direct offer"}" was cancelled before payment.`,
+      link: "/creator/work",
+    });
+  }
+
+  /**
+   * Raise a dispute (business side). Stored OPEN with the reason and evidence; the contract
+   * moves to DISPUTED. TODO(admin): resolution ships with the super-admin screens.
+   */
+  async raiseDispute(userId: string, contractId: string, input: RaiseDisputeInput): Promise<void> {
+    const business = await this.business.findProfile(userId);
+    const contract = await this.prisma.contract.findFirst({
+      where: ownedWhere(contractId, { ownerField: "businessId", ownerId: business.id }),
+      include: {
+        job: { select: { title: true } },
+        offer: { select: { title: true } },
+        creator: { select: { userId: true } },
+      },
+    });
+    if (!contract) throw contractNotFound();
+    assertTransition(contract.status, ContractStatus.DISPUTED);
+    if (input.mediaIds.length) await this.media.assertUsable(userId, input.mediaIds, "SAMPLE");
+    await this.prisma.$transaction([
+      this.prisma.contractDispute.create({
+        data: { contractId, raisedById: userId, reason: input.reason, mediaIds: input.mediaIds },
+      }),
+      this.prisma.contract.update({
+        where: { id: contractId },
+        data: { status: ContractStatus.DISPUTED },
+      }),
+    ]);
+    await this.jobs.logStatusChange(userId, contractId, contract.status, ContractStatus.DISPUTED);
+    await this.notifications.notify({
+      userId: contract.creator.userId,
+      type: NotificationType.DISPUTE_UPDATE,
+      title: "A dispute was raised",
+      body: `"${contract.job?.title ?? contract.offer?.title ?? "Direct offer"}" — our team will look into it.`,
       link: `/creator/work/${contractId}`,
     });
   }

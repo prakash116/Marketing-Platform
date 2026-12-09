@@ -481,6 +481,7 @@ model Contract {
   payments      Payment[]
   workItems     CreatorSample[]
   review        ContractReview?
+  disputes      ContractDispute[]
   payouts       Payout[]
   invoices      Invoice[]
 
@@ -1239,4 +1240,30 @@ model Offer {
   @@index([creatorId, status])
   @@index([status, expiresAt])
   @@map("offers")
+}
+
+enum DisputeStatus {
+  OPEN
+  RESOLVED
+
+  @@map("dispute_status")
+}
+
+/// TODO(admin): disputes are stored OPEN only; resolution comes with the super-admin screens.
+model ContractDispute {
+  id         String        @id @default(cuid())
+  contractId String        @map("contract_id")
+  /// User id of whoever raised it (business or creator).
+  raisedById String        @map("raised_by_id")
+  reason     String        @db.VarChar(1000)
+  mediaIds   String[]      @map("media_ids")
+  status     DisputeStatus @default(OPEN)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId])
+  @@index([status])
+  @@map("contract_disputes")
 }
