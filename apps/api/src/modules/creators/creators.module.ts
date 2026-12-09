@@ -3,6 +3,8 @@ import { MediaModule } from "../media/media.module";
 import { ProfileViewsModule } from "../profile-views/profile-views.module";
 import { AdminCreatorsController } from "./admin-creators.controller";
 import { AdminCreatorsService } from "./admin-creators.service";
+import { CreatorSearchController } from "./creator-search.controller";
+import { CreatorSearchService } from "./creator-search.service";
 import { CreatorSerializer } from "./creator.serializer";
 import { CreatorsController } from "./creators.controller";
 import { CreatorsService } from "./creators.service";
@@ -15,6 +17,7 @@ import { PublicCreatorsService } from "./public-creators.service";
   imports: [MediaModule, ProfileViewsModule],
   controllers: [
     CreatorsController,
+    CreatorSearchController,
     PortfolioController,
     PublicCreatorsController,
     AdminCreatorsController,
@@ -22,6 +25,7 @@ import { PublicCreatorsService } from "./public-creators.service";
   providers: [
     CreatorSerializer,
     CreatorsService,
+    CreatorSearchService,
     PortfolioService,
     PublicCreatorsService,
     AdminCreatorsService,

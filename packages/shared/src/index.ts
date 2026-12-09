@@ -3,6 +3,7 @@ export * from "./auth";
 export * from "./business";
 export * from "./chat";
 export * from "./creator";
+export * from "./creator-search";
 export * from "./dashboard";
 export * from "./enums";
 export * from "./env";
