@@ -2,7 +2,10 @@ import { type NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { PrismaService } from "../src/infra/prisma/prisma.service";
 import { seed } from "../prisma/seed";
-import { JobMatchingService } from "../src/modules/jobs/job-matching.service";
+import { getQueueToken } from "@nestjs/bullmq";
+import { type Queue } from "bullmq";
+import { QUEUES } from "../src/infra/queue/queue.constants";
+import { JOB_MATCH_JOB_NAME, JobMatchingService } from "../src/modules/jobs/job-matching.service";
 import { bearer, loginAs, testPhone } from "./utils/auth";
 import { createTestApp } from "./utils/create-test-app";
 
@@ -29,7 +32,12 @@ describe("Job matching + saved jobs (e2e)", () => {
     const login = await loginAs(app, await testPhone(app), "CREATOR");
     const me = await api().get("/api/v1/creators/me").set(bearer(login.accessToken)).expect(200);
     const id = me.body.data.id as string;
-    await prisma.creatorProfile.update({ where: { id }, data: { status: "ACTIVE", cityId } });
+    // Matches are capped per job and ranked by followers; the shared e2e DB accumulates
+    // many zero-follower creators, so rank this suite's creators first.
+    await prisma.creatorProfile.update({
+      where: { id },
+      data: { status: "ACTIVE", cityId, totalFollowers: 2_000_000_000 },
+    });
     await prisma.creatorProfileCategory.create({ data: { creatorId: id, categoryId } });
     await prisma.creatorRate.create({
       data: { creatorId: id, deliverable: "INSTA_REEL", pricePaise: ratePaise },
@@ -37,20 +45,24 @@ describe("Job matching + saved jobs (e2e)", () => {
     return { token: login.accessToken, userId: login.userId, id };
   }
 
-  async function jobMatchCount(userId: string): Promise<number> {
-    return prisma.notification.count({ where: { userId, type: "JOB_MATCH" } });
+  /** Alerts about one specific job (queued alerts from other suites may reach these users). */
+  async function jobMatchCount(userId: string, jobId: string): Promise<number> {
+    return prisma.notification.count({
+      where: { userId, type: "JOB_MATCH", link: `/creator/jobs/${jobId}` },
+    });
   }
 
-  /** The scheduled-queue worker sends the alerts; wait for them rather than racing it. */
-  async function waitForAlert(userId: string, jobId: string): Promise<void> {
-    for (let i = 0; i < 50; i += 1) {
-      const n = await prisma.notification.count({
-        where: { userId, type: "JOB_MATCH", link: `/creator/jobs/${jobId}` },
-      });
-      if (n > 0) return;
+  /** The scheduled-queue worker sends the alerts; wait for its job to finish rather than racing it. */
+  async function waitForMatchJob(jobId: string): Promise<void> {
+    const queue = app.get<Queue>(getQueueToken(QUEUES.SCHEDULED));
+    for (let i = 0; i < 300; i += 1) {
+      // removeOnComplete: the job disappears once every alert is written.
+      const job = await queue.getJob(`${JOB_MATCH_JOB_NAME}-${jobId}`);
+      if (!job) return;
+      if (await job.isFailed()) throw new Error(`job-match failed: ${job.failedReason}`);
       await new Promise((r) => setTimeout(r, 100));
     }
-    throw new Error("JOB_MATCH alert never arrived");
+    throw new Error("job-match never finished");
   }
 
   async function postJob(title: string, cityId: string | null, draft = false): Promise<string> {
@@ -102,6 +114,10 @@ describe("Job matching + saved jobs (e2e)", () => {
       where: { title: { in: ["City A reel", "Remote reel", "Too cheap"] } },
       data: { status: "CLOSED" },
     });
+    await prisma.creatorProfile.updateMany({
+      where: { userId: { in: [matchUserId, otherCityUserId] } },
+      data: { totalFollowers: 0 },
+    });
     await app.close();
   });
 
@@ -114,19 +130,19 @@ describe("Job matching + saved jobs (e2e)", () => {
       .post(`/api/v1/business/jobs/${jobId}/publish`)
       .set(bearer(businessToken))
       .expect((r) => expect([200, 201]).toContain(r.status));
-    await waitForAlert(matchUserId, jobId);
+    await waitForMatchJob(jobId);
     // A retry of the same job is a no-op.
     expect(await matching.notifyMatches(jobId)).toEqual({ notified: 0 });
 
-    expect(await jobMatchCount(matchUserId)).toBeGreaterThanOrEqual(1);
-    expect(await jobMatchCount(otherCityUserId)).toBe(0);
+    expect(await jobMatchCount(matchUserId, jobId)).toBe(1);
+    expect(await jobMatchCount(otherCityUserId, jobId)).toBe(0);
   });
 
   it("a remote job alerts both; a budget below every rate alerts nobody", async () => {
-    const before = await jobMatchCount(otherCityUserId);
     const remote = await postJob("Remote reel", null);
-    await waitForAlert(otherCityUserId, remote);
-    expect(await jobMatchCount(otherCityUserId)).toBe(before + 1);
+    await waitForMatchJob(remote);
+    expect(await jobMatchCount(otherCityUserId, remote)).toBe(1);
+    expect(await jobMatchCount(matchUserId, remote)).toBe(1);
 
     const cheap = await prisma.job.create({
       data: {
@@ -144,7 +160,10 @@ describe("Job matching + saved jobs (e2e)", () => {
         status: "OPEN",
       },
     });
-    expect(await matching.notifyMatches(cheap.id)).toEqual({ notified: 0 });
+    // Other suites' creators (no or low rates) may match; ours charge more than the budget.
+    await matching.notifyMatches(cheap.id);
+    expect(await jobMatchCount(matchUserId, cheap.id)).toBe(0);
+    expect(await jobMatchCount(otherCityUserId, cheap.id)).toBe(0);
   });
 
   it("the creator's Jobs for you uses the same matcher", async () => {

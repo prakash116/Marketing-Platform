@@ -474,3 +474,26 @@ export interface PublicJobDetail extends PublicJobCard {
   creatorTypes: string[];
   viewer: PublicJobViewer;
 }
+
+// ---------------------------------------------------------------------------------------------
+// T16c: per-job stats for the business
+// ---------------------------------------------------------------------------------------------
+
+export interface JobStats {
+  /** Unique viewers per day, summed over the job's life (the owner's own views excluded). */
+  views: number;
+  /** Applications that were not withdrawn. */
+  applications: number;
+  shortlisted: number;
+  hired: number;
+}
+
+/** A row in the business's own job list. */
+export type BusinessJobListItem = JobListItem & {
+  applicantCount: number;
+  status: JobStatus;
+  stats: JobStats;
+};
+
+/** The business's own job page. */
+export type BusinessJobDetail = JobDetail & { stats: JobStats };

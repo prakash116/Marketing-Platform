@@ -417,6 +417,7 @@ model Job {
   contracts     Contract[]
   conversations Conversation[]
   savedBy       SavedJob[]
+  views         JobView[]
 
   @@index([businessId])
   @@index([cityId])
@@ -1315,4 +1316,20 @@ model SavedJob {
   @@id([creatorId, jobId])
   @@index([creatorId, createdAt])
   @@map("saved_jobs")
+}
+
+/// T16c: one row per viewer per day on a job page (viewer = user id when logged in, else an
+/// HMAC of IP + user agent; the raw IP is never stored).
+model JobView {
+  id         String   @id @default(cuid())
+  jobId      String   @map("job_id")
+  viewerHash String   @map("viewer_hash")
+  day        DateTime @db.Date
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, viewerHash, day])
+  @@index([jobId])
+  @@map("job_views")
 }

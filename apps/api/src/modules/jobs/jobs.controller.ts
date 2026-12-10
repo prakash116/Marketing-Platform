@@ -20,6 +20,8 @@ import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import { ApiZodBody, ApiZodQuery } from "../../common/swagger/zod-openapi";
 import { idParam } from "../media/media.controller";
 import { BusinessJobsService } from "./business-jobs.service";
+import { Meta, type RequestMeta } from "../../common/utils/request-meta";
+import { JobStatsService } from "./job-stats.service";
 import { JobsService } from "./jobs.service";
 
 @ApiTags("Jobs")
@@ -30,6 +32,7 @@ export class JobsController {
   constructor(
     private readonly jobs: JobsService,
     private readonly businessJobs: BusinessJobsService,
+    private readonly stats: JobStatsService,
   ) {}
 
   @Get("jobs")
@@ -41,8 +44,14 @@ export class JobsController {
 
   @Get("jobs/:id")
   @ApiOperation({ summary: "Job detail, with myApplication if one exists" })
-  detail(@CurrentUser("id") userId: string, @Param("id", idParam) id: string) {
-    return this.jobs.getDetail(id, userId);
+  async detail(
+    @CurrentUser("id") userId: string,
+    @Param("id", idParam) id: string,
+    @Meta() meta: RequestMeta,
+  ) {
+    const job = await this.jobs.getDetail(id, userId);
+    await this.stats.recordView(id, meta, userId);
+    return job;
   }
 
   @Post("jobs/:id/apply")

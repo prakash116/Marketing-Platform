@@ -5,6 +5,8 @@ import {
   type ApplicantView,
   ApplicationStatus,
   type BusinessJobListQuery,
+  type BusinessJobDetail,
+  type BusinessJobListItem,
   type ContractView,
   ContractStatus,
   type BusinessContractListQuery,
@@ -40,6 +42,7 @@ import { ensureConversation } from "./ensure-conversation";
 import { contractInclude, jobListInclude } from "./jobs.include";
 import { JobsService } from "./jobs.service";
 import { JobMatchingService } from "./job-matching.service";
+import { JobStatsService } from "./job-stats.service";
 import { PublicJobsService } from "./public-jobs.service";
 
 const jobNotFound = () =>
@@ -61,6 +64,7 @@ export class BusinessJobsService {
     private readonly redis: RedisService,
     private readonly publicJobs: PublicJobsService,
     private readonly jobMatching: JobMatchingService,
+    private readonly jobStats: JobStatsService,
   ) {}
 
   /** Dashboard counts and the public jobs board are cached; drop both after job writes. */
@@ -239,7 +243,7 @@ export class BusinessJobsService {
 
   /** A business only ever sees detail for its own job — unlike `JobsService.getDetail`, which
    *  is also how a creator browses any OPEN job, this one is ownership-scoped. */
-  async getDetail(userId: string, jobId: string): Promise<JobDetail> {
+  async getDetail(userId: string, jobId: string): Promise<BusinessJobDetail> {
     const business = await this.business.findProfile(userId);
     const job = await this.prisma.job.findFirst({
       where: ownedWhere(jobId, { ownerField: "businessId", ownerId: business.id }),
@@ -262,13 +266,14 @@ export class BusinessJobsService {
         thumbUrl: this.media.publicUrl(m, "thumb"),
       })),
       myApplication: null,
+      stats: await this.jobStats.forJob(job.id),
     };
   }
 
   async listMine(
     userId: string,
     query: BusinessJobListQuery,
-  ): Promise<Paginated<JobListItem & { applicantCount: number; status: JobStatus }, CursorMeta>> {
+  ): Promise<Paginated<BusinessJobListItem, CursorMeta>> {
     const business = await this.business.findProfile(userId);
     const rows = await this.prisma.job.findMany({
       where: { businessId: business.id, ...(query.status ? { status: query.status } : {}) },
@@ -276,11 +281,13 @@ export class BusinessJobsService {
       orderBy: { createdAt: "desc" },
       ...toPrismaCursor(query),
     });
+    const stats = await this.jobStats.forJobs(rows.map((r) => r.id));
     return paginateCursor(
       rows.map((r) => ({
         ...this.jobs.toListItem(r),
         applicantCount: r._count.applications,
         status: r.status,
+        stats: stats.get(r.id) ?? { views: 0, applications: 0, shortlisted: 0, hired: 0 },
       })),
       query,
     );
