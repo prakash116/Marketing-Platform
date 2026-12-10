@@ -13,7 +13,9 @@ import { HttpStatus, Injectable } from "@nestjs/common";
 import { type Prisma } from "@prisma/client";
 import { AppException } from "../../common/exceptions/app.exception";
 import { Paginated, paginateCursor, toPrismaCursor } from "../../common/utils/pagination";
+import { CacheKeys } from "../../common/cache-keys";
 import { PrismaService } from "../../infra/prisma/prisma.service";
+import { RedisService } from "../../infra/redis/redis.service";
 import { MediaService } from "../media/media.service";
 import { NotificationsService } from "../notifications/notifications.service";
 
@@ -51,7 +53,13 @@ export class OffersService {
     private readonly prisma: PrismaService,
     private readonly media: MediaService,
     private readonly notifications: NotificationsService,
+    private readonly redis: RedisService,
   ) {}
+
+  /** The business dashboard caches offer counts; drop it after offer writes. */
+  private bustDashboard(businessId: string): void {
+    void this.redis.cacheDel(CacheKeys.businessDashboard(businessId));
+  }
 
   private async businessOf(userId: string) {
     const profile = await this.prisma.businessProfile.findFirst({
@@ -128,6 +136,7 @@ export class OffersService {
       body: `${business.businessName ?? "A business"} — "${input.title}"`,
       link: "/creator/jobs/offers",
     });
+    this.bustDashboard(business.id);
     return this.toView(offer);
   }
 
@@ -162,6 +171,7 @@ export class OffersService {
       data: { status: OfferStatus.WITHDRAWN, respondedAt: new Date() },
       include: offerInclude,
     });
+    this.bustDashboard(business.id);
     return this.toView(updated);
   }
 
@@ -221,6 +231,7 @@ export class OffersService {
       body: `"${offer.title}" — submit the payment so work can start.`,
       link: `/business/contracts/${accepted.contract?.id ?? ""}`,
     });
+    this.bustDashboard(offer.businessId);
     return this.toView(accepted);
   }
 
@@ -244,6 +255,7 @@ export class OffersService {
       body: `"${offer.title}" was declined by the creator.`,
       link: "/business/offers",
     });
+    this.bustDashboard(offer.businessId);
     return this.toView(updated);
   }
 

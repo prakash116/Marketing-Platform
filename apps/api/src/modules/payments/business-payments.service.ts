@@ -14,10 +14,12 @@ import { HttpStatus, Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { Paginated, paginateCursor, toPrismaCursor } from "../../common/utils/pagination";
 import { AppException } from "../../common/exceptions/app.exception";
+import { CacheKeys } from "../../common/cache-keys";
 import { ownedWhere } from "../../common/utils/ownership";
 import { ConfigService } from "../../config/config.service";
 import { SettingsService } from "../../infra/settings/settings.service";
 import { PrismaService } from "../../infra/prisma/prisma.service";
+import { RedisService } from "../../infra/redis/redis.service";
 import { AuditService } from "../audit/audit.service";
 import { BusinessService } from "../business/business.service";
 import { MediaService } from "../media/media.service";
@@ -35,6 +37,7 @@ export class BusinessPaymentsService {
     private readonly settings: SettingsService,
     private readonly config: ConfigService,
     private readonly audit: AuditService,
+    private readonly redis: RedisService,
   ) {}
 
   async paymentPage(userId: string, contractId: string): Promise<PaymentPageView> {
@@ -175,5 +178,6 @@ export class BusinessPaymentsService {
       entityId: contractId,
       data: { from: contract.status, to: ContractStatus.PAYMENT_SUBMITTED },
     });
+    void this.redis.cacheDel(CacheKeys.businessDashboard(business.id));
   }
 }

@@ -26,9 +26,11 @@ import {
 } from "@aurevia/shared";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../../common/exceptions/app.exception";
+import { CacheKeys } from "../../common/cache-keys";
 import { assertOwnedCount, ownedWhere } from "../../common/utils/ownership";
 import { Paginated, paginateCursor, toPrismaCursor } from "../../common/utils/pagination";
 import { PrismaService } from "../../infra/prisma/prisma.service";
+import { RedisService } from "../../infra/redis/redis.service";
 import { AuditService } from "../audit/audit.service";
 import { BusinessService } from "../business/business.service";
 import { MediaService } from "../media/media.service";
@@ -54,7 +56,13 @@ export class BusinessJobsService {
     private readonly jobs: JobsService,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
+    private readonly redis: RedisService,
   ) {}
+
+  /** The business dashboard caches job/contract counts; drop it after writes. */
+  private bustDashboard(businessId: string): void {
+    void this.redis.cacheDel(CacheKeys.businessDashboard(businessId));
+  }
 
   // ------------------------------------------------------------------ post / list / close
 
@@ -105,6 +113,7 @@ export class BusinessJobsService {
       },
       include: jobListInclude,
     });
+    this.bustDashboard(business.id);
     return this.jobs.toListItem(job);
   }
 
@@ -169,6 +178,7 @@ export class BusinessJobsService {
     }
     this.assertFutureDates(job.applyBy, job.deliverBy);
     await this.prisma.job.update({ where: { id: jobId }, data: { status: JobStatus.OPEN } });
+    this.bustDashboard(business.id);
     return this.getDetail(userId, jobId);
   }
 
@@ -216,6 +226,7 @@ export class BusinessJobsService {
       );
     }
     await this.prisma.job.update({ where: { id: jobId }, data: { status: JobStatus.CANCELLED } });
+    this.bustDashboard(business.id);
   }
 
   /** A business only ever sees detail for its own job — unlike `JobsService.getDetail`, which
@@ -457,6 +468,7 @@ export class BusinessJobsService {
       body: `You were hired for "${job.title}". Waiting for the business's payment.`,
       link: `/creator/jobs`,
     });
+    this.bustDashboard(business.id);
   }
 
   // ------------------------------------------------------------------ invites

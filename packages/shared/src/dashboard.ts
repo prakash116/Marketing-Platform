@@ -1,5 +1,6 @@
 import type { ConversationListItem } from "./chat";
 import type { CreatorDashboardCore } from "./creator";
+import type { CreatorSearchCard } from "./creator-search";
 import type { JobListItem } from "./jobs";
 import type { NotificationView } from "./notifications";
 
@@ -58,6 +59,71 @@ export interface PendingAction {
   dueAt: string | null;
   /** App-relative path the dashboard card links to. */
   link: string;
+}
+
+// ---------------------------------------------------------------------------------------------
+// T11 (business side): business dashboard
+// ---------------------------------------------------------------------------------------------
+
+export interface BusinessDashboardStats {
+  openJobs: number;
+  activeContracts: number;
+  /** Distinct creators with at least one contract. */
+  creatorsHired: number;
+  spendThisMonthPaise: number;
+  lifetimeSpendPaise: number;
+  /** Contracts awaiting a payment (to submit or resubmit). */
+  pendingPayments: number;
+  applicationsToReview: number;
+  connections: number;
+  unreadMessages: number;
+  unreadNotifications: number;
+}
+
+/** One calendar month (Asia/Kolkata), oldest first. */
+export interface SpendMonth {
+  /** `YYYY-MM`. */
+  month: string;
+  spendPaise: number;
+}
+
+export const BusinessPendingActionKind = {
+  APPLICATIONS_TO_REVIEW: "APPLICATIONS_TO_REVIEW",
+  PAYMENT_TO_SUBMIT: "PAYMENT_TO_SUBMIT",
+  PAYMENT_REJECTED: "PAYMENT_REJECTED",
+  DELIVERY_TO_REVIEW: "DELIVERY_TO_REVIEW",
+  OFFER_AWAITING_REPLY: "OFFER_AWAITING_REPLY",
+  CONNECTION_REQUEST: "CONNECTION_REQUEST",
+} as const;
+export type BusinessPendingActionKind =
+  (typeof BusinessPendingActionKind)[keyof typeof BusinessPendingActionKind];
+
+export interface BusinessPendingAction {
+  kind: BusinessPendingActionKind;
+  /** Job/offer title or counterpart name the card shows. */
+  title: string;
+  dueAt: string | null;
+  /** App-relative path the dashboard card links to. */
+  link: string;
+}
+
+export interface BusinessDashboard {
+  businessName: string | null;
+  slug: string | null;
+  accountType: string;
+  completionPercent: number;
+  verificationStatus: string;
+  status: string;
+  stats: BusinessDashboardStats;
+  /** Last 12 months, oldest first. */
+  spendByMonth: SpendMonth[];
+  pendingActions: BusinessPendingAction[];
+  /** Up to 3. */
+  recentMessages: ConversationListItem[];
+  /** Up to 5. */
+  recentNotifications: NotificationView[];
+  /** Up to 6, matched on the business's city and category. */
+  recommendedCreators: CreatorSearchCard[];
 }
 
 export interface CreatorDashboard extends CreatorDashboardCore {

@@ -15,9 +15,11 @@ import {
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { type Prisma } from "@prisma/client";
 import { AppException } from "../../common/exceptions/app.exception";
+import { CacheKeys } from "../../common/cache-keys";
 import { ConfigService } from "../../config/config.service";
 import { Paginated, paginateCursor, toPrismaCursor } from "../../common/utils/pagination";
 import { PrismaService } from "../../infra/prisma/prisma.service";
+import { RedisService } from "../../infra/redis/redis.service";
 import { SettingsService } from "../../infra/settings/settings.service";
 import { AuditService } from "../audit/audit.service";
 import { JobsService } from "../jobs/jobs.service";
@@ -38,6 +40,7 @@ export class AdminPaymentsService {
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
     private readonly config: ConfigService,
+    private readonly redis: RedisService,
   ) {}
 
   // ------------------------------------------------------------------ payments to verify
@@ -129,6 +132,7 @@ export class AdminPaymentsService {
       body: `Your payment for "${contractTitle}" is verified. The creator can now start work.`,
       link: `/business/contracts/${payment.contractId}`,
     });
+    void this.redis.cacheDel(CacheKeys.businessDashboard(payment.payerBusinessId));
   }
 
   async rejectPayment(
@@ -188,6 +192,7 @@ export class AdminPaymentsService {
       body: `Your payment for "${payment.contract.job?.title ?? payment.contract.offer?.title ?? "Direct offer"}" was rejected: ${input.reason}. Please submit it again with the correct UTR and screenshot.`,
       link: `/business/contracts/${payment.contractId}/payment`,
     });
+    void this.redis.cacheDel(CacheKeys.businessDashboard(payment.payerBusinessId));
   }
 
   // ------------------------------------------------------------------ payouts due
