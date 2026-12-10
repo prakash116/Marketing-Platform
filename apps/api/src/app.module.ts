@@ -34,6 +34,7 @@ import { HealthModule } from "./modules/health/health.module";
 import { JobsModule } from "./modules/jobs/jobs.module";
 import { OffersModule } from "./modules/offers/offers.module";
 import { ReviewsModule } from "./modules/reviews/reviews.module";
+import { ConnectionsModule } from "./modules/connections/connections.module";
 import { MediaModule } from "./modules/media/media.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
 import { PaymentsModule } from "./modules/payments/payments.module";
@@ -86,6 +87,7 @@ import { ProfileViewsModule } from "./modules/profile-views/profile-views.module
     JobsModule,
     OffersModule,
     ReviewsModule,
+    ConnectionsModule,
     ChatModule,
     PaymentsModule,
     ProfileViewsModule,

@@ -1,5 +1,6 @@
 import {
   ErrorCode,
+  NotificationType,
   businessSocialsSchema,
   computeBusinessCompletion,
   type BusinessVerificationView,
@@ -9,6 +10,7 @@ import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../../common/exceptions/app.exception";
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import { MediaService } from "../media/media.service";
+import { NotificationsService } from "../notifications/notifications.service";
 
 /**
  * Business side of verification only. There are deliberately no admin HTTP routes in this PR:
@@ -20,6 +22,7 @@ export class BusinessVerificationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly media: MediaService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   private async profileOf(userId: string) {
@@ -146,6 +149,19 @@ export class BusinessVerificationService {
           },
         });
       }
+    });
+    const business = await this.prisma.businessProfile.findUniqueOrThrow({
+      where: { id: businessId },
+      select: { userId: true },
+    });
+    await this.notifications.notify({
+      userId: business.userId,
+      type: NotificationType.BUSINESS_VERIFICATION_RESULT,
+      title: approved ? "Your business is verified" : "Verification not approved",
+      body: approved
+        ? "Your verified badge is now live on your public profile."
+        : `Your verification request was not approved${reason ? `: ${reason}` : "."} You can submit again.`,
+      link: "/business/settings/verification",
     });
   }
 }

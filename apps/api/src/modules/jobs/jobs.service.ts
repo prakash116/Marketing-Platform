@@ -10,6 +10,7 @@ import {
   type CursorQuery,
   type DeliveryView,
   ErrorCode,
+  NotificationType,
   type InviteView,
   type JobDetail,
   type JobListItem,
@@ -26,6 +27,7 @@ import { assertOwnedCount, ownedWhere } from "../../common/utils/ownership";
 import { type Paginated, paginateCursor, toPrismaCursor } from "../../common/utils/pagination";
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
+import { NotificationsService } from "../notifications/notifications.service";
 import { CreatorsService } from "../creators/creators.service";
 import { MediaService } from "../media/media.service";
 import { assertTransition } from "./contract-state";
@@ -53,6 +55,7 @@ export class JobsService {
     private readonly media: MediaService,
     private readonly creators: CreatorsService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // ------------------------------------------------------------------ find jobs (creator)
@@ -172,7 +175,10 @@ export class JobsService {
     input: ApplyToJobInput,
   ): Promise<MyApplicationView> {
     const creator = await this.creators.findProfile(creatorUserId);
-    const job = await this.prisma.job.findUnique({ where: { id: jobId } });
+    const job = await this.prisma.job.findUnique({
+      where: { id: jobId },
+      include: { business: { select: { userId: true } } },
+    });
     if (!job) throw jobNotFound();
     if (job.status !== JobStatus.OPEN || job.applyBy.getTime() <= Date.now()) {
       throw new AppException(
@@ -201,6 +207,13 @@ export class JobsService {
         });
         await ensureConversation(tx, { creatorId: creator.id, businessId: job.businessId, jobId });
         return created;
+      });
+      await this.notifications.notify({
+        userId: job.business.userId,
+        type: NotificationType.NEW_APPLICATION,
+        title: "New application",
+        body: `${creator.displayName ?? "A creator"} applied to "${job.title}".`,
+        link: `/business/jobs/${jobId}/applicants`,
       });
       return this.toApplicationView(application);
     } catch (err) {
@@ -293,7 +306,7 @@ export class JobsService {
     // JobInvite, so this must be findFirst (findUnique requires an exact unique-index match).
     const invite = await this.prisma.jobInvite.findFirst({
       where: ownedWhere(inviteId, { ownerField: "creatorId", ownerId: creator.id }),
-      include: { job: true },
+      include: { job: { include: { business: { select: { userId: true } } } } },
     });
     if (!invite) throw inviteNotFound();
     if (invite.status !== InviteStatus.PENDING) {
@@ -321,10 +334,21 @@ export class JobsService {
         update: { status: ApplicationStatus.SHORTLISTED },
       });
     });
+    await this.notifications.notify({
+      userId: invite.job.business.userId,
+      type: NotificationType.INVITE_ACCEPTED,
+      title: "Invite accepted",
+      body: `${creator.displayName ?? "A creator"} accepted your invite to "${invite.job.title}".`,
+      link: `/business/jobs/${invite.jobId}/applicants`,
+    });
   }
 
   async declineInvite(creatorUserId: string, inviteId: string): Promise<void> {
     const creator = await this.creators.findProfile(creatorUserId);
+    const invite = await this.prisma.jobInvite.findFirst({
+      where: ownedWhere(inviteId, { ownerField: "creatorId", ownerId: creator.id }),
+      include: { job: { include: { business: { select: { userId: true } } } } },
+    });
     const result = await this.prisma.jobInvite.updateMany({
       where: {
         ...ownedWhere(inviteId, { ownerField: "creatorId", ownerId: creator.id }),
@@ -333,6 +357,15 @@ export class JobsService {
       data: { status: InviteStatus.DECLINED },
     });
     assertOwnedCount(result, "Invite");
+    if (invite) {
+      await this.notifications.notify({
+        userId: invite.job.business.userId,
+        type: NotificationType.INVITE_DECLINED,
+        title: "Invite declined",
+        body: `${creator.displayName ?? "A creator"} declined your invite to "${invite.job.title}".`,
+        link: `/business/jobs/${invite.jobId}`,
+      });
+    }
   }
 
   // ------------------------------------------------------------------ contracts (creator)
@@ -370,6 +403,11 @@ export class JobsService {
     const creator = await this.creators.findProfile(creatorUserId);
     const contract = await this.prisma.contract.findFirst({
       where: ownedWhere(contractId, { ownerField: "creatorId", ownerId: creator.id }),
+      include: {
+        business: { select: { userId: true } },
+        job: { select: { title: true } },
+        offer: { select: { title: true } },
+      },
     });
     if (!contract) throw contractNotFound();
     if (
@@ -402,6 +440,13 @@ export class JobsService {
       contract.status,
       ContractStatus.DELIVERED,
     );
+    await this.notifications.notify({
+      userId: contract.business.userId,
+      type: NotificationType.DELIVERY_SUBMITTED,
+      title: "Work delivered",
+      body: `${creator.displayName ?? "The creator"} delivered "${contract.job?.title ?? contract.offer?.title ?? "Direct offer"}". Review it or request a revision.`,
+      link: `/business/contracts/${contractId}`,
+    });
     return this.toDeliveryView(delivery);
   }
 

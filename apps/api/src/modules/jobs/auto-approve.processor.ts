@@ -63,7 +63,9 @@ export class ScheduledJobsProcessor extends WorkerHost {
       where: { status: ContractStatus.DELIVERED, updatedAt: { lte: cutoff } },
       include: {
         job: { select: { title: true } },
+        offer: { select: { title: true } },
         creator: { select: { userId: true } },
+        business: { select: { userId: true } },
         deliveries: { orderBy: { createdAt: "desc" }, take: 1 },
       },
     });
@@ -99,6 +101,13 @@ export class ScheduledJobsProcessor extends WorkerHost {
         title: "Your work was auto-approved",
         body: `"${contract.job?.title ?? "Direct offer"}" was automatically approved after ${AUTO_APPROVE_AFTER_DAYS} days with no response. Payout is on its way.`,
         link: "/creator/earnings",
+      });
+      await this.notifications.notify({
+        userId: contract.business.userId,
+        type: NotificationType.CONTRACT_AUTO_APPROVED,
+        title: "Work auto-approved",
+        body: `"${contract.job?.title ?? contract.offer?.title ?? "Direct offer"}" was approved automatically after ${AUTO_APPROVE_AFTER_DAYS} days without a review.`,
+        link: `/business/contracts/${contract.id}`,
       });
       this.logger.log({ contractId: contract.id }, "Contract auto-approved");
     }
