@@ -302,3 +302,40 @@ export interface BusinessInvoiceView {
   totalPaise: number;
   createdAt: string;
 }
+
+// ---------------------------------------------------------------------------------------------
+// T12: spend report
+// ---------------------------------------------------------------------------------------------
+
+export const SPEND_GROUP_BYS = ["month", "creator", "job"] as const;
+export type SpendGroupBy = (typeof SPEND_GROUP_BYS)[number];
+
+export const spendReportQuerySchema = z
+  .object({
+    from: z.coerce.date().optional(),
+    to: z.coerce.date().optional(),
+    groupBy: z.enum(SPEND_GROUP_BYS).default("month"),
+  })
+  .strip()
+  .refine((q) => !q.from || !q.to || q.from.getTime() <= q.to.getTime(), {
+    message: "from must be before to",
+    path: ["to"],
+  });
+export type SpendReportQuery = z.infer<typeof spendReportQuerySchema>;
+
+export interface SpendReportRow {
+  /** Month `YYYY-MM`, creator id or job/offer id, depending on groupBy. */
+  key: string;
+  /** Month, creator display name or job title. */
+  label: string;
+  payments: number;
+  spendPaise: number;
+}
+
+export interface SpendReport {
+  groupBy: SpendGroupBy;
+  from: string | null;
+  to: string | null;
+  rows: SpendReportRow[];
+  totalPaise: number;
+}

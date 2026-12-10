@@ -1,4 +1,6 @@
 import {
+  type SpendReportQuery,
+  spendReportQuerySchema,
   type BusinessPaymentListQuery,
   businessPaymentListQuerySchema,
   type InvoiceListQuery,
@@ -7,13 +9,25 @@ import {
   UserRole,
   submitPaymentSchema,
 } from "@aurevia/shared";
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+  Res,
+} from "@nestjs/common";
+import { type Response } from "express";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser, Roles } from "../../common/decorators";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import { ApiZodBody, ApiZodQuery } from "../../common/swagger/zod-openapi";
 import { idParam } from "../media/media.controller";
 import { BusinessInvoicesService } from "./business-invoices.service";
+import { SpendReportService } from "./spend-report.service";
 import { BusinessPaymentsService } from "./business-payments.service";
 
 @ApiTags("Business Payments")
@@ -52,6 +66,7 @@ export class BusinessBillingController {
   constructor(
     private readonly payments: BusinessPaymentsService,
     private readonly invoices: BusinessInvoicesService,
+    private readonly spend: SpendReportService,
   ) {}
 
   @Get("contracts/:id/payment-summary")
@@ -93,6 +108,31 @@ export class BusinessBillingController {
     @Query(new ZodValidationPipe(invoiceListQuerySchema)) query: InvoiceListQuery,
   ) {
     return this.invoices.list(userId, query);
+  }
+
+  @Get("businesses/me/reports/spend")
+  @ApiZodQuery(spendReportQuerySchema)
+  @ApiOperation({ summary: "Spend report grouped by month, creator or job" })
+  spendReport(
+    @CurrentUser("id") userId: string,
+    @Query(new ZodValidationPipe(spendReportQuerySchema)) query: SpendReportQuery,
+  ) {
+    return this.spend.report(userId, query);
+  }
+
+  @Get("businesses/me/reports/spend.csv")
+  @ApiZodQuery(spendReportQuerySchema)
+  @ApiOperation({ summary: "Spend report as a CSV download" })
+  async spendReportCsv(
+    @CurrentUser("id") userId: string,
+    @Query(new ZodValidationPipe(spendReportQuerySchema)) query: SpendReportQuery,
+    @Res() res: Response,
+  ) {
+    const csv = await this.spend.csv(userId, query);
+    res
+      .type("text/csv; charset=utf-8")
+      .setHeader("Content-Disposition", 'attachment; filename="spend-report.csv"')
+      .send(csv);
   }
 
   @Get("invoices/:id/pdf")

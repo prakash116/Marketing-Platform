@@ -12,6 +12,7 @@ import {
   BusinessPaymentsController,
 } from "./business-payments.controller";
 import { BusinessPaymentsService } from "./business-payments.service";
+import { SpendReportService } from "./spend-report.service";
 import { EarningsController } from "./earnings.controller";
 import { EarningsService } from "./earnings.service";
 
@@ -24,6 +25,7 @@ import { EarningsService } from "./earnings.service";
     AdminPaymentsController,
   ],
   providers: [
+    SpendReportService,
     BusinessPaymentsService,
     BusinessInvoicesService,
     EarningsService,
