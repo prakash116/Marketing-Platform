@@ -8,10 +8,11 @@ import {
   type MessageView,
   NotificationType,
   type SendMessageInput,
+  type StartConversationInput,
   maskContactDetails,
 } from "@aurevia/shared";
 import { HttpStatus, Injectable } from "@nestjs/common";
-import { type Message, type Prisma } from "@prisma/client";
+import { type Message, Prisma } from "@prisma/client";
 import { AppException } from "../../common/exceptions/app.exception";
 import { type Paginated, paginateCursor, toPrismaCursor } from "../../common/utils/pagination";
 import { PrismaService } from "../../infra/prisma/prisma.service";
@@ -26,6 +27,11 @@ const include = {
 } satisfies Prisma.ConversationInclude;
 
 type ConversationWithRelations = Prisma.ConversationGetPayload<{ include: typeof include }>;
+
+const forbiddenStart = () =>
+  new AppException(HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN, "No profile for this role");
+const counterpartNotFound = () =>
+  new AppException(HttpStatus.NOT_FOUND, ErrorCode.PROFILE_NOT_FOUND, "Profile not found");
 
 @Injectable()
 export class ChatService {
@@ -69,6 +75,143 @@ export class ChatService {
 
     const items = await Promise.all(rows.map((c) => this.toListItem(c, userId)));
     return paginateCursor(items, query);
+  }
+
+  /**
+   * T13a: start (or reuse) the one conversation between a business and a creator. Allowed only
+   * when a relation already exists: an application, an invite, an offer, a contract, or an
+   * accepted connection. The optional context (job/offer/contract) is attached when the pair's
+   * conversation is created, and ignored when one already exists.
+   */
+  async start(userId: string, input: StartConversationInput): Promise<ConversationListItem> {
+    let creatorId: string;
+    let businessId: string;
+    if (input.creatorId) {
+      const business = await this.prisma.businessProfile.findFirst({
+        where: { userId, deletedAt: null },
+        select: { id: true },
+      });
+      if (!business) throw forbiddenStart();
+      const creator = await this.prisma.creatorProfile.findFirst({
+        where: { id: input.creatorId, status: "ACTIVE", user: { deletedAt: null } },
+        select: { id: true },
+      });
+      if (!creator) throw counterpartNotFound();
+      creatorId = creator.id;
+      businessId = business.id;
+    } else {
+      const creator = await this.prisma.creatorProfile.findUnique({
+        where: { userId },
+        select: { id: true },
+      });
+      if (!creator) throw forbiddenStart();
+      const business = await this.prisma.businessProfile.findFirst({
+        where: { id: input.businessId, deletedAt: null, user: { deletedAt: null } },
+        select: { id: true },
+      });
+      if (!business) throw counterpartNotFound();
+      creatorId = creator.id;
+      businessId = business.id;
+    }
+
+    await this.assertRelated(creatorId, businessId);
+
+    const existing = await this.prisma.conversation.findFirst({
+      where: { creatorId, businessId },
+      include,
+      orderBy: [{ lastMessageAt: "desc" }, { createdAt: "desc" }],
+    });
+    if (existing) return this.toListItem(existing, userId);
+
+    const context = await this.resolveContext(creatorId, businessId, input.context);
+    try {
+      const created = await this.prisma.conversation.create({
+        data: { creatorId, businessId, ...context },
+        include,
+      });
+      return this.toListItem(created, userId);
+    } catch (err) {
+      // Two concurrent starts: fall back to the row the other request created.
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+        const row = await this.prisma.conversation.findFirstOrThrow({
+          where: { creatorId, businessId },
+          include,
+        });
+        return this.toListItem(row, userId);
+      }
+      throw err;
+    }
+  }
+
+  /** Any application, invite, offer, contract or accepted connection between the pair. */
+  private async assertRelated(creatorId: string, businessId: string): Promise<void> {
+    const [application, invite, offer, contract, connection] = await Promise.all([
+      this.prisma.jobApplication.findFirst({
+        where: { creatorId, job: { businessId }, status: { not: "WITHDRAWN" } },
+        select: { id: true },
+      }),
+      this.prisma.jobInvite.findFirst({
+        where: { creatorId, job: { businessId } },
+        select: { id: true },
+      }),
+      this.prisma.offer.findFirst({ where: { creatorId, businessId }, select: { id: true } }),
+      this.prisma.contract.findFirst({ where: { creatorId, businessId }, select: { id: true } }),
+      this.prisma.connection.findFirst({
+        where: {
+          status: "ACCEPTED",
+          OR: [
+            {
+              requester: { creatorProfile: { id: creatorId } },
+              addressee: { businessProfile: { id: businessId } },
+            },
+            {
+              requester: { businessProfile: { id: businessId } },
+              addressee: { creatorProfile: { id: creatorId } },
+            },
+          ],
+        },
+        select: { id: true },
+      }),
+    ]);
+    if (!application && !invite && !offer && !contract && !connection) {
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        ErrorCode.FORBIDDEN,
+        "You can message once there is an application, invite, offer, contract or connection between you",
+      );
+    }
+  }
+
+  /** Validate the context belongs to this pair; silently drop anything that does not. */
+  private async resolveContext(
+    creatorId: string,
+    businessId: string,
+    context?: StartConversationInput["context"],
+  ): Promise<{ jobId?: string; contractId?: string }> {
+    if (!context) return {};
+    if (context.contractId) {
+      const contract = await this.prisma.contract.findFirst({
+        where: { id: context.contractId, creatorId, businessId },
+        select: { id: true, jobId: true },
+      });
+      if (contract) return { contractId: contract.id, jobId: contract.jobId ?? undefined };
+    }
+    if (context.offerId) {
+      const offer = await this.prisma.offer.findFirst({
+        where: { id: context.offerId, creatorId, businessId },
+        select: { contract: { select: { id: true } } },
+      });
+      if (offer?.contract) return { contractId: offer.contract.id };
+      return {};
+    }
+    if (context.jobId) {
+      const job = await this.prisma.job.findFirst({
+        where: { id: context.jobId, businessId },
+        select: { id: true },
+      });
+      if (job) return { jobId: job.id };
+    }
+    return {};
   }
 
   async getMessages(

@@ -2,9 +2,11 @@ import {
   type ConversationListQuery,
   type MessageListQuery,
   type SendMessageInput,
+  type StartConversationInput,
   conversationListQuerySchema,
   messageListQuerySchema,
   sendMessageSchema,
+  startConversationSchema,
 } from "@aurevia/shared";
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
@@ -28,6 +30,19 @@ export class ChatController {
     @Query(new ZodValidationPipe(conversationListQuerySchema)) query: ConversationListQuery,
   ) {
     return this.chat.list(userId, query);
+  }
+
+  @Post()
+  @HttpCode(HttpStatus.OK)
+  @ApiZodBody(startConversationSchema)
+  @ApiOperation({
+    summary: "Start (or reuse) the conversation with a creator/business you have a relation with",
+  })
+  start(
+    @CurrentUser("id") userId: string,
+    @Body(new ZodValidationPipe(startConversationSchema)) body: StartConversationInput,
+  ) {
+    return this.chat.start(userId, body);
   }
 
   @Get(":id/messages")

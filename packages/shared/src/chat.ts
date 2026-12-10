@@ -120,3 +120,32 @@ export interface ConversationDetail {
   contractId: string | null;
   counterpart: ChatParticipant;
 }
+
+// ---------------------------------------------------------------------------------------------
+// T13a: starting a conversation
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * A business passes `creatorId`, a creator passes `businessId`. The server only opens the
+ * conversation when a relation exists between the pair (application, invite, offer, contract
+ * or accepted connection) and reuses the pair's existing conversation when there is one.
+ */
+export const startConversationSchema = z
+  .object({
+    creatorId: cuidSchema.optional(),
+    businessId: cuidSchema.optional(),
+    context: z
+      .object({
+        jobId: cuidSchema.optional(),
+        offerId: cuidSchema.optional(),
+        contractId: cuidSchema.optional(),
+      })
+      .strip()
+      .optional(),
+  })
+  .strip()
+  .refine((v) => (v.creatorId ? !v.businessId : !!v.businessId), {
+    message: "Pass exactly one of creatorId or businessId",
+    path: ["creatorId"],
+  });
+export type StartConversationInput = z.infer<typeof startConversationSchema>;
