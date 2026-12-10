@@ -15,6 +15,7 @@ import {
 } from "@aurevia/shared";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { Prisma, type BusinessProfile } from "@prisma/client";
+import { PublicBusinessService } from "./public-business.service";
 import { AppException } from "../../common/exceptions/app.exception";
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import { MediaService } from "../media/media.service";
@@ -47,6 +48,7 @@ export class BusinessProfileService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly media: MediaService,
+    private readonly publicBusiness: PublicBusinessService,
   ) {}
 
   private async load(userId: string): Promise<FullProfile> {
@@ -93,6 +95,7 @@ export class BusinessProfileService {
       },
       include,
     });
+    await this.publicBusiness.bust(updated.slug);
     return this.toView(await this.recomputeCompletion(updated));
   }
 
@@ -124,6 +127,8 @@ export class BusinessProfileService {
         data: { slug, slugChangedAt: profile.slug ? new Date() : null },
         include,
       });
+      await this.publicBusiness.bust(profile.slug);
+      await this.publicBusiness.bust(slug);
       return this.toView(updated);
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {

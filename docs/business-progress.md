@@ -15,3 +15,4 @@ One line per task (see the task list in the brief).
 - T10: reviews both ways — BusinessReview model (creator→business, 1 per approved contract, text ≤500), review-creator/review-business/reviews endpoints, cached ratingAvg/ratingCount on both profiles; e2e reviews (5).
 - T11: business dashboard API — GET /businesses/me/dashboard (stats, 12-month IST spend series, pending actions, recent messages/notifications, recommended creators via creator search), Redis cache 60s busted on job/offer/payment writes; e2e business-dashboard (5).
 - T12: spend report — GET /businesses/me/reports/spend (groupBy month|creator|job, from/to window, exact paise) + spend.csv download; e2e spend-report (5).
+- T13: public business profile — GET /public/businesses/:slug (allow-list serializer, stats, open jobs, collaborations, creator reviews, connections, viewer state), Redis 10 min busted on profile writes, profileViews counter, 404 for draft/deleted; e2e public-business (4).

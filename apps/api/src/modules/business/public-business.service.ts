@@ -1,0 +1,254 @@
+import {
+  BUSINESS_ACCOUNT_TYPES,
+  type BusinessAccountType,
+  ErrorCode,
+  type PublicBusinessPerson,
+  type PublicBusinessProfile,
+  type PublicViewerState,
+  TEAM_SIZE_LABELS,
+} from "@aurevia/shared";
+import { HttpStatus, Injectable } from "@nestjs/common";
+import { CacheKeys, CacheTtl } from "../../common/cache-keys";
+import { AppException } from "../../common/exceptions/app.exception";
+import { PrismaService } from "../../infra/prisma/prisma.service";
+import { RedisService } from "../../infra/redis/redis.service";
+import { MediaService } from "../media/media.service";
+
+const ANONYMOUS: PublicViewerState = {
+  isSelf: false,
+  role: "anonymous",
+  connectionStatus: "none",
+  canMessage: false,
+};
+
+const ACCOUNT_TYPE_LABELS: Record<BusinessAccountType, string> = {
+  BUSINESS: "Business",
+  AGENCY: "Agency",
+};
+
+const notFound = () =>
+  new AppException(HttpStatus.NOT_FOUND, ErrorCode.PROFILE_NOT_FOUND, "Business not found");
+
+@Injectable()
+export class PublicBusinessService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly redis: RedisService,
+    private readonly media: MediaService,
+  ) {}
+
+  /**
+   * Only ACTIVE, non-deleted businesses with a slug. Cached 10 min; profile writes bust it.
+   * The viewer state is layered per request, outside the cache. Views are counted on every
+   * request except the owner's own.
+   */
+  async getProfile(rawSlug: string, viewerUserId?: string): Promise<PublicBusinessProfile> {
+    const slug = rawSlug.trim().toLowerCase();
+    type Cached = Omit<PublicBusinessProfile, "viewer"> & { businessId: string; userId: string };
+    let cached = await this.redis.cacheGet<Cached>(CacheKeys.publicBusiness(slug));
+
+    if (!cached) {
+      cached = await this.build(slug);
+      await this.redis.cacheSet(CacheKeys.publicBusiness(slug), cached, CacheTtl.publicBusiness);
+    }
+
+    const { businessId, userId: ownerUserId, ...body } = cached;
+    if (viewerUserId !== ownerUserId) {
+      // Fire-and-forget: a lost increment is fine, a failed view must not fail the page.
+      void this.prisma.businessProfile
+        .update({ where: { id: businessId }, data: { profileViews: { increment: 1 } } })
+        .catch(() => undefined);
+    }
+    return { ...body, viewer: await this.viewerState(ownerUserId, viewerUserId) };
+  }
+
+  /** Drop the cached public page; call after any profile-visible write. */
+  async bust(slug: string | null): Promise<void> {
+    if (slug) await this.redis.cacheDel(CacheKeys.publicBusiness(slug.toLowerCase()));
+  }
+
+  private async build(slug: string) {
+    const profile = await this.prisma.businessProfile.findFirst({
+      where: {
+        slug,
+        status: "ACTIVE",
+        deletedAt: null,
+        user: { deletedAt: null, status: "ACTIVE" },
+      },
+      include: {
+        logo: true,
+        cover: true,
+        city: { select: { name: true, state: true } },
+        categoryRef: { select: { name: true } },
+      },
+    });
+    if (!profile) throw notFound();
+
+    const [jobsPosted, hired, openJobs, collaborations, reviews, connections, preview] =
+      await Promise.all([
+        this.prisma.job.count({
+          where: { businessId: profile.id, status: { notIn: ["DRAFT", "CANCELLED"] } },
+        }),
+        this.prisma.contract.groupBy({ by: ["creatorId"], where: { businessId: profile.id } }),
+        this.prisma.job.findMany({
+          where: { businessId: profile.id, status: "OPEN", applyBy: { gt: new Date() } },
+          include: { city: { select: { name: true } } },
+          orderBy: { createdAt: "desc" },
+          take: 5,
+        }),
+        this.prisma.contract.findMany({
+          where: {
+            businessId: profile.id,
+            status: { in: ["APPROVED", "PAYOUT_PENDING", "PAID_OUT"] },
+            creator: { status: "ACTIVE", user: { deletedAt: null } },
+          },
+          include: {
+            creator: { select: { displayName: true, username: true, avatar: true } },
+            job: { select: { title: true } },
+            offer: { select: { title: true } },
+          },
+          orderBy: { updatedAt: "desc" },
+          take: 6,
+        }),
+        this.prisma.businessReview.findMany({
+          where: { businessId: profile.id },
+          include: {
+            creator: { select: { displayName: true, username: true, avatar: true } },
+          },
+          orderBy: { createdAt: "desc" },
+          take: 5,
+        }),
+        this.prisma.connection.count({
+          where: {
+            status: "ACCEPTED",
+            OR: [{ requesterId: profile.userId }, { addresseeId: profile.userId }],
+          },
+        }),
+        this.prisma.connection.findMany({
+          where: {
+            status: "ACCEPTED",
+            OR: [{ requesterId: profile.userId }, { addresseeId: profile.userId }],
+          },
+          orderBy: { respondedAt: "desc" },
+          take: 8,
+          include: {
+            requester: { include: { creatorProfile: { include: { avatar: true } } } },
+            addressee: { include: { creatorProfile: { include: { avatar: true } } } },
+          },
+        }),
+      ]);
+
+    const person = (c: {
+      displayName: string | null;
+      username: string | null;
+      avatar: Parameters<MediaService["publicUrl"]>[0];
+    }): PublicBusinessPerson => ({
+      name: c.displayName ?? c.username ?? "Creator",
+      username: c.username,
+      avatarUrl: this.media.publicUrl(c.avatar),
+    });
+
+    // Allow-list serializer: nothing private (street address, billing, GSTIN,
+    // phone, invoice email, onboarding/internal state) ever enters the payload.
+    return {
+      businessId: profile.id,
+      userId: profile.userId,
+      slug,
+      businessName: profile.businessName ?? "Business",
+      accountType: profile.accountType,
+      accountTypeLabel:
+        ACCOUNT_TYPE_LABELS[profile.accountType] ?? ACCOUNT_TYPE_LABELS[BUSINESS_ACCOUNT_TYPES[0]],
+      logoUrl: this.media.publicUrl(profile.logo),
+      coverUrl: this.media.publicUrl(profile.cover),
+      tagline: profile.tagline,
+      about: profile.about,
+      category: profile.categoryRef?.name ?? null,
+      city: profile.city,
+      website: profile.website,
+      socials: (profile.socials ?? {}) as Record<string, string>,
+      foundedYear: profile.foundedYear,
+      teamSize: profile.teamSize,
+      teamSizeLabel: profile.teamSize ? TEAM_SIZE_LABELS[profile.teamSize] : null,
+      languages: profile.languages,
+      isVerified: profile.verificationStatus === "VERIFIED",
+      stats: {
+        jobsPosted,
+        creatorsHired: hired.length,
+        rating:
+          profile.ratingCount > 0
+            ? { average: Math.round(profile.ratingAvg * 10) / 10, count: profile.ratingCount }
+            : null,
+      },
+      openJobs: openJobs.map((j) => ({
+        id: j.id,
+        title: j.title,
+        budgetMinPaise: j.budgetMinPaise,
+        budgetMaxPaise: j.budgetMaxPaise,
+        deliverables: j.deliverables,
+        applyBy: j.applyBy.toISOString(),
+        cityName: j.city?.name ?? null,
+      })),
+      collaborations: collaborations.map((c) => ({
+        creator: person(c.creator),
+        title: c.job?.title ?? c.offer?.title ?? "Direct offer",
+        completedAt: c.updatedAt.toISOString(),
+      })),
+      reviews: reviews.map((r) => ({
+        rating: r.rating,
+        text: r.text,
+        createdAt: r.createdAt.toISOString(),
+        creator: person(r.creator),
+      })),
+      connections,
+      connectionsPreview: preview.map((c) => {
+        const other = c.requesterId === profile.userId ? c.addressee : c.requester;
+        const creator = other.creatorProfile;
+        return {
+          name: creator?.displayName ?? creator?.username ?? "Member",
+          username: creator?.username ?? null,
+          avatarUrl: this.media.publicUrl(creator?.avatar ?? null),
+        };
+      }),
+    };
+  }
+
+  /** Per-viewer, never cached. */
+  private async viewerState(
+    ownerUserId: string,
+    viewerUserId?: string,
+  ): Promise<PublicViewerState> {
+    if (!viewerUserId) return ANONYMOUS;
+    if (viewerUserId === ownerUserId) {
+      return { isSelf: true, role: "business", connectionStatus: "none", canMessage: false };
+    }
+    const [viewer, connection] = await Promise.all([
+      this.prisma.user.findUnique({ where: { id: viewerUserId }, select: { activeRole: true } }),
+      this.prisma.connection.findFirst({
+        where: {
+          OR: [
+            { requesterId: viewerUserId, addresseeId: ownerUserId },
+            { requesterId: ownerUserId, addresseeId: viewerUserId },
+          ],
+        },
+        select: { status: true },
+      }),
+    ]);
+    const role: PublicViewerState["role"] =
+      viewer?.activeRole === "BUSINESS"
+        ? "business"
+        : viewer?.activeRole === "ADMIN"
+          ? "admin"
+          : "creator";
+    const connectionStatus: PublicViewerState["connectionStatus"] =
+      connection?.status === "ACCEPTED"
+        ? "accepted"
+        : connection?.status === "PENDING"
+          ? "pending"
+          : connection?.status === "BLOCKED"
+            ? "blocked"
+            : "none";
+    // A creator can message a business they have a relation with; connected either way works.
+    const canMessage = connectionStatus === "accepted";
+    return { isSelf: false, role, connectionStatus, canMessage };
+  }
+}

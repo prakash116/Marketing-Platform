@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { GSTIN_REGEX } from "./creator";
+import { GSTIN_REGEX, type PublicViewerState } from "./creator";
 import { cuidSchema } from "./schemas";
 
 export const BUSINESS_LIMITS = {
@@ -296,4 +296,68 @@ export interface ShortlistSummary {
   name: string;
   creatorCount: number;
   updatedAt: string;
+}
+
+// ---------------------------------------------------------------------------------------------
+// T13: public business profile
+// ---------------------------------------------------------------------------------------------
+
+export interface PublicBusinessJob {
+  id: string;
+  title: string;
+  budgetMinPaise: number;
+  budgetMaxPaise: number;
+  deliverables: string[];
+  applyBy: string;
+  cityName: string | null;
+}
+
+export interface PublicBusinessPerson {
+  name: string;
+  username: string | null;
+  avatarUrl: string | null;
+}
+
+export interface PublicBusinessCollaboration {
+  creator: PublicBusinessPerson;
+  title: string;
+  completedAt: string;
+}
+
+export interface PublicBusinessReview {
+  rating: number;
+  text: string | null;
+  createdAt: string;
+  creator: PublicBusinessPerson;
+}
+
+export interface PublicBusinessProfile {
+  slug: string;
+  businessName: string;
+  accountType: BusinessAccountType;
+  accountTypeLabel: string;
+  logoUrl: string | null;
+  coverUrl: string | null;
+  tagline: string | null;
+  about: string | null;
+  category: string | null;
+  city: { name: string; state: string } | null;
+  website: string | null;
+  socials: Record<string, string>;
+  foundedYear: number | null;
+  teamSize: TeamSize | null;
+  teamSizeLabel: string | null;
+  languages: string[];
+  isVerified: boolean;
+  stats: {
+    jobsPosted: number;
+    creatorsHired: number;
+    rating: { average: number; count: number } | null;
+  };
+  openJobs: PublicBusinessJob[];
+  collaborations: PublicBusinessCollaboration[];
+  reviews: PublicBusinessReview[];
+  connections: number;
+  connectionsPreview: PublicBusinessPerson[];
+  viewer: PublicViewerState;
 }

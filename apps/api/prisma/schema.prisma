@@ -282,6 +282,8 @@ model BusinessProfile {
   status             BusinessStatus     @default(DRAFT)
   /// Set by admins when suspending or re-activating.
   statusReason       String?            @map("status_reason")
+  /// Lifetime public profile views (coarse counter; per-day analytics are creator-only).
+  profileViews       Int                @default(0) @map("profile_views")
   /// Wizard progress 0-5.
   onboardingStep        Int       @default(0) @map("onboarding_step")
   onboardingCompletedAt DateTime? @map("onboarding_completed_at") @db.Timestamptz(3)
