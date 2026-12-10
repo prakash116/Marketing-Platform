@@ -39,6 +39,7 @@ import { assertTransition } from "./contract-state";
 import { ensureConversation } from "./ensure-conversation";
 import { contractInclude, jobListInclude } from "./jobs.include";
 import { JobsService } from "./jobs.service";
+import { PublicJobsService } from "./public-jobs.service";
 
 const jobNotFound = () =>
   new AppException(HttpStatus.NOT_FOUND, ErrorCode.PROFILE_NOT_FOUND, "Job not found");
@@ -57,11 +58,13 @@ export class BusinessJobsService {
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
     private readonly redis: RedisService,
+    private readonly publicJobs: PublicJobsService,
   ) {}
 
-  /** The business dashboard caches job/contract counts; drop it after writes. */
-  private bustDashboard(businessId: string): void {
+  /** Dashboard counts and the public jobs board are cached; drop both after job writes. */
+  private bustDashboard(businessId: string, jobId?: string): void {
     void this.redis.cacheDel(CacheKeys.businessDashboard(businessId));
+    void this.publicJobs.bust(jobId);
   }
 
   // ------------------------------------------------------------------ post / list / close
@@ -159,6 +162,7 @@ export class BusinessJobsService {
       );
     }
     await this.prisma.job.update({ where: { id: jobId }, data: { ...input } });
+    this.bustDashboard(job.businessId, jobId);
     return this.getDetail(userId, jobId);
   }
 
@@ -178,7 +182,7 @@ export class BusinessJobsService {
     }
     this.assertFutureDates(job.applyBy, job.deliverBy);
     await this.prisma.job.update({ where: { id: jobId }, data: { status: JobStatus.OPEN } });
-    this.bustDashboard(business.id);
+    this.bustDashboard(business.id, jobId);
     return this.getDetail(userId, jobId);
   }
 
@@ -226,7 +230,7 @@ export class BusinessJobsService {
       );
     }
     await this.prisma.job.update({ where: { id: jobId }, data: { status: JobStatus.CANCELLED } });
-    this.bustDashboard(business.id);
+    this.bustDashboard(business.id, jobId);
   }
 
   /** A business only ever sees detail for its own job — unlike `JobsService.getDetail`, which
@@ -285,6 +289,7 @@ export class BusinessJobsService {
       data: { status: JobStatus.CLOSED },
     });
     assertOwnedCount(result, "Job");
+    this.bustDashboard(business.id, jobId);
   }
 
   // ------------------------------------------------------------------ applicants / hire
@@ -468,7 +473,7 @@ export class BusinessJobsService {
       body: `You were hired for "${job.title}". Waiting for the business's payment.`,
       link: `/creator/jobs`,
     });
-    this.bustDashboard(business.id);
+    this.bustDashboard(business.id, jobId);
   }
 
   // ------------------------------------------------------------------ invites

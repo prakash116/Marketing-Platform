@@ -390,3 +390,87 @@ export const raiseDisputeSchema = z.object({
   mediaIds: z.array(cuidSchema).max(5).default([]),
 });
 export type RaiseDisputeInput = z.infer<typeof raiseDisputeSchema>;
+
+// ---------------------------------------------------------------------------------------------
+// T16a: public jobs board
+// ---------------------------------------------------------------------------------------------
+
+export const PUBLIC_JOB_SORTS = ["newest", "budget_high", "apply_by"] as const;
+export type PublicJobSort = (typeof PUBLIC_JOB_SORTS)[number];
+export const POSTED_WITHIN = ["24h", "7d", "30d"] as const;
+export type PostedWithin = (typeof POSTED_WITHIN)[number];
+
+export const publicJobListQuerySchema = cursorQuerySchema
+  .extend({
+    q: z.string().trim().min(1).max(100).optional(),
+    cityId: cuidSchema.optional(),
+    /** Jobs with no city (work from anywhere). */
+    remote: z
+      .enum(["true", "false"])
+      .transform((v) => v === "true")
+      .optional(),
+    categoryId: cuidSchema.optional(),
+    creatorTypeId: cuidSchema.optional(),
+    deliverable: z.enum(enumValues(Deliverable)).optional(),
+    budgetMin: z.coerce.number().int().min(0).optional(),
+    budgetMax: z.coerce.number().int().min(0).optional(),
+    postedWithin: z.enum(POSTED_WITHIN).optional(),
+    sort: z.enum(PUBLIC_JOB_SORTS).default("newest"),
+  })
+  .strip();
+export type PublicJobListQuery = z.infer<typeof publicJobListQuerySchema>;
+
+/** URL slug for SEO: `<id>-<title-slug>`. The id is a cuid and never contains a hyphen. */
+export function jobSlug(id: string, title: string): string {
+  const titleSlug = title
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60)
+    .replace(/-+$/, "");
+  return titleSlug ? `${id}-${titleSlug}` : id;
+}
+
+/** Accepts a bare id or an `<id>-<title-slug>` URL segment. */
+export function jobIdFromSlug(slugOrId: string): string {
+  return slugOrId.split("-")[0] ?? slugOrId;
+}
+
+export interface PublicJobBusinessCard {
+  name: string;
+  slug: string | null;
+  logoUrl: string | null;
+  isVerified: boolean;
+  city: string | null;
+  rating: { average: number; count: number } | null;
+}
+
+export interface PublicJobCard {
+  id: string;
+  slug: string;
+  title: string;
+  business: PublicJobBusinessCard;
+  city: JobCityView | null;
+  deliverables: Deliverable[];
+  budgetMinPaise: number;
+  budgetMaxPaise: number;
+  applyBy: string;
+  createdAt: string;
+}
+
+export interface PublicJobViewer {
+  isOwner: boolean;
+  canApply: boolean;
+  alreadyApplied: boolean;
+}
+
+export interface PublicJobDetail extends PublicJobCard {
+  description: string;
+  creatorsNeeded: number;
+  deliverBy: string;
+  categories: string[];
+  creatorTypes: string[];
+  viewer: PublicJobViewer;
+}

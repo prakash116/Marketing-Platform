@@ -11,6 +11,8 @@ import { BusinessJobsController } from "./business-jobs.controller";
 import { BusinessJobsService } from "./business-jobs.service";
 import { JobsController } from "./jobs.controller";
 import { JobsService } from "./jobs.service";
+import { PublicJobsController } from "./public-jobs.controller";
+import { PublicJobsService } from "./public-jobs.service";
 
 @Module({
   imports: [
@@ -20,8 +22,19 @@ import { JobsService } from "./jobs.service";
     NotificationsModule,
     BullModule.registerQueue({ name: QUEUES.SCHEDULED }),
   ],
-  controllers: [JobsController, BusinessJobsController, BusinessContractsController],
-  providers: [JobsService, BusinessJobsService, AutoApproveScheduler, ScheduledJobsProcessor],
-  exports: [JobsService, BusinessJobsService],
+  controllers: [
+    JobsController,
+    BusinessJobsController,
+    BusinessContractsController,
+    PublicJobsController,
+  ],
+  providers: [
+    JobsService,
+    BusinessJobsService,
+    PublicJobsService,
+    AutoApproveScheduler,
+    ScheduledJobsProcessor,
+  ],
+  exports: [JobsService, BusinessJobsService, PublicJobsService],
 })
 export class JobsModule {}

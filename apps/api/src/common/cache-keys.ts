@@ -5,6 +5,9 @@ export const CacheKeys = {
   creatorSearch: (hash: string) => `search:creators:${hash}`,
   publicBusiness: (slug: string) => `public:business:${slug.toLowerCase()}`,
   businessDashboard: (businessId: string) => `dashboard:business:${businessId}`,
+  publicJobsVersion: () => "public:jobs:ver",
+  publicJobsList: (version: number, hash: string) => `public:jobs:v${version}:${hash}`,
+  publicJob: (jobId: string) => `public:job:${jobId}`,
 } as const;
 
 export const CacheTtl = {
@@ -13,4 +16,5 @@ export const CacheTtl = {
   creatorSearch: 2 * 60,
   publicBusiness: 10 * 60,
   businessDashboard: 60,
+  publicJobs: 2 * 60,
 } as const;

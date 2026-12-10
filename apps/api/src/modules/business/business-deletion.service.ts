@@ -184,5 +184,7 @@ export class BusinessDeletionService {
     const keys = [CacheKeys.businessDashboard(businessId)];
     if (slug) keys.push(CacheKeys.publicBusiness(slug));
     await this.redis.cacheDel(...keys);
+    // Its jobs leave (or rejoin) the public board.
+    await this.redis.bumpCacheVersion(CacheKeys.publicJobsVersion());
   }
 }
