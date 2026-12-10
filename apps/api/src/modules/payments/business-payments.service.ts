@@ -1,12 +1,18 @@
 import {
   buildUpiLink,
+  type BusinessPaymentListQuery,
+  type BusinessPaymentView,
   computePaymentBreakdown,
   ContractStatus,
+  type CursorMeta,
   ErrorCode,
   type PaymentPageView,
+  splitGst,
   type SubmitPaymentInput,
 } from "@aurevia/shared";
 import { HttpStatus, Injectable } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import { Paginated, paginateCursor, toPrismaCursor } from "../../common/utils/pagination";
 import { AppException } from "../../common/exceptions/app.exception";
 import { ownedWhere } from "../../common/utils/ownership";
 import { ConfigService } from "../../config/config.service";
@@ -43,20 +49,67 @@ export class BusinessPaymentsService {
     const breakdown = computePaymentBreakdown(contract.agreedPaise, rates);
     const companyUpiId = this.config.get("COMPANY_UPI_ID");
     const companyUpiName = this.config.get("COMPANY_UPI_NAME");
+    const businessState = await this.resolveBusinessState(business.id);
 
+    const upiLink = buildUpiLink({
+      payeeVpa: companyUpiId,
+      payeeName: companyUpiName,
+      amountPaise: breakdown.totalPaise,
+      note: `Aurevia ${contract.job?.title ?? "Direct offer"}`.slice(0, 50),
+    });
     return {
       contractId: contract.id,
       jobTitle: contract.job?.title ?? "Direct offer",
       breakdown,
       companyUpiId,
       companyUpiName,
-      upiLink: buildUpiLink({
-        payeeVpa: companyUpiId,
-        payeeName: companyUpiName,
-        amountPaise: breakdown.totalPaise,
-        note: `Aurevia ${contract.job?.title ?? "Direct offer"}`.slice(0, 50),
-      }),
+      upiLink,
+      // The frontend renders this string as a QR code; it is the same UPI deep link.
+      qrData: upiLink,
+      gstSplit: splitGst(breakdown.gstPaise, businessState, this.config.get("COMPANY_STATE")),
     };
+  }
+
+  /** The business's state for GST purposes: explicit profile state, else its city's state. */
+  private async resolveBusinessState(businessId: string): Promise<string | null> {
+    const profile = await this.prisma.businessProfile.findUnique({
+      where: { id: businessId },
+      select: { state: true, city: { select: { state: true } } },
+    });
+    return profile?.state ?? profile?.city?.state ?? null;
+  }
+
+  async listPayments(
+    userId: string,
+    query: BusinessPaymentListQuery,
+  ): Promise<Paginated<BusinessPaymentView, CursorMeta>> {
+    const business = await this.business.findProfile(userId);
+    const rows = await this.prisma.payment.findMany({
+      where: { payerBusinessId: business.id, ...(query.status ? { status: query.status } : {}) },
+      include: {
+        contract: {
+          select: {
+            status: true,
+            job: { select: { title: true } },
+            offer: { select: { title: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      ...toPrismaCursor(query),
+    });
+    const items: BusinessPaymentView[] = rows.map((p) => ({
+      id: p.id,
+      contractId: p.contractId,
+      title: p.contract.job?.title ?? p.contract.offer?.title ?? "Direct offer",
+      totalPaise: p.totalPaise,
+      utr: p.utr,
+      status: p.status,
+      rejectionReason: p.rejectionReason,
+      canResubmit: p.status === "REJECTED" && p.contract.status === ContractStatus.AWAITING_PAYMENT,
+      createdAt: p.createdAt.toISOString(),
+    }));
+    return paginateCursor(items, query);
   }
 
   async submitPayment(
@@ -86,24 +139,35 @@ export class BusinessPaymentsService {
     const breakdown = computePaymentBreakdown(contract.agreedPaise, rates);
     assertTransition(contract.status, ContractStatus.PAYMENT_SUBMITTED);
 
-    await this.prisma.$transaction([
-      this.prisma.payment.create({
-        data: {
-          contractId,
-          payerBusinessId: business.id,
-          amountPaise: breakdown.amountPaise,
-          gstPaise: breakdown.gstPaise,
-          platformFeePaise: breakdown.platformFeePaise,
-          totalPaise: breakdown.totalPaise,
-          utr: input.utr,
-          screenshotMediaId: input.screenshotMediaId,
-        },
-      }),
-      this.prisma.contract.update({
-        where: { id: contractId },
-        data: { status: ContractStatus.PAYMENT_SUBMITTED },
-      }),
-    ]);
+    try {
+      await this.prisma.$transaction([
+        this.prisma.payment.create({
+          data: {
+            contractId,
+            payerBusinessId: business.id,
+            amountPaise: breakdown.amountPaise,
+            gstPaise: breakdown.gstPaise,
+            platformFeePaise: breakdown.platformFeePaise,
+            totalPaise: breakdown.totalPaise,
+            utr: input.utr,
+            screenshotMediaId: input.screenshotMediaId,
+          },
+        }),
+        this.prisma.contract.update({
+          where: { id: contractId },
+          data: { status: ContractStatus.PAYMENT_SUBMITTED },
+        }),
+      ]);
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          ErrorCode.PAYMENT_ALREADY_SUBMITTED,
+          "This UTR has already been used for another payment",
+        );
+      }
+      throw err;
+    }
     await this.audit.log({
       actorId: userId,
       action: "contract.status_changed",

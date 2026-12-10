@@ -239,4 +239,66 @@ export interface PaymentPageView {
   companyUpiName: string;
   /** `upi://pay?...` deep link a UPI app can open directly. */
   upiLink: string;
+  /** Same string, for rendering as a QR code. */
+  qrData: string;
+  /** CGST/SGST vs IGST, from the business state vs the platform state. */
+  gstSplit: GstSplit;
+}
+
+// ---------------------------------------------------------------------------------------------
+// T9: GST split + business payment/invoice lists
+// ---------------------------------------------------------------------------------------------
+
+export interface GstSplit {
+  /** INTRA = same state (CGST + SGST), INTER = different or unknown state (IGST). */
+  mode: "INTRA" | "INTER";
+  cgstPaise: number;
+  sgstPaise: number;
+  igstPaise: number;
+}
+
+/**
+ * Split the GST between CGST/SGST (same state as the platform) or IGST (everything else).
+ * Paise stay exact: CGST takes the floor half, SGST the remainder.
+ */
+export function splitGst(
+  gstPaise: number,
+  buyerState: string | null | undefined,
+  companyState: string,
+): GstSplit {
+  const intra =
+    !!buyerState && buyerState.trim().toLowerCase() === companyState.trim().toLowerCase();
+  if (!intra) return { mode: "INTER", cgstPaise: 0, sgstPaise: 0, igstPaise: gstPaise };
+  const cgstPaise = Math.floor(gstPaise / 2);
+  return { mode: "INTRA", cgstPaise, sgstPaise: gstPaise - cgstPaise, igstPaise: 0 };
+}
+
+export const businessPaymentListQuerySchema = cursorQuerySchema.extend({
+  status: z.enum(["SUBMITTED", "VERIFIED", "REJECTED"]).optional(),
+});
+export type BusinessPaymentListQuery = z.infer<typeof businessPaymentListQuerySchema>;
+
+export interface BusinessPaymentView {
+  id: string;
+  contractId: string;
+  title: string;
+  totalPaise: number;
+  utr: string;
+  status: "SUBMITTED" | "VERIFIED" | "REJECTED";
+  rejectionReason: string | null;
+  /** True when this payment was rejected and the contract is back awaiting payment. */
+  canResubmit: boolean;
+  createdAt: string;
+}
+
+export const invoiceListQuerySchema = cursorQuerySchema;
+export type InvoiceListQuery = z.infer<typeof invoiceListQuerySchema>;
+
+export interface BusinessInvoiceView {
+  id: string;
+  number: string;
+  contractId: string;
+  title: string;
+  totalPaise: number;
+  createdAt: string;
 }

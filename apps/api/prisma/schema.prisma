@@ -629,7 +629,8 @@ model Payment {
   gstPaise          Int           @map("gst_paise")
   platformFeePaise  Int           @map("platform_fee_paise")
   totalPaise        Int           @map("total_paise")
-  utr               String
+  utr               String   @unique
+  rejectionReason   String?        @map("rejection_reason")
   screenshotMediaId String?       @map("screenshot_media_id")
   status            PaymentStatus @default(SUBMITTED)
   verifiedById      String?       @map("verified_by_id")
