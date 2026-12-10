@@ -39,6 +39,7 @@ import { assertTransition } from "./contract-state";
 import { ensureConversation } from "./ensure-conversation";
 import { contractInclude, jobListInclude } from "./jobs.include";
 import { JobsService } from "./jobs.service";
+import { JobMatchingService } from "./job-matching.service";
 import { PublicJobsService } from "./public-jobs.service";
 
 const jobNotFound = () =>
@@ -59,6 +60,7 @@ export class BusinessJobsService {
     private readonly audit: AuditService,
     private readonly redis: RedisService,
     private readonly publicJobs: PublicJobsService,
+    private readonly jobMatching: JobMatchingService,
   ) {}
 
   /** Dashboard counts and the public jobs board are cached; drop both after job writes. */
@@ -117,6 +119,7 @@ export class BusinessJobsService {
       include: jobListInclude,
     });
     this.bustDashboard(business.id);
+    if (job.status === JobStatus.OPEN) await this.jobMatching.enqueue(job.id);
     return this.jobs.toListItem(job);
   }
 
@@ -183,6 +186,7 @@ export class BusinessJobsService {
     this.assertFutureDates(job.applyBy, job.deliverBy);
     await this.prisma.job.update({ where: { id: jobId }, data: { status: JobStatus.OPEN } });
     this.bustDashboard(business.id, jobId);
+    await this.jobMatching.enqueue(jobId);
     return this.getDetail(userId, jobId);
   }
 

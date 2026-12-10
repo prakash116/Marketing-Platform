@@ -416,6 +416,7 @@ model Job {
   invites       JobInvite[]
   contracts     Contract[]
   conversations Conversation[]
+  savedBy       SavedJob[]
 
   @@index([businessId])
   @@index([cityId])
@@ -947,6 +948,7 @@ model CreatorProfile {
   trainings            CreatorTraining[]
   reviews              ContractReview[]
   businessReviewsGiven BusinessReview[]
+  savedJobs            SavedJob[]
   payout               CreatorPayoutDetails?
   verificationRequests VerificationRequest[]
   portfolio            PortfolioSettings?
@@ -1299,4 +1301,18 @@ model ContractDispute {
   @@index([contractId])
   @@index([status])
   @@map("contract_disputes")
+}
+
+/// T16b: a creator bookmarks a job.
+model SavedJob {
+  creatorId String   @map("creator_id")
+  jobId     String   @map("job_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  job     Job            @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@id([creatorId, jobId])
+  @@index([creatorId, createdAt])
+  @@map("saved_jobs")
 }

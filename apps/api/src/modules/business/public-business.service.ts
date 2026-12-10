@@ -54,8 +54,8 @@ export class PublicBusinessService {
 
     const { businessId, userId: ownerUserId, ...body } = cached;
     if (viewerUserId !== ownerUserId) {
-      // Fire-and-forget: a lost increment is fine, a failed view must not fail the page.
-      void this.prisma.businessProfile
+      // A failed view count must never fail the page.
+      await this.prisma.businessProfile
         .update({ where: { id: businessId }, data: { profileViews: { increment: 1 } } })
         .catch(() => undefined);
     }

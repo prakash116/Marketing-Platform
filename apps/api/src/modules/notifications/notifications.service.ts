@@ -15,6 +15,7 @@ import { type Paginated, paginateCursor, toPrismaCursor } from "../../common/uti
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import { QUEUES } from "../../infra/queue/queue.constants";
 import { RealtimeGateway } from "../../infra/realtime/realtime.gateway";
+import { RedisService } from "../../infra/redis/redis.service";
 import { type NotificationEmailJobData } from "./notifications.processor";
 
 export interface NotifyInput {
@@ -23,6 +24,11 @@ export interface NotifyInput {
   title: string;
   body: string;
   link?: string | null;
+  /**
+   * Send at most one email per key until it expires (e.g. one job-match email per creator per
+   * day). The in-app notification is always written regardless.
+   */
+  emailOncePer?: { key: string; ttlSeconds: number };
 }
 
 /**
@@ -38,6 +44,7 @@ export class NotificationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly realtime: RealtimeGateway,
+    private readonly redis: RedisService,
     @InjectQueue(QUEUES.NOTIFICATIONS)
     private readonly queue: Queue<NotificationEmailJobData>,
   ) {}
@@ -93,6 +100,16 @@ export class NotificationsService {
       select: { emailOff: true },
     });
     if (pref?.emailOff.includes(input.type)) return;
+    if (input.emailOncePer) {
+      const first = await this.redis.client.set(
+        `email-once:${input.emailOncePer.key}`,
+        "1",
+        "EX",
+        input.emailOncePer.ttlSeconds,
+        "NX",
+      );
+      if (first !== "OK") return;
+    }
 
     await this.queue.add("send-email", {
       notificationId,

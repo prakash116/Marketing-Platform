@@ -9,6 +9,7 @@ import { AuditService } from "../audit/audit.service";
 import { BusinessDeletionService } from "../business/business-deletion.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { assertTransition } from "./contract-state";
+import { JOB_MATCH_JOB_NAME, JobMatchingService } from "./job-matching.service";
 
 export const AUTO_APPROVE_JOB_NAME = "auto-approve-deliveries";
 export const OFFER_EXPIRY_JOB_NAME = "expire-offers";
@@ -58,13 +59,19 @@ export class ScheduledJobsProcessor extends WorkerHost {
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
     private readonly businessDeletion: BusinessDeletionService,
+    private readonly jobMatching: JobMatchingService,
   ) {
     super();
   }
 
   async process(
     job: Job,
-  ): Promise<{ approved: number } | { expired: number } | { anonymized: number }> {
+  ): Promise<
+    { approved: number } | { expired: number } | { anonymized: number } | { notified: number }
+  > {
+    if (job.name === JOB_MATCH_JOB_NAME) {
+      return this.jobMatching.notifyMatches((job.data as { jobId: string }).jobId);
+    }
     if (job.name === OFFER_EXPIRY_JOB_NAME) return this.expireOffers();
     if (job.name === BUSINESS_ANONYMIZE_JOB_NAME) return this.businessDeletion.anonymizeExpired();
     if (job.name !== AUTO_APPROVE_JOB_NAME) return { approved: 0 };

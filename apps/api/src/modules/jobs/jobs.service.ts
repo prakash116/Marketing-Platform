@@ -32,6 +32,7 @@ import { CreatorsService } from "../creators/creators.service";
 import { MediaService } from "../media/media.service";
 import { assertTransition } from "./contract-state";
 import { ensureConversation } from "./ensure-conversation";
+import { jobsMatchingCreator } from "./job-matching";
 import {
   type ContractWithRelations,
   type JobWithRelations,
@@ -140,26 +141,12 @@ export class JobsService {
     const lowestRate = creator.rates[0]?.pricePaise ?? 0;
 
     const rows = await this.prisma.job.findMany({
-      where: {
-        status: JobStatus.OPEN,
-        applyBy: { gt: new Date() },
-        budgetMaxPaise: { gte: lowestRate },
-        // Two separate OR groups (city, niche) must both hold, so they go under AND —
-        // spreading two `OR` keys into one object would silently drop the first.
-        AND: [
-          ...(creator.cityId ? [{ OR: [{ cityId: creator.cityId }, { cityId: null }] }] : []),
-          ...(typeIds.length || categoryIds.length
-            ? [
-                {
-                  OR: [
-                    ...(typeIds.length ? [{ creatorTypeIds: { hasSome: typeIds } }] : []),
-                    ...(categoryIds.length ? [{ categoryIds: { hasSome: categoryIds } }] : []),
-                  ],
-                },
-              ]
-            : []),
-        ],
-      },
+      where: jobsMatchingCreator({
+        cityId: creator.cityId,
+        typeIds,
+        categoryIds,
+        lowestRatePaise: lowestRate,
+      }),
       include: jobListInclude,
       orderBy: { createdAt: "desc" },
       take,

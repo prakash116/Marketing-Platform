@@ -1,3 +1,4 @@
+import { type RedisService } from "../../infra/redis/redis.service";
 import { NotificationType } from "@aurevia/shared";
 import { type Queue } from "bullmq";
 import { type RealtimeGateway } from "../../infra/realtime/realtime.gateway";
@@ -92,6 +93,20 @@ function fakeQueue() {
   };
 }
 
+/** In-memory stand-in for the one Redis call notify makes (SET NX for emailOncePer). */
+function fakeRedis(): RedisService {
+  const keys = new Set<string>();
+  return {
+    client: {
+      set: (key: string) => {
+        if (keys.has(key)) return Promise.resolve(null);
+        keys.add(key);
+        return Promise.resolve("OK");
+      },
+    },
+  } as unknown as RedisService;
+}
+
 function build(prismaOptions: Parameters<typeof fakePrisma>[0] = {}) {
   const prisma = fakePrisma(prismaOptions);
   const realtime = fakeRealtime();
@@ -99,6 +114,7 @@ function build(prismaOptions: Parameters<typeof fakePrisma>[0] = {}) {
   const service = new NotificationsService(
     prisma as unknown as PrismaService,
     { server: realtime.server } as unknown as RealtimeGateway,
+    fakeRedis(),
     queue as unknown as Queue<NotificationEmailJobData>,
   );
   return { service, prisma, realtime, queue };
@@ -129,6 +145,21 @@ describe("NotificationsService.notify", () => {
     await service.notify({ userId: "u1", type: NotificationType.HIRED, title: "t", body: "b" });
     expect(queue.added).toHaveLength(1);
     expect(queue.added[0]).toMatchObject({ name: "send-email", data: { to: "u@example.com" } });
+  });
+
+  it("emailOncePer sends one email per key but still writes every in-app row", async () => {
+    const { service, queue, prisma } = build({ email: "u@example.com" });
+    const input = {
+      userId: "u1",
+      type: NotificationType.JOB_MATCH,
+      title: "t",
+      body: "b",
+      emailOncePer: { key: "job-match:c1:2026-12-10", ttlSeconds: 86_400 },
+    };
+    await service.notify(input);
+    await service.notify(input);
+    expect(queue.added).toHaveLength(1);
+    expect(prisma.rows).toHaveLength(2);
   });
 
   it("never queues an email for NEW_MESSAGE, even with an email on file", async () => {
@@ -184,6 +215,7 @@ describe("NotificationsService.notify", () => {
     const service = new NotificationsService(
       prisma as unknown as PrismaService,
       brokenRealtime,
+      fakeRedis(),
       queue as unknown as Queue<NotificationEmailJobData>,
     );
     await expect(

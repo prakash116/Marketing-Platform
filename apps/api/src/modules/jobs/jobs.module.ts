@@ -11,6 +11,8 @@ import { BusinessJobsController } from "./business-jobs.controller";
 import { BusinessJobsService } from "./business-jobs.service";
 import { JobsController } from "./jobs.controller";
 import { JobsService } from "./jobs.service";
+import { JobMatchingService } from "./job-matching.service";
+import { SavedJobsController, SavedJobsService } from "./saved-jobs.controller";
 import { PublicJobsController } from "./public-jobs.controller";
 import { PublicJobsService } from "./public-jobs.service";
 
@@ -27,11 +29,14 @@ import { PublicJobsService } from "./public-jobs.service";
     BusinessJobsController,
     BusinessContractsController,
     PublicJobsController,
+    SavedJobsController,
   ],
   providers: [
     JobsService,
     BusinessJobsService,
     PublicJobsService,
+    JobMatchingService,
+    SavedJobsService,
     AutoApproveScheduler,
     ScheduledJobsProcessor,
   ],
