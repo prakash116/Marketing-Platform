@@ -287,6 +287,10 @@ model BusinessProfile {
   onboardingCompletedAt DateTime? @map("onboarding_completed_at") @db.Timestamptz(3)
   completionPercent     Int       @default(0) @map("completion_percent")
 
+  /// Denormalised from BusinessReview (creator -> business).
+  ratingAvg   Float @default(0) @map("rating_avg")
+  ratingCount Int   @default(0) @map("rating_count")
+
   // Billing (private; invoices only).
   legalName      String? @map("legal_name")
   gstin          String?
@@ -309,7 +313,8 @@ model BusinessProfile {
   cover         MediaFile?     @relation("BusinessCover", fields: [coverMediaId], references: [id], onDelete: SetNull)
   jobs          Job[]
   contracts     Contract[]
-  reviewsGiven  ContractReview[]
+  reviewsGiven     ContractReview[]
+  reviewsReceived  BusinessReview[]
   conversations Conversation[]
   payments      Payment[]
   invoices      Invoice[]
@@ -481,6 +486,7 @@ model Contract {
   payments      Payment[]
   workItems     CreatorSample[]
   review        ContractReview?
+  businessReview BusinessReview?
   disputes      ContractDispute[]
   payouts       Payout[]
   invoices      Invoice[]
@@ -510,6 +516,26 @@ model ContractReview {
 
   @@index([creatorId, createdAt])
   @@map("contract_reviews")
+}
+
+/// T10: creator -> business review, one per approved contract.
+model BusinessReview {
+  id         String   @id @default(cuid())
+  contractId String   @unique @map("contract_id")
+  creatorId  String   @map("creator_id")
+  businessId String   @map("business_id")
+  /// 1–5
+  rating     Int
+  text       String?  @db.VarChar(500)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  contract Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  creator  CreatorProfile  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  business BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, createdAt])
+  @@map("business_reviews")
 }
 
 model Delivery {
@@ -898,6 +924,9 @@ model CreatorProfile {
   completionPercent     Int                @default(0) @map("completion_percent")
   /// Denormalised sum of CreatorPlatform.followers.
   totalFollowers        Int                @default(0) @map("total_followers")
+  /// Denormalised from ContractReview (business -> creator).
+  ratingAvg             Float              @default(0) @map("rating_avg")
+  ratingCount           Int                @default(0) @map("rating_count")
   /// Set by admins when suspending or re-activating.
   statusReason          String?            @map("status_reason")
   createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -915,6 +944,7 @@ model CreatorProfile {
   experiences          CreatorExperience[]
   trainings            CreatorTraining[]
   reviews              ContractReview[]
+  businessReviewsGiven BusinessReview[]
   payout               CreatorPayoutDetails?
   verificationRequests VerificationRequest[]
   portfolio            PortfolioSettings?

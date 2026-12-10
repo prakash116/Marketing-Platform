@@ -1,0 +1,56 @@
+import {
+  type ReviewBusinessInput,
+  type ReviewCreatorInput,
+  reviewBusinessSchema,
+  reviewCreatorSchema,
+  UserRole,
+} from "@aurevia/shared";
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from "@nestjs/common";
+import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { CurrentUser, Roles } from "../../common/decorators";
+import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
+import { ApiZodBody } from "../../common/swagger/zod-openapi";
+import { idParam } from "../media/media.controller";
+import { ReviewsService } from "./reviews.service";
+
+@ApiTags("Reviews")
+@ApiBearerAuth()
+@Controller("contracts/:id")
+export class ReviewsController {
+  constructor(private readonly reviews: ReviewsService) {}
+
+  @Post("review-creator")
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.BUSINESS)
+  @ApiZodBody(reviewCreatorSchema)
+  @ApiOperation({ summary: "Business reviews the creator after an approved contract" })
+  async reviewCreator(
+    @CurrentUser("id") userId: string,
+    @Param("id", idParam) id: string,
+    @Body(new ZodValidationPipe(reviewCreatorSchema)) body: ReviewCreatorInput,
+  ) {
+    await this.reviews.reviewCreator(userId, id, body);
+    return { success: true };
+  }
+
+  @Post("review-business")
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.CREATOR)
+  @ApiZodBody(reviewBusinessSchema)
+  @ApiOperation({ summary: "Creator reviews the business after an approved contract" })
+  async reviewBusiness(
+    @CurrentUser("id") userId: string,
+    @Param("id", idParam) id: string,
+    @Body(new ZodValidationPipe(reviewBusinessSchema)) body: ReviewBusinessInput,
+  ) {
+    await this.reviews.reviewBusiness(userId, id, body);
+    return { success: true };
+  }
+
+  @Get("reviews")
+  @Roles(UserRole.BUSINESS, UserRole.CREATOR)
+  @ApiOperation({ summary: "Both reviews of this contract (either party)" })
+  forContract(@CurrentUser("id") userId: string, @Param("id", idParam) id: string) {
+    return this.reviews.forContract(userId, id);
+  }
+}
