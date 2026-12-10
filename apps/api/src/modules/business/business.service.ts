@@ -29,7 +29,10 @@ export class BusinessService {
   /** Every User with the BUSINESS role gets a BusinessProfile row at role-grant time
    *  (see RoleProfilesService); this only loads it. */
   async findProfile(userId: string): Promise<BusinessProfile> {
-    const profile = await this.prisma.businessProfile.findUnique({ where: { userId } });
+    // A soft-deleted business is gone for every business action until it is restored.
+    const profile = await this.prisma.businessProfile.findFirst({
+      where: { userId, deletedAt: null },
+    });
     if (!profile) throw notFound();
     return profile;
   }

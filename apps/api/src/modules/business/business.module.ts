@@ -5,6 +5,7 @@ import { NotificationsModule } from "../notifications/notifications.module";
 import { ShortlistsController } from "./shortlists.controller";
 import { ShortlistsService } from "./shortlists.service";
 import { BusinessVerificationService } from "./business-verification.service";
+import { BusinessDeletionService } from "./business-deletion.service";
 import { BusinessProfileService } from "./business-profile.service";
 import { BusinessController } from "./business.controller";
 import { BusinessesController } from "./businesses.controller";
@@ -23,6 +24,7 @@ import { PublicBusinessService } from "./public-business.service";
   providers: [
     BusinessService,
     PublicBusinessService,
+    BusinessDeletionService,
     BusinessProfileService,
     BusinessVerificationService,
     ShortlistsService,
@@ -32,6 +34,7 @@ import { PublicBusinessService } from "./public-business.service";
     BusinessProfileService,
     BusinessVerificationService,
     PublicBusinessService,
+    BusinessDeletionService,
   ],
 })
 export class BusinessModule {}

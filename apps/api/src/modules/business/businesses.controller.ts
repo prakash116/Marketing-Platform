@@ -1,5 +1,7 @@
 import {
   UserRole,
+  deleteBusinessSchema,
+  type DeleteBusinessInput,
   businessOnboardingStepSchema,
   businessSlugAvailableQuerySchema,
   patchBusinessProfileSchema,
@@ -12,11 +14,23 @@ import {
   type SubmitBusinessVerificationInput,
   type UpdateBusinessBillingInput,
 } from "@aurevia/shared";
-import { Body, Controller, Get, Patch, Post, Put, Query } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Patch,
+  Post,
+  Put,
+  Query,
+} from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser, Roles } from "../../common/decorators";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import { ApiZodBody } from "../../common/swagger/zod-openapi";
+import { BusinessDeletionService } from "./business-deletion.service";
 import { BusinessProfileService } from "./business-profile.service";
 import { BusinessVerificationService } from "./business-verification.service";
 
@@ -28,7 +42,35 @@ export class BusinessesController {
   constructor(
     private readonly profile: BusinessProfileService,
     private readonly verification: BusinessVerificationService,
+    private readonly deletion: BusinessDeletionService,
   ) {}
+
+  @Get("me/deletion")
+  @ApiOperation({ summary: "Can this business be deleted? Blockers and restore window" })
+  deletionStatus(@CurrentUser("id") userId: string) {
+    return this.deletion.status(userId);
+  }
+
+  @Delete("me")
+  @HttpCode(HttpStatus.OK)
+  @ApiZodBody(deleteBusinessSchema)
+  @ApiOperation({
+    summary:
+      "Soft-delete the business (30-day restore); blocked by hires, active contracts or pending payments",
+  })
+  remove(
+    @CurrentUser("id") userId: string,
+    @Body(new ZodValidationPipe(deleteBusinessSchema)) body: DeleteBusinessInput,
+  ) {
+    return this.deletion.softDelete(userId, body);
+  }
+
+  @Post("me/restore")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Restore a soft-deleted business within 30 days" })
+  restore(@CurrentUser("id") userId: string) {
+    return this.deletion.restore(userId);
+  }
 
   @Get("me")
   @ApiOperation({ summary: "Own business profile (full view)" })

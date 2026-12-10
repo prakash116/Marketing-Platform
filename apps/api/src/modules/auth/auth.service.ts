@@ -77,6 +77,18 @@ export class AuthService {
     return { loggedOut: true };
   }
 
+  async logoutAll(user: AuthUser, meta: RequestMeta): Promise<{ loggedOut: true }> {
+    await this.tokens.revokeAll(user.id);
+    await this.audit.log({
+      actorId: user.id,
+      action: "auth.logout_all",
+      entity: "User",
+      entityId: user.id,
+      ip: meta.ip,
+    });
+    return { loggedOut: true };
+  }
+
   async me(userId: string): Promise<MeResponse> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user || user.deletedAt) {

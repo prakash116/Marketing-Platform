@@ -6,11 +6,13 @@ import { type Job, Queue } from "bullmq";
 import { QUEUES } from "../../infra/queue/queue.constants";
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
+import { BusinessDeletionService } from "../business/business-deletion.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { assertTransition } from "./contract-state";
 
 export const AUTO_APPROVE_JOB_NAME = "auto-approve-deliveries";
 export const OFFER_EXPIRY_JOB_NAME = "expire-offers";
+export const BUSINESS_ANONYMIZE_JOB_NAME = "anonymize-deleted-businesses";
 /** TODO(deliveries) in sample.jobs.ts asked for 5 days; matched here. */
 export const AUTO_APPROVE_AFTER_DAYS = 5;
 
@@ -39,6 +41,11 @@ export class AutoApproveScheduler implements OnModuleInit {
       {},
       { repeat: { every: 30 * 60 * 1000 }, jobId: OFFER_EXPIRY_JOB_NAME },
     );
+    await this.queue.add(
+      BUSINESS_ANONYMIZE_JOB_NAME,
+      {},
+      { repeat: { every: 24 * 60 * 60 * 1000 }, jobId: BUSINESS_ANONYMIZE_JOB_NAME },
+    );
   }
 }
 
@@ -50,12 +57,16 @@ export class ScheduledJobsProcessor extends WorkerHost {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
+    private readonly businessDeletion: BusinessDeletionService,
   ) {
     super();
   }
 
-  async process(job: Job): Promise<{ approved: number } | { expired: number }> {
+  async process(
+    job: Job,
+  ): Promise<{ approved: number } | { expired: number } | { anonymized: number }> {
     if (job.name === OFFER_EXPIRY_JOB_NAME) return this.expireOffers();
+    if (job.name === BUSINESS_ANONYMIZE_JOB_NAME) return this.businessDeletion.anonymizeExpired();
     if (job.name !== AUTO_APPROVE_JOB_NAME) return { approved: 0 };
 
     const cutoff = new Date(Date.now() - AUTO_APPROVE_AFTER_DAYS * 24 * 60 * 60 * 1000);

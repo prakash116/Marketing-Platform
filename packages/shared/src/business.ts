@@ -361,3 +361,34 @@ export interface PublicBusinessProfile {
   connectionsPreview: PublicBusinessPerson[];
   viewer: PublicViewerState;
 }
+
+// ---------------------------------------------------------------------------------------------
+// T15: soft delete / restore
+// ---------------------------------------------------------------------------------------------
+
+export const BUSINESS_DELETION = {
+  /** Days a soft-deleted business can still be restored before it is anonymised. */
+  restoreWindowDays: 30,
+  reasonMax: 500,
+} as const;
+
+export const deleteBusinessSchema = z
+  .object({ reason: z.string().trim().min(1).max(BUSINESS_DELETION.reasonMax).optional() })
+  .strip();
+export type DeleteBusinessInput = z.infer<typeof deleteBusinessSchema>;
+
+/** Why the business cannot be deleted right now; every count must be 0 to proceed. */
+export interface BusinessDeletionBlockers {
+  jobsWithHires: number;
+  activeContracts: number;
+  pendingPayments: number;
+}
+
+export interface BusinessDeletionStatus {
+  canDelete: boolean;
+  blockers: BusinessDeletionBlockers;
+  /** Set when the business is already soft-deleted. */
+  deletedAt: string | null;
+  /** Last moment the business can be restored. */
+  restoreBy: string | null;
+}
