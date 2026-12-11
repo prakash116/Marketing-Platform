@@ -9,16 +9,12 @@ import {
   ShieldCheck,
   User,
   Wallet,
-  type LucideIcon,
 } from "lucide-react";
 
-import type { Route } from "next";
+import { type NavItem } from "@/lib/nav";
 
-export interface CreatorNavItem {
-  label: string;
-  href: Route;
-  icon: LucideIcon;
-}
+export { isNavActive } from "@/lib/nav";
+export type CreatorNavItem = NavItem;
 
 /** Full list for the sidebar (≥1024px). */
 export const creatorNavItems: CreatorNavItem[] = [
@@ -42,9 +38,3 @@ export const creatorBottomNavItems: CreatorNavItem[] = [
   { label: "Earnings", href: "/creator/earnings", icon: Wallet },
   { label: "Profile", href: "/creator/profile", icon: User },
 ];
-
-/** Home (`/creator`) is active only on an exact match; every other item by prefix. */
-export function isNavActive(pathname: string, href: string): boolean {
-  if (href === "/creator") return pathname === href;
-  return pathname === href || pathname.startsWith(`${href}/`);
-}

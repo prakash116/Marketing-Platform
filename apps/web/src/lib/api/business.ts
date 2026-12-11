@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/lib/api/client";
+import { type NavBadges } from "@/lib/nav";
 
 import { queryKeys } from "./query-keys";
 import { toQueryString } from "./query-string";
@@ -9,6 +10,7 @@ import type {
   ApiSuccess,
   ApplicantActionInput,
   ApplicantView,
+  BusinessDashboard,
   BusinessMe,
   ContractView,
   CreateJobInput,
@@ -129,4 +131,30 @@ export function useReviewDelivery(contractId: string) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.jobs.contract(contractId) });
     },
   });
+}
+
+/** `GET /businesses/me/dashboard` — cached 60 s server-side; unread counts are always fresh. */
+export function useBusinessDashboard() {
+  return useQuery({
+    queryKey: queryKeys.business.dashboard,
+    queryFn: () => api<ApiSuccess<BusinessDashboard>>("/businesses/me/dashboard", { auth: true }),
+    select: (response) => response.data,
+  });
+}
+
+/** Live nav counters, from the dashboard stats; the shell's socket listener refreshes them. */
+export function useBusinessBadges(): NavBadges {
+  const { data } = useQuery({
+    queryKey: queryKeys.business.dashboard,
+    queryFn: () => api<ApiSuccess<BusinessDashboard>>("/businesses/me/dashboard", { auth: true }),
+    select: (response) => response.data.stats,
+    refetchInterval: 60_000,
+  });
+  if (!data) return {};
+  return {
+    messages: data.unreadMessages,
+    notifications: data.unreadNotifications,
+    applications: data.applicationsToReview,
+    payments: data.pendingPayments,
+  };
 }
