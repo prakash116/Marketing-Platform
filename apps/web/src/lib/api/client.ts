@@ -91,7 +91,10 @@ async function send<TResponse, TBody>(
   });
 
   if (!response.ok) {
-    const errorBody = await parseBody<ErrorBody>(response).catch(() => undefined);
+    // The API wraps errors as `{ success: false, error: { code, message, details } }`; a bare
+    // `{ message }` (proxies, older endpoints) is still accepted.
+    const raw = await parseBody<ErrorBody & { error?: ErrorBody }>(response).catch(() => undefined);
+    const errorBody = raw?.error ?? raw;
     throw new ApiError(
       errorBody?.message ?? `Request failed with status ${response.status}`,
       response.status,

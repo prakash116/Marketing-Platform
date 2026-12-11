@@ -291,11 +291,19 @@ export const updateShortlistItemSchema = z.object({
 });
 export type UpdateShortlistItemInput = z.infer<typeof updateShortlistItemSchema>;
 
+/** GET /businesses/me/shortlists - `creatorId` adds `hasCreator` to each list. */
+export const shortlistListQuerySchema = z.object({
+  creatorId: cuidSchema.optional(),
+});
+export type ShortlistListQuery = z.infer<typeof shortlistListQuerySchema>;
+
 export interface ShortlistSummary {
   id: string;
   name: string;
   creatorCount: number;
   updatedAt: string;
+  /** Only when the list was requested with `?creatorId=`: is that creator in this list. */
+  hasCreator?: boolean;
 }
 
 // ---------------------------------------------------------------------------------------------

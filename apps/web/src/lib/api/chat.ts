@@ -12,9 +12,29 @@ import type {
   MessageView,
   PaginatedResponse,
   SendMessageInput,
+  StartConversationInput,
 } from "@aurevia/shared";
 
 const MESSAGES_PAGE_SIZE = 50;
+
+/**
+ * Open (or reuse) the conversation with a creator or business. The API answers 403 when the
+ * pair has no application, invite, offer, contract or accepted connection yet.
+ */
+export function useStartConversation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: StartConversationInput) =>
+      api<ApiSuccess<ConversationListItem>>("/conversations", {
+        method: "POST",
+        auth: true,
+        body,
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.chat.conversations });
+    },
+  });
+}
 
 export function useConversations() {
   return useQuery({

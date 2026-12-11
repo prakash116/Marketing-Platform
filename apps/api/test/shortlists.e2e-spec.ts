@@ -77,6 +77,25 @@ describe("Shortlists (e2e)", () => {
     });
   });
 
+  it("says which lists hold a creator when asked with ?creatorId=", async () => {
+    const other = await api()
+      .post(base)
+      .set(bearer(token))
+      .send({ name: "Membership probe" })
+      .expect(201);
+    const res = await api().get(`${base}?creatorId=${creatorId}`).set(bearer(token)).expect(200);
+    const byId = new Map(
+      res.body.data.map((l: { id: string; hasCreator: boolean }) => [l.id, l.hasCreator]),
+    );
+    expect(byId.get(listId)).toBe(true);
+    expect(byId.get(other.body.data.id)).toBe(false);
+
+    const plain = await api().get(base).set(bearer(token)).expect(200);
+    expect(plain.body.data[0]).not.toHaveProperty("hasCreator");
+    await api().get(`${base}?creatorId=not-a-cuid`).set(bearer(token)).expect(422);
+    await api().delete(`${base}/${other.body.data.id}`).set(bearer(token)).expect(204);
+  });
+
   it("re-adding updates the note instead of duplicating", async () => {
     await api()
       .post(`${base}/${listId}/items`)

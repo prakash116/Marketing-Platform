@@ -32,6 +32,14 @@ export const queryKeys = {
     applicants: (jobId: string) => ["business", "jobs", jobId, "applicants"] as const,
     contracts: (jobId: string) => ["business", "jobs", jobId, "contracts"] as const,
     payment: (contractId: string) => ["business", "contract", contractId, "payment"] as const,
+    creatorSearch: (query: Record<string, unknown>) =>
+      ["business", "creator-search", query] as const,
+    /** Prefix for every shortlist query (lists, per-creator membership, details). */
+    shortlistsAll: ["business", "shortlists"] as const,
+    shortlists: (creatorId?: string) => ["business", "shortlists", "list", creatorId] as const,
+  },
+  connections: {
+    all: ["connections"] as const,
   },
   chat: {
     conversations: ["chat", "conversations"] as const,

@@ -206,6 +206,11 @@ describe("Creator search (e2e)", () => {
   it("walks pages with the cursor", async () => {
     const first = await search("limit=1&sort=followers").expect(200);
     expect(first.body.meta).toMatchObject({ limit: 1, hasMore: true });
+    // total counts every match, not just this page
+    const all = await search("limit=50&sort=followers").expect(200);
+    expect(first.body.meta.total).toBe(all.body.meta.total);
+    expect(all.body.meta.total).toBeGreaterThanOrEqual(all.body.data.length);
+    if (!all.body.meta.hasMore) expect(all.body.meta.total).toBe(all.body.data.length);
     const second = await search(
       `limit=1&sort=followers&cursor=${first.body.meta.nextCursor}`,
     ).expect(200);

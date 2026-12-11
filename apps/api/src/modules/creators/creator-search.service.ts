@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 
-import { type CreatorSearchCard, type CreatorSearchQuery, type CursorMeta } from "@aurevia/shared";
+import {
+  type CreatorSearchCard,
+  type CreatorSearchMeta,
+  type CreatorSearchQuery,
+} from "@aurevia/shared";
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { CacheKeys, CacheTtl } from "../../common/cache-keys";
@@ -13,11 +17,13 @@ interface SearchRow {
   min_rate: number | null;
   rating_avg: number | null;
   rating_count: bigint | number;
+  /** Matches across all pages (window count, before LIMIT); only on search rows. */
+  total_count?: bigint | number;
 }
 
 interface SearchPage {
   items: CreatorSearchCard[];
-  meta: CursorMeta;
+  meta: CreatorSearchMeta;
 }
 
 /** The tsvector must match the expression GIN index in 20261210080000_creator_search_indexes. */
@@ -94,7 +100,7 @@ export class CreatorSearchService {
       outer.push(Prisma.sql`t.min_rate <= ${query.priceMaxPaise}`);
 
     const rows = await this.prisma.$queryRaw<SearchRow[]>(Prisma.sql`
-      SELECT t.* FROM (
+      SELECT t.*, count(*) OVER () AS total_count FROM (
         SELECT
           cp."id",
           cp."total_followers",
@@ -114,9 +120,12 @@ export class CreatorSearchService {
     const hasMore = rows.length > limit;
     const pageRows = rows.slice(0, limit);
     const items = await this.hydrate(pageRows);
+    // Past the last page no row carries the window count; only a hand-made cursor gets there.
+    const total = rows[0]?.total_count !== undefined ? Number(rows[0].total_count) : offset;
     return {
       items,
       meta: {
+        total,
         limit,
         hasMore,
         nextCursor: hasMore ? encodeCursor(offset + limit) : null,

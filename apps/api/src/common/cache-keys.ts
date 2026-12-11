@@ -2,7 +2,7 @@
 export const CacheKeys = {
   publicCreator: (username: string) => `public:creator:${username.toLowerCase()}`,
   lookups: () => "lookups:v1",
-  creatorSearch: (hash: string) => `search:creators:${hash}`,
+  creatorSearch: (hash: string) => `search:creators:v2:${hash}`,
   publicBusiness: (slug: string) => `public:business:${slug.toLowerCase()}`,
   businessDashboard: (businessId: string) => `dashboard:business:${businessId}`,
   publicJobsVersion: () => "public:jobs:ver",

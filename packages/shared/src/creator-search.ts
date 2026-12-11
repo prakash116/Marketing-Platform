@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { type CursorMeta } from "./api";
 import { Availability, Platform } from "./creator";
 import { cuidSchema } from "./schemas";
 
@@ -58,6 +59,11 @@ export const creatorSearchQuerySchema = z.object({
     .default(CREATOR_SEARCH_LIMITS.limitDefault),
 });
 export type CreatorSearchQuery = z.infer<typeof creatorSearchQuerySchema>;
+
+/** Cursor meta plus the number of creators matching the filters (all pages). */
+export interface CreatorSearchMeta extends CursorMeta {
+  total: number;
+}
 
 /** Card data only - everything a search result tile renders. */
 export interface CreatorSearchCard {

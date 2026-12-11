@@ -57,11 +57,15 @@ export class ShortlistsService {
     return shortlist;
   }
 
-  async list(userId: string): Promise<ShortlistSummary[]> {
+  /** With `creatorId`, each list also says whether that creator is on it (save popover). */
+  async list(userId: string, creatorId?: string): Promise<ShortlistSummary[]> {
     const business = await this.businessOf(userId);
     const lists = await this.prisma.shortlist.findMany({
       where: { businessId: business.id },
-      include: { _count: { select: { items: true } } },
+      include: {
+        _count: { select: { items: true } },
+        ...(creatorId ? { items: { where: { creatorId }, select: { creatorId: true } } } : {}),
+      },
       orderBy: { updatedAt: "desc" },
     });
     return lists.map((l) => ({
@@ -69,6 +73,7 @@ export class ShortlistsService {
       name: l.name,
       creatorCount: l._count.items,
       updatedAt: l.updatedAt.toISOString(),
+      ...(creatorId ? { hasCreator: l.items.length > 0 } : {}),
     }));
   }
 

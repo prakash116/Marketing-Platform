@@ -2,16 +2,18 @@ import {
   UserRole,
   addShortlistItemSchema,
   createShortlistSchema,
+  shortlistListQuerySchema,
   updateShortlistItemSchema,
   type AddShortlistItemInput,
   type CreateShortlistInput,
+  type ShortlistListQuery,
   type UpdateShortlistItemInput,
 } from "@aurevia/shared";
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser, Roles } from "../../common/decorators";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
-import { ApiZodBody } from "../../common/swagger/zod-openapi";
+import { ApiZodBody, ApiZodQuery } from "../../common/swagger/zod-openapi";
 import { ShortlistsService } from "./shortlists.service";
 
 @ApiTags("Shortlists")
@@ -22,9 +24,13 @@ export class ShortlistsController {
   constructor(private readonly shortlists: ShortlistsService) {}
 
   @Get()
-  @ApiOperation({ summary: "My shortlists with creator counts" })
-  list(@CurrentUser("id") userId: string) {
-    return this.shortlists.list(userId);
+  @ApiZodQuery(shortlistListQuerySchema)
+  @ApiOperation({ summary: "My shortlists with creator counts (+ hasCreator for ?creatorId=)" })
+  list(
+    @CurrentUser("id") userId: string,
+    @Query(new ZodValidationPipe(shortlistListQuerySchema)) query: ShortlistListQuery,
+  ) {
+    return this.shortlists.list(userId, query.creatorId);
   }
 
   @Post()
