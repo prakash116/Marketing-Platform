@@ -80,6 +80,27 @@ export interface BusinessDashboardStats {
   unreadNotifications: number;
 }
 
+/** A count over the last 30 days next to the 30 days before it. */
+export interface BusinessTrend {
+  current: number;
+  previous: number;
+}
+
+/** 30-day trends behind the dashboard's stat tiles. */
+export interface BusinessDashboardTrends {
+  jobsPosted: BusinessTrend;
+  applicationsReceived: BusinessTrend;
+  contractsStarted: BusinessTrend;
+  /** Verified payments, in paise. */
+  spendPaise: BusinessTrend;
+}
+
+/** Percent change from `previous` to `current`; null when there is no previous base. */
+export function trendPercent(trend: BusinessTrend): number | null {
+  if (trend.previous === 0) return null;
+  return Math.round(((trend.current - trend.previous) / trend.previous) * 100);
+}
+
 /** One calendar month (Asia/Kolkata), oldest first. */
 export interface SpendMonth {
   /** `YYYY-MM`. */
@@ -115,6 +136,7 @@ export interface BusinessDashboard {
   verificationStatus: string;
   status: string;
   stats: BusinessDashboardStats;
+  trends: BusinessDashboardTrends;
   /** Last 12 months, oldest first. */
   spendByMonth: SpendMonth[];
   pendingActions: BusinessPendingAction[];

@@ -4,5 +4,5 @@ import { ComingSoon } from "@/components/business-shell/coming-soon";
 
 /** Placeholder: the full screen lands in T21. */
 export default function Page() {
-  return <ComingSoon title="Shortlists" icon={Bookmark} />;
+  return <ComingSoon section="shortlists" icon={Bookmark} />;
 }

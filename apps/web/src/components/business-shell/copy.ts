@@ -11,5 +11,17 @@ export const businessShellCopy = {
   onboardingBanner: "Finish setting up your business profile so creators can trust and find you.",
   onboardingCta: "Continue setup",
   comingSoon: "This section is on its way.",
+  sections: {
+    creators: "Find creators",
+    shortlists: "Shortlists",
+    offers: "Offers",
+    contracts: "Contracts",
+    payments: "Payments & invoices",
+    messages: "Messages",
+    connections: "Connections",
+    reviews: "Reviews",
+    notifications: "Notifications",
+    profile: "Business profile",
+  },
   backHome: "Back to home",
 };

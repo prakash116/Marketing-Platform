@@ -64,6 +64,7 @@ export function StepAbout({ profile, onDone }: { profile: BusinessProfileMe; onD
   const foundedNum = founded ? Number(founded) : null;
   const foundedOk =
     foundedNum === null ||
+    // i18n-ignore -- comparisons, not JSX text
     (Number.isInteger(foundedNum) && foundedNum >= 1900 && foundedNum <= CURRENT_YEAR);
 
   return (

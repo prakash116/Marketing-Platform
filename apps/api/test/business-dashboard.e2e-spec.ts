@@ -51,6 +51,12 @@ describe("Business dashboard (e2e)", () => {
     });
     expect(d.spendByMonth).toHaveLength(12);
     expect(d.pendingActions).toEqual([]);
+    expect(d.trends).toEqual({
+      jobsPosted: { current: 0, previous: 0 },
+      applicationsReceived: { current: 0, previous: 0 },
+      contractsStarted: { current: 0, previous: 0 },
+      spendPaise: { current: 0, previous: 0 },
+    });
     expect(typeof d.stats.unreadMessages).toBe("number");
   });
 
@@ -111,6 +117,9 @@ describe("Business dashboard (e2e)", () => {
 
     const res = await dashboard();
     expect(res.body.data.stats.openJobs).toBe(1);
+    // The accepted offer above started a contract; this job counts as posted in the last 30 days.
+    expect(res.body.data.trends.jobsPosted).toEqual({ current: 1, previous: 0 });
+    expect(res.body.data.trends.contractsStarted).toEqual({ current: 1, previous: 0 });
   });
 
   it("is business-only", async () => {

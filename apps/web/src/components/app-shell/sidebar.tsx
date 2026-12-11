@@ -9,6 +9,8 @@ import { badgeLabel, isNavActive, type NavBadges, type NavItem } from "@/lib/nav
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
 
+import { appShellCopy } from "./copy";
+
 import type { Route } from "next";
 
 /** Desktop only (≥1024px). Collapses to an icon rail; state is shared across shells via `ui-store`. */
@@ -46,7 +48,7 @@ export function AppSidebar({
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              aria-label={badge ? `${item.label}, ${badge} new` : undefined}
+              aria-label={badge ? appShellCopy.newCount(item.label, badge) : undefined}
               className={cn(
                 "relative flex h-10 shrink-0 items-center gap-3 rounded-lg px-3 text-[14px] font-medium text-sidebar-foreground/70",
                 "transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
@@ -75,7 +77,7 @@ export function AppSidebar({
       <button
         type="button"
         onClick={toggleSidebar}
-        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+        aria-label={collapsed ? appShellCopy.expandSidebar : appShellCopy.collapseSidebar}
         className={cn(
           "mx-3 mt-2 mb-4 flex h-9 items-center gap-2 rounded-lg px-3 text-[13px] font-medium text-sidebar-foreground/60",
           "cursor-pointer transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
@@ -87,7 +89,7 @@ export function AppSidebar({
         ) : (
           <>
             <ChevronsLeft className="size-4" aria-hidden="true" />
-            Collapse
+            {appShellCopy.collapse}
           </>
         )}
       </button>

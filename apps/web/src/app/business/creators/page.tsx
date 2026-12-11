@@ -4,5 +4,5 @@ import { ComingSoon } from "@/components/business-shell/coming-soon";
 
 /** Placeholder: the full screen lands in T20. */
 export default function Page() {
-  return <ComingSoon title="Find creators" icon={Search} />;
+  return <ComingSoon section="creators" icon={Search} />;
 }

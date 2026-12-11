@@ -1,5 +1,6 @@
 import {
   type BusinessDashboard,
+  type BusinessDashboardTrends,
   type BusinessPendingAction,
   BusinessPendingActionKind,
   type SpendMonth,
@@ -90,6 +91,7 @@ export class BusinessDashboardService {
       messagesPage,
       notificationsPage,
       recommendedCreators,
+      trends,
     ] = await Promise.all([
       this.prisma.job.count({ where: { businessId, status: "OPEN" } }),
       this.prisma.contract.count({
@@ -109,6 +111,7 @@ export class BusinessDashboardService {
       this.chat.list(userId, { limit: 3 }),
       this.notifications.list(userId, { limit: 5 }),
       this.recommendedCreators(profile.cityId, profile.categoryId),
+      this.trends(businessId),
     ]);
 
     return {
@@ -128,6 +131,7 @@ export class BusinessDashboardService {
         applicationsToReview,
         connections,
       },
+      trends,
       spendByMonth,
       pendingActions,
       recentMessages: messagesPage.items,
@@ -150,6 +154,37 @@ export class BusinessDashboardService {
       if (istMonth(p.updatedAt) === month) thisMonthPaise += p.totalPaise;
     }
     return { thisMonthPaise, lifetimePaise };
+  }
+
+  /** Last 30 days vs the 30 days before, for the stat tiles. */
+  private async trends(businessId: string): Promise<BusinessDashboardTrends> {
+    const now = Date.now();
+    const day = 24 * 60 * 60 * 1000;
+    const windows = [
+      { gte: new Date(now - 30 * day) },
+      { gte: new Date(now - 60 * day), lt: new Date(now - 30 * day) },
+    ] as const;
+    const pair = async (count: (range: { gte: Date; lt?: Date }) => Promise<number>) => {
+      const [current, previous] = await Promise.all(windows.map((w) => count(w)));
+      return { current: current ?? 0, previous: previous ?? 0 };
+    };
+    const [jobsPosted, applicationsReceived, contractsStarted, spendPaise] = await Promise.all([
+      pair((createdAt) =>
+        this.prisma.job.count({ where: { businessId, status: { not: "DRAFT" }, createdAt } }),
+      ),
+      pair((createdAt) =>
+        this.prisma.jobApplication.count({ where: { job: { businessId }, createdAt } }),
+      ),
+      pair((createdAt) => this.prisma.contract.count({ where: { businessId, createdAt } })),
+      pair(async (updatedAt) => {
+        const sum = await this.prisma.payment.aggregate({
+          where: { payerBusinessId: businessId, status: "VERIFIED", updatedAt },
+          _sum: { totalPaise: true },
+        });
+        return sum._sum.totalPaise ?? 0;
+      }),
+    ]);
+    return { jobsPosted, applicationsReceived, contractsStarted, spendPaise };
   }
 
   /** Last 12 IST months of verified payments, oldest first. */

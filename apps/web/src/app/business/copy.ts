@@ -1,5 +1,5 @@
 /** User-facing strings for the business side (`/business/**`). */
-export const businessHomeCopy = {
+export const businessJobsListCopy = {
   title: "Your jobs",
   postJob: "Post a job",
   empty: "You haven't posted any jobs yet.",
@@ -83,4 +83,65 @@ export const businessSettingsCopy = {
   save: "Save",
   success: "Saved.",
   error: "Could not save your business details.",
+};
+
+export const businessDashboardCopy = {
+  greeting: (name: string | null) => (name ? `Welcome back, ${name}` : "Welcome back"),
+  agency: "Agency",
+  business: "Business",
+  verified: "Verified",
+  verificationPending: "Verification pending",
+  viewPublicProfile: "View public profile",
+  completion: (percent: number) => `Profile ${percent}% complete`,
+  completeProfile: "Complete profile",
+
+  statOpenJobs: "Open jobs",
+  statApplications: "Applications to review",
+  statActiveContracts: "Active contracts",
+  statCreatorsHired: "Creators hired",
+  statSpendThisMonth: "Spend this month",
+  statPendingPayments: "Payments due",
+  vsPrevious: "vs prior 30 days",
+  postedIn30d: (n: number) => `${n} posted in 30 days`,
+  receivedIn30d: (n: number) => `${n} received in 30 days`,
+  startedIn30d: (n: number) => `${n} started in 30 days`,
+  connections: (n: number) => `${n} connection${n === 1 ? "" : "s"}`,
+  lifetime: (amount: string) => `${amount} lifetime`,
+  paymentsDue: (n: number) => (n === 0 ? "All paid up" : "Proof needed to start work"),
+
+  spendTitle: "Spend",
+  spendSubtitle: "Verified payments per month, incl. GST",
+  spendEmpty: "No payments yet. Your spend shows here once a payment is verified.",
+  seePayments: "Payments & invoices",
+
+  pendingTitle: "Needs your attention",
+  pendingEmpty: "Nothing pending. You're all caught up.",
+
+  firstJobTitle: "Post your first job",
+  firstJobBody:
+    "Describe what you need and get applications from creators who match your city and category.",
+  firstJobCta: "Post a job",
+
+  recommendedTitle: "Creators for you",
+  recommendedSubtitle: "Matched on your city and category",
+  browseAll: "Browse all",
+  findInCity: (city: string | null) => (city ? `Find creators in ${city}` : "Find creators"),
+  recommendedEmpty: "No matches yet. Browse every creator instead.",
+  scrollPrev: "Previous creators",
+  scrollNext: "Next creators",
+
+  messagesTitle: "Recent messages",
+  messagesEmpty: "No conversations yet. Message a creator from their profile or an application.",
+  notificationsTitle: "Notifications",
+  notificationsEmpty: "You're all caught up.",
+  viewAll: "View all",
+};
+
+export const businessPendingActionLabel: Record<string, string> = {
+  APPLICATIONS_TO_REVIEW: "Review new applications",
+  PAYMENT_TO_SUBMIT: "Submit payment",
+  PAYMENT_REJECTED: "Payment rejected, resubmit",
+  DELIVERY_TO_REVIEW: "Review delivery",
+  OFFER_AWAITING_REPLY: "Offer awaiting reply",
+  CONNECTION_REQUEST: "Connection request",
 };

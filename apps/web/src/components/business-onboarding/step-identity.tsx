@@ -71,6 +71,7 @@ export function StepIdentity({
   const settled = debounced === slug && !isFetching;
   const available = unchanged || (debouncedValid && availability?.available === true);
   const taken = debouncedValid && !unchanged && availability?.available === false;
+  // i18n-ignore -- comparisons, not JSX text
   const nameValid = name.trim().length > 0 && name.trim().length <= BUSINESS_LIMITS.businessNameMax;
   const canSubmit = nameValid && slugValid && settled && available;
   const pending = patch.isPending || setSlugMutation.isPending;

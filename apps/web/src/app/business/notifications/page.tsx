@@ -4,5 +4,5 @@ import { ComingSoon } from "@/components/business-shell/coming-soon";
 
 /** Placeholder: the full screen lands in T26. */
 export default function Page() {
-  return <ComingSoon title="Notifications" icon={Bell} />;
+  return <ComingSoon section="notifications" icon={Bell} />;
 }

@@ -9,6 +9,8 @@ import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { badgeLabel, isNavActive, type NavBadges, type NavItem } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
+import { appShellCopy } from "./copy";
+
 function CountDot({ count }: { count: string | null }) {
   if (!count) return null;
   return (
@@ -32,7 +34,7 @@ export function AppBottomNav({
   items,
   moreItems,
   badges,
-  moreLabel = "More",
+  moreLabel = appShellCopy.more,
 }: {
   items: NavItem[];
   moreItems?: NavItem[];
@@ -50,7 +52,7 @@ export function AppBottomNav({
   return (
     <>
       <nav
-        aria-label="Primary"
+        aria-label={appShellCopy.primaryNav}
         className="fixed inset-x-0 bottom-0 z-30 flex h-16 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         {items.map((item) => {
@@ -62,7 +64,7 @@ export function AppBottomNav({
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              aria-label={badge ? `${item.label}, ${badge} new` : undefined}
+              aria-label={badge ? appShellCopy.newCount(item.label, badge) : undefined}
               className={cn(itemClass, active && "text-primary")}
             >
               <span className="relative">

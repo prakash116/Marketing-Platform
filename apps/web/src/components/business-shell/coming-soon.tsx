@@ -7,7 +7,14 @@ import { businessShellCopy } from "./copy";
 import type { LucideIcon } from "lucide-react";
 
 /** Placeholder for a business section whose screen lands in a later task. */
-export function ComingSoon({ title, icon: Icon }: { title: string; icon: LucideIcon }) {
+export function ComingSoon({
+  section,
+  icon: Icon,
+}: {
+  section: keyof typeof businessShellCopy.sections;
+  icon: LucideIcon;
+}) {
+  const title = businessShellCopy.sections[section];
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
       <h1 className="font-display text-[22px] leading-7 font-bold text-foreground">{title}</h1>
