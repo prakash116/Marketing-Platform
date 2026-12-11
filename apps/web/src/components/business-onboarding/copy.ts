@@ -1,0 +1,101 @@
+/** User-facing strings for the business onboarding wizard (`/business/onboarding`). */
+export const businessOnboardingCopy = {
+  title: "Set up your business",
+  next: "Next",
+  back: "Back",
+  saving: "Saving…",
+  saveError: "Couldn't save. Please check the form and try again.",
+
+  steps: {
+    identity: "Account",
+    branding: "Branding",
+    about: "About",
+    billing: "Billing",
+    done: "Done",
+  },
+
+  identity: {
+    accountType: "I am a…",
+    business: "Business",
+    businessHint: "I hire creators for my own brand, shop or restaurant.",
+    agency: "Agency",
+    agencyHint: "I run creator campaigns for clients.",
+    name: "Business name",
+    namePlaceholder: "Spice Route Kitchen",
+    agencyNamePlaceholder: "Pixel & Pepper Media",
+    slug: "Profile link",
+    slugTaken: "That link is taken. Try another.",
+    slugAvailable: "Available",
+    slugCooldown: "You changed your link recently; you can change it again later.",
+    publicUrl: (slug: string) => `aurevia.in/b/${slug || "your-business"}`,
+  },
+
+  branding: {
+    logo: "Logo",
+    logoHint: "Square, at least 200×200. JPG, PNG or WebP.",
+    cover: "Cover image",
+    coverHint: "Wide image shown at the top of your public profile.",
+    upload: "Upload",
+    change: "Change",
+    uploading: "Uploading…",
+    uploadError: "Upload failed. Please try again.",
+    tagline: "Tagline",
+    taglinePlaceholder: "Regional Indian plates, slow-cooked",
+    category: "Category",
+    categoryPlaceholder: "Select your category",
+    categoryRequired: "Select a category",
+    city: "City",
+    cityPlaceholder: "Select your city",
+    cityRequired: "Select your city",
+  },
+
+  about: {
+    about: "About your business",
+    aboutPlaceholder: "What you do, who you serve and the kind of creators you like to work with.",
+    website: "Website",
+    websitePlaceholder: "https://example.in",
+    websiteInvalid: "Enter a full link starting with https://",
+    socials: "Social profiles",
+    socialsHint: "Handles or full links. All optional.",
+    languages: "Languages you work in",
+    teamSize: "Team size",
+    teamSizePlaceholder: "Select team size",
+    founded: "Year founded",
+    foundedInvalid: (max: number) => `Enter a year between 1900 and ${max}`,
+  },
+
+  billing: {
+    intro:
+      "Used only on your GST invoices. Never shown on your public profile. You can add it later, but you need it before your first payment.",
+    legalName: "Legal name",
+    legalNamePlaceholder: "Spice Route Kitchen Pvt Ltd",
+    gstin: "GSTIN (optional)",
+    gstinPlaceholder: "07AABCS1234Q1Z5",
+    line1: "Address line 1",
+    line2: "Address line 2 (optional)",
+    city: "City",
+    state: "State",
+    pincode: "PIN code",
+    invoiceEmail: "Invoice email",
+    invoiceEmailPlaceholder: "accounts@example.in",
+    later: "I'll do this later",
+    finish: "Finish setup",
+  },
+
+  done: {
+    heading: "You're all set!",
+    body: "Your business profile is live. Here's what you can do next.",
+    viewProfile: "View public profile",
+    postJob: "Post your first job",
+    findCreators: "Find creators",
+    goHome: "Go to dashboard",
+  },
+};
+
+export const SOCIAL_FIELDS = [
+  { key: "instagram", label: "Instagram" },
+  { key: "youtube", label: "YouTube" },
+  { key: "facebook", label: "Facebook" },
+  { key: "linkedin", label: "LinkedIn" },
+  { key: "x", label: "X" },
+] as const;

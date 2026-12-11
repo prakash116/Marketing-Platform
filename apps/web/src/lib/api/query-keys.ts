@@ -25,6 +25,9 @@ export const queryKeys = {
   business: {
     me: ["business", "me"] as const,
     dashboard: ["business", "dashboard"] as const,
+    profile: ["business", "profile"] as const,
+    billing: ["business", "billing"] as const,
+    slugAvailable: (slug: string) => ["business", "slug-available", slug] as const,
     jobs: (status?: string) => ["business", "jobs", status] as const,
     applicants: (jobId: string) => ["business", "jobs", jobId, "applicants"] as const,
     contracts: (jobId: string) => ["business", "jobs", jobId, "contracts"] as const,
