@@ -91,6 +91,7 @@ export const creatorSearchCopy = {
 
 export const creatorActionsCopy = {
   save: "Save",
+  sendOffer: "Send offer",
   saved: "Saved",
   saveTo: (name: string) => `Save ${name} to a shortlist`,
   shortlistsTitle: "Save to shortlist",

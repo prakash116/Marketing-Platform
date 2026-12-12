@@ -3,9 +3,12 @@ import {
   ErrorCode,
   NotificationType,
   OFFER_LIMITS,
+  OFFER_TAB_STATUSES,
+  OFFER_TABS,
   OfferStatus,
   type CreateOfferInput,
   type CursorMeta,
+  type OfferCounts,
   type OfferListQuery,
   type OfferView,
 } from "@aurevia/shared";
@@ -43,6 +46,24 @@ const offerInclude = {
 } satisfies Prisma.OfferInclude;
 
 type OfferWithRelations = Prisma.OfferGetPayload<{ include: typeof offerInclude }>;
+
+/** status / tab filter. A lapsed PENDING offer (sweep not run yet) belongs to "closed". */
+function listWhere(
+  query: Pick<OfferListQuery, "status" | "tab">,
+  now = new Date(),
+): Prisma.OfferWhereInput {
+  if (query.status) return { status: query.status };
+  if (!query.tab) return {};
+  if (query.tab === "pending") return { status: OfferStatus.PENDING, expiresAt: { gt: now } };
+  if (query.tab === "closed")
+    return {
+      OR: [
+        { status: { in: OFFER_TAB_STATUSES.closed } },
+        { status: OfferStatus.PENDING, expiresAt: { lte: now } },
+      ],
+    };
+  return { status: { in: OFFER_TAB_STATUSES[query.tab] } };
+}
 
 const offerNotFound = () =>
   new AppException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Offer not found");
@@ -146,7 +167,7 @@ export class OffersService {
   ): Promise<Paginated<OfferView, CursorMeta>> {
     const business = await this.businessOf(businessUserId);
     const rows = await this.prisma.offer.findMany({
-      where: { businessId: business.id, ...(query.status ? { status: query.status } : {}) },
+      where: { businessId: business.id, ...listWhere(query) },
       include: offerInclude,
       orderBy: { createdAt: "desc" },
       ...toPrismaCursor(query),
@@ -156,6 +177,22 @@ export class OffersService {
       page.items.map((o) => this.toView(o)),
       page.meta,
     );
+  }
+
+  async countsForBusiness(businessUserId: string): Promise<OfferCounts> {
+    const business = await this.businessOf(businessUserId);
+    return this.counts({ businessId: business.id });
+  }
+
+  /** One count per tab, using the same filters as the list. */
+  private async counts(owner: Prisma.OfferWhereInput): Promise<OfferCounts> {
+    const now = new Date();
+    const values = await Promise.all(
+      OFFER_TABS.map((tab) =>
+        this.prisma.offer.count({ where: { ...owner, ...listWhere({ tab }, now) } }),
+      ),
+    );
+    return Object.fromEntries(OFFER_TABS.map((tab, i) => [tab, values[i]])) as OfferCounts;
   }
 
   async withdraw(businessUserId: string, offerId: string): Promise<OfferView> {
@@ -183,7 +220,7 @@ export class OffersService {
   ): Promise<Paginated<OfferView, CursorMeta>> {
     const creator = await this.creatorOf(creatorUserId);
     const rows = await this.prisma.offer.findMany({
-      where: { creatorId: creator.id, ...(query.status ? { status: query.status } : {}) },
+      where: { creatorId: creator.id, ...listWhere(query) },
       include: offerInclude,
       orderBy: { createdAt: "desc" },
       ...toPrismaCursor(query),
@@ -193,6 +230,11 @@ export class OffersService {
       page.items.map((o) => this.toView(o)),
       page.meta,
     );
+  }
+
+  async countsForCreator(creatorUserId: string): Promise<OfferCounts> {
+    const creator = await this.creatorOf(creatorUserId);
+    return this.counts({ creatorId: creator.id });
   }
 
   async accept(creatorUserId: string, offerId: string): Promise<OfferView> {
@@ -304,7 +346,11 @@ export class OffersService {
       amountPaise: o.amountPaise,
       deliverBy: o.deliverBy.toISOString(),
       message: o.message,
-      status: o.status,
+      // Shown as expired as soon as it lapses, before the sweep persists it.
+      status:
+        o.status === OfferStatus.PENDING && o.expiresAt.getTime() <= Date.now()
+          ? OfferStatus.EXPIRED
+          : o.status,
       expiresAt: o.expiresAt.toISOString(),
       respondedAt: o.respondedAt ? o.respondedAt.toISOString() : null,
       createdAt: o.createdAt.toISOString(),

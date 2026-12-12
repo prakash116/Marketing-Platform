@@ -10,6 +10,8 @@ export const jobsPageCopy = {
   tabBrowse: "Browse",
   tabApplications: "My applications",
   tabInvites: "Invites",
+  tabOffers: "Offers",
+  tabOffersPending: (n: number) => `Offers, ${n} waiting for your answer`,
   empty: "No jobs match your filters right now.",
   loadMore: "Load more",
 };

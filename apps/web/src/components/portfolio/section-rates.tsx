@@ -23,7 +23,9 @@ import type { Route } from "next";
  */
 export function RatesSection({ profile }: SectionProps) {
   const { user, hydrated } = useSession();
-  const [hireFor, setHireFor] = useState<Deliverable | null>(null);
+  const [hireFor, setHireFor] = useState<{ deliverable: Deliverable; pricePaise: number } | null>(
+    null,
+  );
 
   const isSelf =
     profile.viewer.isSelf || (hydrated && user?.profiles.creator?.username === profile.username);
@@ -63,7 +65,9 @@ export function RatesSection({ profile }: SectionProps) {
                       <Button
                         size="sm"
                         variant="secondary"
-                        onClick={() => setHireFor(rate.deliverable)}
+                        onClick={() =>
+                          setHireFor({ deliverable: rate.deliverable, pricePaise: rate.pricePaise })
+                        }
                         aria-label={ratesCopy.hireFor(rate.label)}
                       >
                         {ratesCopy.hire}
@@ -93,7 +97,8 @@ export function RatesSection({ profile }: SectionProps) {
           onOpenChange={(open) => !open && setHireFor(null)}
           creatorName={profile.displayName}
           inviteId={profile.inviteId}
-          deliverable={hireFor}
+          deliverable={hireFor?.deliverable ?? null}
+          pricePaise={hireFor?.pricePaise ?? null}
         />
       ) : null}
     </div>

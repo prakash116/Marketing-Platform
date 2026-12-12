@@ -2,10 +2,10 @@
 
 import { JOB_SORT } from "@aurevia/shared";
 import { Search } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { CreatorJobsTabs } from "@/components/creator-jobs/jobs-tabs";
 import { JobCard } from "@/components/jobs/job-card";
 import { Input } from "@/components/ui/input";
 import {
@@ -16,7 +16,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useOpenJobs } from "@/lib/api/jobs";
 import { useLookups } from "@/lib/api/lookups";
 
@@ -68,19 +67,7 @@ export default function CreatorJobsPage() {
         {jobsPageCopy.title}
       </h1>
 
-      <Tabs value="browse">
-        <TabsList>
-          <TabsTrigger value="browse" asChild>
-            <Link href="/creator/jobs">{jobsPageCopy.tabBrowse}</Link>
-          </TabsTrigger>
-          <TabsTrigger value="applications" asChild>
-            <Link href="/creator/jobs/applications">{jobsPageCopy.tabApplications}</Link>
-          </TabsTrigger>
-          <TabsTrigger value="invites" asChild>
-            <Link href="/creator/jobs/invites">{jobsPageCopy.tabInvites}</Link>
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <CreatorJobsTabs value="browse" />
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">

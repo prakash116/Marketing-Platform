@@ -88,7 +88,8 @@ export function endOfIstDay(day: string): string {
   return new Date(`${day}T23:59:59.000+05:30`).toISOString();
 }
 
-function rupees(value: string): number | null {
+/** "12,000" / "₹12000" → 12000; null unless whole rupees. */
+export function rupees(value: string): number | null {
   const digits = value.replace(/[,\s₹]/g, "");
   if (!/^\d{1,9}$/.test(digits)) return null;
   return Number(digits);

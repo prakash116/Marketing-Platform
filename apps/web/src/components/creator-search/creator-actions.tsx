@@ -1,11 +1,19 @@
 "use client";
 
-import { Briefcase, ExternalLink, MessageSquare, MoreHorizontal, UserPlus } from "lucide-react";
+import {
+  Briefcase,
+  ExternalLink,
+  HandCoins,
+  MessageSquare,
+  MoreHorizontal,
+  UserPlus,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { SendOfferDialog } from "@/components/offers/send-offer-dialog";
 import { HireDialog } from "@/components/portfolio/hire-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,7 +36,7 @@ import type { ReactNode } from "react";
 
 /**
  * The action row under a creator card for a business: Save (shortlist popover), Invite to job
- * and a "more" menu with View portfolio, Message and Connect.
+ * and a "more" menu with View portfolio, Send offer, Message and Connect.
  */
 export function CreatorActions({
   creator,
@@ -41,6 +49,7 @@ export function CreatorActions({
   const router = useRouter();
   const name = creator.displayName ?? creator.username ?? "";
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [offerOpen, setOfferOpen] = useState(false);
   const start = useStartConversation();
   const connect = useRequestConnection();
 
@@ -103,6 +112,10 @@ export function CreatorActions({
               <DropdownMenuSeparator />
             </>
           ) : null}
+          <DropdownMenuItem onSelect={() => setOfferOpen(true)}>
+            <HandCoins aria-hidden="true" />
+            {copy.sendOffer}
+          </DropdownMenuItem>
           <DropdownMenuItem disabled={start.isPending} onSelect={message}>
             <MessageSquare aria-hidden="true" />
             {copy.message}
@@ -127,6 +140,12 @@ export function CreatorActions({
           inviteId={creator.id}
         />
       ) : null}
+      <SendOfferDialog
+        open={offerOpen}
+        onOpenChange={setOfferOpen}
+        creatorId={creator.id}
+        creatorName={name}
+      />
     </>
   );
 }

@@ -41,6 +41,13 @@ export class OffersController {
     return this.offers.listForBusiness(userId, query);
   }
 
+  @Get("businesses/me/offers/counts")
+  @Roles(UserRole.BUSINESS)
+  @ApiOperation({ summary: "How many sent offers are pending, accepted and closed" })
+  countsForBusiness(@CurrentUser("id") userId: string) {
+    return this.offers.countsForBusiness(userId);
+  }
+
   @Post("offers/:id/withdraw")
   @Roles(UserRole.BUSINESS)
   @HttpCode(HttpStatus.OK)
@@ -58,6 +65,13 @@ export class OffersController {
     @Query(new ZodValidationPipe(offerListQuerySchema)) query: OfferListQuery,
   ) {
     return this.offers.listForCreator(userId, query);
+  }
+
+  @Get("creators/me/offers/counts")
+  @Roles(UserRole.CREATOR)
+  @ApiOperation({ summary: "How many received offers are pending, accepted and closed" })
+  countsForCreator(@CurrentUser("id") userId: string) {
+    return this.offers.countsForCreator(userId);
   }
 
   @Post("offers/:id/accept")

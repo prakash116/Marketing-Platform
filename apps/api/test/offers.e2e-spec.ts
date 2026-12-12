@@ -205,4 +205,46 @@ describe("Offers (e2e)", () => {
       .expect(409);
     expect(res.body.error.message).toContain("expired");
   });
+
+  it("lists by tab and counts each tab; a lapsed pending offer counts as closed", async () => {
+    // Fresh pair so earlier tests do not bleed into the counts.
+    const biz = (await loginAs(app, await testPhone(app), "BUSINESS")).accessToken;
+    const send = () => api().post("/api/v1/offers").set(bearer(biz)).send(offerBody()).expect(201);
+    const a = (await send()).body.data.id as string;
+    const b = (await send()).body.data.id as string;
+    const c = (await send()).body.data.id as string;
+    await api().post(`/api/v1/offers/${b}/accept`).set(bearer(creatorToken)).expect(200);
+    await api().post(`/api/v1/offers/${c}/withdraw`).set(bearer(biz)).expect(200);
+
+    const counts = await api()
+      .get("/api/v1/businesses/me/offers/counts")
+      .set(bearer(biz))
+      .expect(200);
+    expect(counts.body.data).toEqual({ pending: 1, accepted: 1, closed: 1 });
+
+    await prisma.offer.update({
+      where: { id: a },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    const pending = await api()
+      .get("/api/v1/businesses/me/offers?tab=pending")
+      .set(bearer(biz))
+      .expect(200);
+    expect(pending.body.data).toHaveLength(0);
+    const closed = await api()
+      .get("/api/v1/businesses/me/offers?tab=closed")
+      .set(bearer(biz))
+      .expect(200);
+    const closedById = Object.fromEntries(
+      (closed.body.data as { id: string; status: string }[]).map((o) => [o.id, o.status]),
+    );
+    expect(closedById).toEqual({ [a]: "EXPIRED", [c]: "WITHDRAWN" });
+
+    const creatorCounts = await api()
+      .get("/api/v1/creators/me/offers/counts")
+      .set(bearer(creatorToken))
+      .expect(200);
+    expect(creatorCounts.body.data.accepted).toBeGreaterThanOrEqual(1);
+    await api().get("/api/v1/creators/me/offers/counts").set(bearer(biz)).expect(403);
+  });
 });

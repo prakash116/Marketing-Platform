@@ -36,8 +36,23 @@ export const createOfferSchema = z.object({
 });
 export type CreateOfferInput = z.infer<typeof createOfferSchema>;
 
+/** List tabs on both sides: waiting for an answer, turned into a contract, everything else. */
+export const OFFER_TABS = ["pending", "accepted", "closed"] as const;
+export type OfferTab = (typeof OFFER_TABS)[number];
+/**
+ * Statuses per tab. A PENDING offer past its expiresAt counts as closed even before the
+ * expiry sweep has persisted EXPIRED (the API applies that on top of this map).
+ */
+export const OFFER_TAB_STATUSES: Record<OfferTab, OfferStatus[]> = {
+  pending: [OfferStatus.PENDING],
+  accepted: [OfferStatus.ACCEPTED],
+  closed: [OfferStatus.DECLINED, OfferStatus.WITHDRAWN, OfferStatus.EXPIRED],
+};
+export type OfferCounts = Record<OfferTab, number>;
+
 export const offerListQuerySchema = cursorQuerySchema.extend({
   status: z.enum(enumValues(OfferStatus)).optional(),
+  tab: z.enum(OFFER_TABS).optional(),
 });
 export type OfferListQuery = z.infer<typeof offerListQuerySchema>;
 
