@@ -9,6 +9,7 @@ import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { CacheKeys, CacheTtl } from "../../common/cache-keys";
 import { PrismaService } from "../../infra/prisma/prisma.service";
+import { businessIdForUser, relatedCreatorIds } from "../../common/utils/relations";
 import { RedisService } from "../../infra/redis/redis.service";
 import { MediaService } from "../media/media.service";
 
@@ -63,6 +64,24 @@ export class CreatorSearchService {
     const page = await this.run(query);
     await this.redis.cacheSet(key, page, CacheTtl.creatorSearch);
     return page;
+  }
+
+  /**
+   * Per-viewer overlay on (possibly cached) cards: which creators this business may message.
+   * Never cached, since it depends on the viewer.
+   */
+  async withMessagePermission(
+    userId: string,
+    cards: CreatorSearchCard[],
+  ): Promise<CreatorSearchCard[]> {
+    const businessId = await businessIdForUser(this.prisma, userId);
+    if (!businessId) return cards;
+    const related = await relatedCreatorIds(
+      this.prisma,
+      businessId,
+      cards.map((c) => c.id),
+    );
+    return cards.map((c) => ({ ...c, canMessage: related.has(c.id) }));
   }
 
   /** Cards for known creator ids (shortlists, invites); same shape as search results. */

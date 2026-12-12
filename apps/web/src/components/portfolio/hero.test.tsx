@@ -9,6 +9,10 @@ import { PortfolioHero } from "./hero";
 import type { MeResponse, PublicCreatorProfile } from "@aurevia/shared";
 import type { ReactNode } from "react";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
+
 vi.mock("@/lib/api/business", () => ({
   useBusinessJobs: () => ({ data: { data: [] }, isLoading: false }),
   useInviteCreator: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
@@ -152,15 +156,36 @@ describe("PortfolioHero", () => {
       />,
     );
     expect(screen.getByRole("button", { name: "Hire me" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Message/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Message Riya Sharma" })).toBeEnabled();
+  });
+
+  it("a business without a relation sees Message disabled with the reason", () => {
+    useAuthStore.setState({ hydrated: true });
+    useAuthStore.getState().setSession("t", 900, {
+      id: "b1",
+      activeRole: "BUSINESS",
+      profiles: { creator: null, business: { id: "bp1" } },
+    } as MeResponse);
+    wrap(
+      <PortfolioHero
+        profile={profile({
+          viewer: { isSelf: false, role: "business", connectionStatus: "none", canMessage: false },
+        })}
+        roleHint="BUSINESS"
+      />,
+    );
+    const message = screen.getByRole("button", { name: "Message Riya Sharma" });
+    // aria-disabled rather than disabled, so keyboard users can still focus it and hear why.
+    expect(message).toHaveAttribute("aria-disabled", "true");
+    expect(message).not.toBeDisabled();
+    expect(message).toHaveAccessibleDescription("Send an invite or offer first");
   });
 
   it("uses the role cookie before the session hydrates so nothing flashes 'log in'", () => {
     wrap(<PortfolioHero profile={profile()} roleHint="CREATOR" />);
     expect(screen.queryByRole("link", { name: "Hire me" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Connect/ })).toHaveAttribute(
-      "href",
-      "/creator/connections",
-    );
+    // Connect sends the request in place (no detour to the dashboard).
+    expect(screen.getByRole("button", { name: /Connect/ })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /Message/ })).not.toBeInTheDocument();
   });
 });

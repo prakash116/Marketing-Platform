@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { MessageButton } from "@/components/chat/message-button";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/hooks/use-session";
 
@@ -35,11 +36,21 @@ export function MobileActionBar({
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
       <div className="mx-auto flex max-w-5xl gap-2">
-        <Button variant="secondary" className="h-12 flex-1" asChild>
-          <Link href={role === null ? loginNext : "/creator/connections"} prefetch={false}>
-            {heroCopy.connect}
-          </Link>
-        </Button>
+        {role === "BUSINESS" ? (
+          <MessageButton
+            target={{ creatorId: profile.inviteId }}
+            canMessage={profile.viewer.canMessage}
+            ariaLabel={heroCopy.messageNamed(profile.displayName)}
+            size="lg"
+            className="h-12 flex-1 [&>button]:w-full"
+          />
+        ) : (
+          <Button variant="secondary" className="h-12 flex-1" asChild>
+            <Link href={role === null ? loginNext : "/creator/connections"} prefetch={false}>
+              {heroCopy.connect}
+            </Link>
+          </Button>
+        )}
         {role === "BUSINESS" ? (
           <Button className="h-12 flex-1" onClick={() => setHireOpen(true)}>
             {heroCopy.hireMe}

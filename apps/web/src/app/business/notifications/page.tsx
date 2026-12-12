@@ -1,8 +1,6 @@
-import { Bell } from "lucide-react";
+import { NotificationsScreen } from "@/components/notifications/notifications-screen";
 
-import { ComingSoon } from "@/components/business-shell/coming-soon";
-
-/** Placeholder: the full screen lands in T26. */
-export default function Page() {
-  return <ComingSoon section="notifications" icon={Bell} />;
+/** /business/notifications: the same inbox as creators. */
+export default function BusinessNotificationsPage() {
+  return <NotificationsScreen />;
 }

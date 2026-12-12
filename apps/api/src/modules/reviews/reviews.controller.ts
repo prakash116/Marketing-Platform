@@ -1,15 +1,17 @@
 import {
+  type MyReviewsQuery,
+  myReviewsQuerySchema,
   type ReviewBusinessInput,
   type ReviewCreatorInput,
   reviewBusinessSchema,
   reviewCreatorSchema,
   UserRole,
 } from "@aurevia/shared";
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser, Roles } from "../../common/decorators";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
-import { ApiZodBody } from "../../common/swagger/zod-openapi";
+import { ApiZodBody, ApiZodQuery } from "../../common/swagger/zod-openapi";
 import { idParam } from "../media/media.controller";
 import { ReviewsService } from "./reviews.service";
 
@@ -52,5 +54,49 @@ export class ReviewsController {
   @ApiOperation({ summary: "Both reviews of this contract (either party)" })
   forContract(@CurrentUser("id") userId: string, @Param("id", idParam) id: string) {
     return this.reviews.forContract(userId, id);
+  }
+}
+
+/** T26: reviews I received / gave, for the business and creator Reviews screens. */
+@ApiTags("Reviews")
+@ApiBearerAuth()
+@Controller()
+export class MyReviewsController {
+  constructor(private readonly reviews: ReviewsService) {}
+
+  @Get("businesses/me/reviews")
+  @Roles(UserRole.BUSINESS)
+  @ApiZodQuery(myReviewsQuerySchema)
+  @ApiOperation({ summary: "Reviews creators wrote about my business, or reviews I gave" })
+  business(
+    @CurrentUser("id") userId: string,
+    @Query(new ZodValidationPipe(myReviewsQuerySchema)) query: MyReviewsQuery,
+  ) {
+    return this.reviews.mine(userId, "business", query);
+  }
+
+  @Get("businesses/me/reviews/summary")
+  @Roles(UserRole.BUSINESS)
+  @ApiOperation({ summary: "Rating breakdown, reviews given and contracts still to review" })
+  businessSummary(@CurrentUser("id") userId: string) {
+    return this.reviews.summary(userId, "business");
+  }
+
+  @Get("creators/me/reviews")
+  @Roles(UserRole.CREATOR)
+  @ApiZodQuery(myReviewsQuerySchema)
+  @ApiOperation({ summary: "Reviews businesses wrote about me, or reviews I gave" })
+  creator(
+    @CurrentUser("id") userId: string,
+    @Query(new ZodValidationPipe(myReviewsQuerySchema)) query: MyReviewsQuery,
+  ) {
+    return this.reviews.mine(userId, "creator", query);
+  }
+
+  @Get("creators/me/reviews/summary")
+  @Roles(UserRole.CREATOR)
+  @ApiOperation({ summary: "Rating breakdown, reviews given and contracts still to review" })
+  creatorSummary(@CurrentUser("id") userId: string) {
+    return this.reviews.summary(userId, "creator");
   }
 }

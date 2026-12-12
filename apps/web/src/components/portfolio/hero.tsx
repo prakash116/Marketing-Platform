@@ -2,22 +2,18 @@
 
 import { formatFollowers, type PublicCreatorProfile } from "@aurevia/shared";
 import { format } from "date-fns";
-import {
-  BadgeCheck,
-  CalendarClock,
-  CircleDot,
-  MapPin,
-  MessageCircle,
-  Pencil,
-  UserPlus,
-} from "lucide-react";
+import { BadgeCheck, CalendarClock, CircleDot, MapPin, Pencil, UserPlus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { toast } from "sonner";
 
+import { MessageButton } from "@/components/chat/message-button";
 import { Button } from "@/components/ui/button";
 import { env } from "@/config/env";
 import { useSession } from "@/hooks/use-session";
+import { ApiError } from "@/lib/api/client";
+import { useRequestConnection } from "@/lib/api/creator-search";
 import { cn } from "@/lib/utils";
 
 import { heroCopy, shareCopy } from "./copy";
@@ -129,16 +125,20 @@ export function PortfolioHero({ profile, roleHint }: PortfolioHeroProps) {
               </>
             ) : (
               <>
-                <ConnectButton status={profile.viewer.connectionStatus} />
-                {profile.viewer.canMessage ? (
-                  <Button variant="secondary" asChild>
-                    <Link href={"/creator/messages"}>
-                      <MessageCircle aria-hidden="true" /> {heroCopy.message}
-                    </Link>
-                  </Button>
-                ) : null}
+                <ConnectButton
+                  status={profile.viewer.connectionStatus}
+                  creatorId={profile.inviteId}
+                  name={profile.displayName}
+                />
                 {role === "BUSINESS" ? (
-                  <Button onClick={() => setHireOpen(true)}>{heroCopy.hireMe}</Button>
+                  <>
+                    <MessageButton
+                      target={{ creatorId: profile.inviteId }}
+                      canMessage={profile.viewer.canMessage}
+                      ariaLabel={heroCopy.messageNamed(profile.displayName)}
+                    />
+                    <Button onClick={() => setHireOpen(true)}>{heroCopy.hireMe}</Button>
+                  </>
                 ) : null}
               </>
             )}
@@ -220,7 +220,17 @@ export function PortfolioHero({ profile, roleHint }: PortfolioHeroProps) {
   );
 }
 
-function ConnectButton({ status }: { status: PublicCreatorProfile["viewer"]["connectionStatus"] }) {
+function ConnectButton({
+  status,
+  creatorId,
+  name,
+}: {
+  status: PublicCreatorProfile["viewer"]["connectionStatus"];
+  creatorId: string;
+  name: string;
+}) {
+  const connect = useRequestConnection();
+  const [sent, setSent] = useState(false);
   if (status === "accepted") {
     return (
       <Button variant="secondary" disabled>
@@ -228,7 +238,7 @@ function ConnectButton({ status }: { status: PublicCreatorProfile["viewer"]["con
       </Button>
     );
   }
-  if (status === "pending") {
+  if (status === "pending" || sent) {
     return (
       <Button variant="secondary" disabled>
         {heroCopy.requestSent}
@@ -236,13 +246,26 @@ function ConnectButton({ status }: { status: PublicCreatorProfile["viewer"]["con
     );
   }
   if (status === "blocked") return null;
-  // The request flow itself ships with the connections feature; until then the button is
-  // a plain link into the dashboard so the affordance is in place.
   return (
-    <Button variant="secondary" asChild>
-      <Link href={"/creator/connections"} prefetch={false}>
-        <UserPlus aria-hidden="true" /> {heroCopy.connect}
-      </Link>
+    <Button
+      variant="secondary"
+      loading={connect.isPending}
+      onClick={() =>
+        connect.mutate(
+          { creatorId },
+          {
+            onSuccess: () => {
+              setSent(true);
+              toast.success(heroCopy.connectSent(name));
+            },
+            // 409 already connected / pending: the API message says which.
+            onError: (error) =>
+              toast.error(error instanceof ApiError ? error.message : heroCopy.connectFailed),
+          },
+        )
+      }
+    >
+      <UserPlus aria-hidden="true" /> {heroCopy.connect}
     </Button>
   );
 }

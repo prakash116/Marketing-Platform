@@ -9,7 +9,6 @@ import {
   UserPlus,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -23,7 +22,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useStartConversation } from "@/lib/api/chat";
+import { useOpenChat } from "@/lib/api/chat";
 import { ApiError } from "@/lib/api/client";
 import { useRequestConnection } from "@/lib/api/creator-search";
 
@@ -46,27 +45,19 @@ export function CreatorActions({
   /** Extra items at the end of the "more" menu (e.g. remove from this shortlist). */
   menuItems?: ReactNode;
 }) {
-  const router = useRouter();
   const name = creator.displayName ?? creator.username ?? "";
   const [inviteOpen, setInviteOpen] = useState(false);
   const [offerOpen, setOfferOpen] = useState(false);
-  const start = useStartConversation();
+  const chat = useOpenChat();
+  // Undefined (e.g. a card without the overlay) means "try it": the API still enforces it.
+  const canMessage = creator.canMessage !== false;
   const connect = useRequestConnection();
 
-  const message = () => {
-    start.mutate(
+  const message = () =>
+    chat.open(
       { creatorId: creator.id },
-      {
-        onSuccess: (response) => router.push(`/business/messages?c=${response.data.id}` as Route),
-        onError: (error) =>
-          toast.error(
-            error instanceof ApiError && error.status === 403
-              ? copy.messageNeedsRelation
-              : copy.failed,
-          ),
-      },
+      { notAllowed: copy.messageNeedsRelation, failed: copy.failed },
     );
-  };
 
   const requestConnection = () => {
     connect.mutate(
@@ -116,9 +107,20 @@ export function CreatorActions({
             <HandCoins aria-hidden="true" />
             {copy.sendOffer}
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={start.isPending} onSelect={message}>
-            <MessageSquare aria-hidden="true" />
-            {copy.message}
+          <DropdownMenuItem
+            disabled={chat.isPending || !canMessage}
+            onSelect={message}
+            className="items-start"
+          >
+            <MessageSquare aria-hidden="true" className="mt-0.5" />
+            <span className="flex flex-col">
+              {copy.message}
+              {canMessage ? null : (
+                <span className="text-[12px] font-normal text-muted-foreground">
+                  {copy.messageNeedsRelation}
+                </span>
+              )}
+            </span>
           </DropdownMenuItem>
           <DropdownMenuItem disabled={connect.isPending} onSelect={requestConnection}>
             <UserPlus aria-hidden="true" />

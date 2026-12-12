@@ -43,6 +43,8 @@ export function useMarkNotificationRead() {
       api<ApiSuccess<null>>(`/notifications/${id}/read`, { method: "POST", auth: true }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all });
+      // Business sidebar badges come from the dashboard stats.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.business.dashboard });
     },
   });
 }
@@ -54,6 +56,8 @@ export function useMarkAllNotificationsRead() {
       api<ApiSuccess<null>>("/notifications/read-all", { method: "POST", auth: true }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all });
+      // Business sidebar badges come from the dashboard stats.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.business.dashboard });
     },
   });
 }

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ReactNode } from "react";
@@ -63,10 +63,17 @@ describe.each(Object.entries(modules))("lib/api/%s hooks", (_name, load) => {
     for (const [, useHook] of hooks) {
       apiMock.mockClear();
       const { result, unmount } = renderHook(() => useHook("id-1", "id-2"), { wrapper });
-      const value = result.current as { mutateAsync?: (v: unknown) => Promise<unknown> };
+      const value = result.current as {
+        mutateAsync?: (v: unknown) => Promise<unknown>;
+        open?: (target: unknown, opts: unknown) => void;
+      };
 
       if (typeof value.mutateAsync === "function") {
         await value.mutateAsync({ id: "id-1" }).catch(() => undefined);
+      } else if (typeof value.open === "function") {
+        // Action hooks (e.g. useOpenChat) wrap a mutation behind `open()`.
+        const open = value.open;
+        act(() => open({ creatorId: "id-1" }, { notAllowed: "no", failed: "failed" }));
       }
       await waitFor(() => {
         expect(apiMock).toHaveBeenCalled();

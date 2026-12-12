@@ -2,12 +2,15 @@
 
 import { formatINR, JOB_LIMITS } from "@aurevia/shared";
 import { format } from "date-fns";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { MessageButton } from "@/components/chat/message-button";
 import { postUpdateCopy } from "@/components/contracts/post-update-copy";
 import { PostUpdateForm } from "@/components/contracts/post-update-form";
+import { ReviewForm, StarsReadOnly } from "@/components/contracts/review-form";
 import { UpdatesList } from "@/components/contracts/updates-list";
 import { ContractTimeline } from "@/components/jobs/contract-timeline";
 import { DeliveryCard } from "@/components/jobs/delivery-card";
@@ -16,9 +19,61 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { FieldError, FieldLabel, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useContractReviews } from "@/lib/api/contracts";
 import { useContract, useSubmitDelivery } from "@/lib/api/jobs";
 
 import { workDetailCopy } from "../copy";
+
+import type { ContractView } from "@aurevia/shared";
+import type { Route } from "next";
+
+const REVIEWABLE = new Set(["APPROVED", "PAYOUT_PENDING", "PAID_OUT"]);
+
+/** After approval: review the business (once) and see their review of you. */
+function ReviewCard({ contract }: { contract: ContractView }) {
+  const reviews = useContractReviews(contract.id, true);
+  const name = contract.business.businessName ?? "";
+  const mine = reviews.data?.ofBusiness;
+  const theirs = reviews.data?.ofCreator;
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-4 p-5">
+        <div>
+          <h2 className="text-[15px] font-semibold text-foreground">
+            {workDetailCopy.reviewTitle}
+          </h2>
+          {!mine ? (
+            <p className="mt-0.5 text-[13px] text-muted-foreground">{workDetailCopy.reviewDone}</p>
+          ) : null}
+        </div>
+        {reviews.isLoading ? (
+          <Skeleton className="h-24 w-full" />
+        ) : mine ? (
+          <div className="flex flex-col gap-1">
+            <p className="text-[13px] font-semibold text-foreground">{workDetailCopy.yourReview}</p>
+            <StarsReadOnly rating={mine.rating} />
+            {mine.text ? (
+              <p className="text-[14px] whitespace-pre-line text-text-secondary">{mine.text}</p>
+            ) : null}
+          </div>
+        ) : (
+          <ReviewForm contractId={contract.id} side="business" name={name} />
+        )}
+        {theirs ? (
+          <div className="flex flex-col gap-1 border-t border-border pt-4">
+            <p className="text-[13px] font-semibold text-foreground">
+              {workDetailCopy.theirReview}
+            </p>
+            <StarsReadOnly rating={theirs.rating} />
+            {theirs.text ? (
+              <p className="text-[14px] whitespace-pre-line text-text-secondary">{theirs.text}</p>
+            ) : null}
+          </div>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function WorkDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -38,17 +93,35 @@ export default function WorkDetailPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-[13px] font-medium text-muted-foreground">
-            {contract.business.businessName}
-          </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          {contract.business.slug ? (
+            <Link
+              href={`/b/${contract.business.slug}` as Route}
+              aria-label={workDetailCopy.viewBusiness(contract.business.businessName ?? "")}
+              className="rounded text-[13px] font-medium text-muted-foreground outline-none hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {contract.business.businessName}
+            </Link>
+          ) : (
+            <p className="text-[13px] font-medium text-muted-foreground">
+              {contract.business.businessName}
+            </p>
+          )}
           <h1 className="font-display text-[20px] leading-7 font-bold text-foreground">
             {contract.title}
           </h1>
+          <StatusBadge status={contract.status} className="mt-1.5" />
         </div>
-        <StatusBadge status={contract.status} />
+        <MessageButton
+          target={{ businessId: contract.business.id }}
+          context={{ contractId: contract.id }}
+          size="sm"
+          ariaLabel={workDetailCopy.messageBusiness(contract.business.businessName ?? "")}
+        />
       </div>
+
+      {REVIEWABLE.has(contract.status) ? <ReviewCard contract={contract} /> : null}
 
       <div className="grid grid-cols-2 gap-3 text-[13px] sm:grid-cols-3">
         <Card>

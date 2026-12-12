@@ -82,4 +82,9 @@ export interface CreatorSearchCard {
   rating: { average: number; count: number } | null;
   isVerified: boolean;
   availability: Availability;
+  /**
+   * Business viewers only: whether this business may message the creator yet (an application,
+   * invite, offer, contract or accepted connection). Absent on cached / non-business payloads.
+   */
+  canMessage?: boolean;
 }

@@ -1,12 +1,16 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
-import { api } from "@/lib/api/client";
+import { api, ApiError } from "@/lib/api/client";
 
 import { queryKeys } from "./query-keys";
 import { toQueryString } from "./query-string";
 
 import type {
   ApiSuccess,
+  ChatPermissionView,
+  ConversationFilter,
   ConversationListItem,
   CursorMeta,
   MessageView,
@@ -36,11 +40,67 @@ export function useStartConversation() {
   });
 }
 
-export function useConversations() {
+/** Where each side's inbox lives. */
+export const MESSAGES_PATH = {
+  business: "/business/messages",
+  creator: "/creator/messages",
+} as const;
+
+export type ChatTarget = { creatorId: string } | { businessId: string };
+
+/**
+ * Open (or create) the chat with a creator (business side) or a business (creator side) and go
+ * to it. A 403 means there is no relation yet; `notAllowed` is shown as the toast then.
+ */
+export function useOpenChat() {
+  const router = useRouter();
+  const start = useStartConversation();
+  const open = (
+    target: ChatTarget,
+    opts: {
+      context?: StartConversationInput["context"];
+      notAllowed: string;
+      failed: string;
+    },
+  ) =>
+    start.mutate(
+      { ...target, context: opts.context },
+      {
+        onSuccess: (res) => {
+          const base = "creatorId" in target ? MESSAGES_PATH.business : MESSAGES_PATH.creator;
+          router.push(`${base}?c=${res.data.id}`);
+        },
+        onError: (error) =>
+          toast.error(
+            error instanceof ApiError && error.status === 403 ? opts.notAllowed : opts.failed,
+          ),
+      },
+    );
+  return { open, isPending: start.isPending };
+}
+
+/** Business side: may I message this creator yet? */
+export function useChatPermission(creatorId: string, enabled = true) {
   return useQuery({
-    queryKey: queryKeys.chat.conversations,
+    queryKey: queryKeys.chat.permission(creatorId),
     queryFn: () =>
-      api<PaginatedResponse<ConversationListItem, CursorMeta>>("/conversations", { auth: true }),
+      api<ApiSuccess<ChatPermissionView>>(
+        `/conversations/permission${toQueryString({ creatorId })}`,
+        { auth: true },
+      ),
+    select: (response) => response.data,
+    enabled: enabled && Boolean(creatorId),
+  });
+}
+
+export function useConversations(filter: ConversationFilter = "all") {
+  return useQuery({
+    queryKey: queryKeys.chat.conversationList(filter),
+    queryFn: () =>
+      api<PaginatedResponse<ConversationListItem, CursorMeta>>(
+        `/conversations${toQueryString({ filter: filter === "all" ? undefined : filter, limit: 50 })}`,
+        { auth: true },
+      ),
     select: (response) => response.data,
     // Realtime (`message:new`) keeps this fresh while a tab is open; the poll is just a
     // fallback for a socket drop, so it can be slow.
@@ -106,6 +166,8 @@ export function useMarkConversationRead() {
     onSuccess: (_, conversationId) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.chat.conversations });
       void queryClient.invalidateQueries({ queryKey: queryKeys.chat.messages(conversationId) });
+      // The business Messages badge counts unread messages (dashboard stats).
+      void queryClient.invalidateQueries({ queryKey: queryKeys.business.dashboard });
     },
   });
 }

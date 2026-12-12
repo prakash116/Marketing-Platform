@@ -28,6 +28,12 @@ import { ConnectionsService } from "./connections.service";
 export class ConnectionsController {
   constructor(private readonly connections: ConnectionsService) {}
 
+  @Get("counts")
+  @ApiOperation({ summary: "How many connections, incoming and outgoing requests I have" })
+  counts(@CurrentUser("id") userId: string) {
+    return this.connections.counts(userId);
+  }
+
   @Get()
   @ApiZodQuery(connectionListQuerySchema)
   @ApiOperation({ summary: "My connections, or pending requests (incoming/outgoing)" })

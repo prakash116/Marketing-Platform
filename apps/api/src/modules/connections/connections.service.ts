@@ -1,4 +1,5 @@
 import {
+  type ConnectionCounts,
   type ConnectionListQuery,
   type ConnectionPerson,
   type ConnectionView,
@@ -18,7 +19,7 @@ import { MediaService } from "../media/media.service";
 import { NotificationsService } from "../notifications/notifications.service";
 
 const userInclude = {
-  creatorProfile: { select: { displayName: true, username: true, avatar: true } },
+  creatorProfile: { select: { id: true, displayName: true, username: true, avatar: true } },
   businessProfile: { select: { id: true, businessName: true, slug: true, logo: true } },
 } satisfies Prisma.UserInclude;
 
@@ -29,6 +30,21 @@ const include = {
 
 type ConnectionRow = Prisma.ConnectionGetPayload<{ include: typeof include }>;
 type UserWithProfiles = ConnectionRow["requester"];
+
+/**
+ * The other side's kind, matching person(): a user counts as a business when they have a
+ * business profile and no public creator username.
+ */
+function otherWhere(kind: "creator" | "business" | undefined): Prisma.UserWhereInput {
+  if (kind === "creator") return { creatorProfile: { is: { username: { not: null } } } };
+  if (kind === "business") {
+    return {
+      businessProfile: { isNot: null },
+      NOT: { creatorProfile: { is: { username: { not: null } } } },
+    };
+  }
+  return {};
+}
 
 const connectionNotFound = () =>
   new AppException(HttpStatus.NOT_FOUND, ErrorCode.PROFILE_NOT_FOUND, "Connection not found");
@@ -169,12 +185,19 @@ export class ConnectionsService {
     userId: string,
     query: ConnectionListQuery,
   ): Promise<Paginated<ConnectionView, CursorMeta>> {
+    const other = otherWhere(query.kind);
     const where: Prisma.ConnectionWhereInput =
       query.status === "ACCEPTED"
-        ? { status: "ACCEPTED", OR: [{ requesterId: userId }, { addresseeId: userId }] }
+        ? {
+            status: "ACCEPTED",
+            OR: [
+              { requesterId: userId, addressee: other },
+              { addresseeId: userId, requester: other },
+            ],
+          }
         : query.direction === "incoming"
-          ? { status: "PENDING", addresseeId: userId }
-          : { status: "PENDING", requesterId: userId };
+          ? { status: "PENDING", addresseeId: userId, requester: other }
+          : { status: "PENDING", requesterId: userId, addressee: other };
     const rows = await this.prisma.connection.findMany({
       where,
       include,
@@ -185,6 +208,17 @@ export class ConnectionsService {
       rows.map((r) => this.toView(r, userId)),
       query,
     );
+  }
+
+  async counts(userId: string): Promise<ConnectionCounts> {
+    const [accepted, incoming, outgoing] = await Promise.all([
+      this.prisma.connection.count({
+        where: { status: "ACCEPTED", OR: [{ requesterId: userId }, { addresseeId: userId }] },
+      }),
+      this.prisma.connection.count({ where: { status: "PENDING", addresseeId: userId } }),
+      this.prisma.connection.count({ where: { status: "PENDING", requesterId: userId } }),
+    ]);
+    return { accepted, incoming, outgoing };
   }
 
   // ------------------------------------------------------------------ helpers
@@ -224,6 +258,7 @@ export class ConnectionsService {
   private person(u: UserWithProfiles): ConnectionPerson {
     if (u.businessProfile && !u.creatorProfile?.username) {
       return {
+        profileId: u.businessProfile.id,
         name: u.businessProfile.businessName ?? "Business",
         avatarUrl: this.media.publicUrl(u.businessProfile.logo),
         kind: "business",
@@ -231,6 +266,7 @@ export class ConnectionsService {
       };
     }
     return {
+      profileId: u.creatorProfile?.id ?? null,
       name: u.creatorProfile?.displayName ?? u.creatorProfile?.username ?? u.name ?? "Member",
       avatarUrl: this.media.publicUrl(u.creatorProfile?.avatar ?? null),
       kind: "creator",

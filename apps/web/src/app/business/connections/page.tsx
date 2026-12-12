@@ -1,8 +1,6 @@
-import { Handshake } from "lucide-react";
+import { ConnectionsScreen } from "@/components/connections/connections-screen";
 
-import { ComingSoon } from "@/components/business-shell/coming-soon";
-
-/** Placeholder: the full screen lands in T26. */
-export default function Page() {
-  return <ComingSoon section="connections" icon={Handshake} />;
+/** /business/connections: creators and businesses you're connected with, and requests. */
+export default function BusinessConnectionsPage() {
+  return <ConnectionsScreen side="business" />;
 }

@@ -1,8 +1,6 @@
-import { Star } from "lucide-react";
+import { ReviewsScreen } from "@/components/reviews/reviews-screen";
 
-import { ComingSoon } from "@/components/business-shell/coming-soon";
-
-/** Placeholder: the full screen lands in T26. */
-export default function Page() {
-  return <ComingSoon section="reviews" icon={Star} />;
+/** /business/reviews: reviews from creators and the reviews this business wrote. */
+export default function BusinessReviewsPage() {
+  return <ReviewsScreen side="business" />;
 }

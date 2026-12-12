@@ -1,14 +1,43 @@
 import {
   type ContractReviewsView,
   ContractStatus,
+  type CursorMeta,
   ErrorCode,
+  type MyReviewView,
+  type MyReviewsQuery,
+  type MyReviewsSummary,
+  type ReviewCounterpart,
   type ReviewBusinessInput,
   type ReviewCreatorInput,
 } from "@aurevia/shared";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { AppException } from "../../common/exceptions/app.exception";
+import { type Paginated, paginateCursor, toPrismaCursor } from "../../common/utils/pagination";
 import { PrismaService } from "../../infra/prisma/prisma.service";
+import { MediaService } from "../media/media.service";
+
+export type ReviewSide = "business" | "creator";
+
+const reviewInclude = {
+  contract: { select: { job: { select: { title: true } }, offer: { select: { title: true } } } },
+  creator: { select: { id: true, displayName: true, username: true, avatar: true } },
+  business: { select: { id: true, businessName: true, slug: true, logo: true } },
+} as const;
+
+type ReviewRow = {
+  id: string;
+  contractId: string;
+  rating: number;
+  text: string | null;
+  createdAt: Date;
+  contract: { job: { title: string } | null; offer: { title: string } | null };
+  creator: { id: string; displayName: string | null; username: string | null; avatar: unknown };
+  business: { id: string; businessName: string | null; slug: string | null; logo: unknown };
+};
+
+const contractTitle = (c: ReviewRow["contract"]) =>
+  c.job?.title ?? c.offer?.title ?? "Direct offer";
 
 const contractNotFound = () =>
   new AppException(HttpStatus.NOT_FOUND, ErrorCode.PROFILE_NOT_FOUND, "Contract not found");
@@ -24,7 +53,134 @@ const REVIEWABLE = new Set<string>([
 
 @Injectable()
 export class ReviewsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly media: MediaService,
+  ) {}
+
+  /** The caller's profile id for this side; 404 when they have none. */
+  private async profileId(userId: string, side: ReviewSide): Promise<string> {
+    const row =
+      side === "business"
+        ? await this.prisma.businessProfile.findFirst({
+            where: { userId, deletedAt: null },
+            select: { id: true },
+          })
+        : await this.prisma.creatorProfile.findUnique({ where: { userId }, select: { id: true } });
+    if (!row) {
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        ErrorCode.PROFILE_NOT_FOUND,
+        "Profile not found",
+      );
+    }
+    return row.id;
+  }
+
+  /**
+   * Reviews I received or gave. Business: received = creators' reviews of me (BusinessReview),
+   * given = my reviews of creators (ContractReview). Creator: the other way round.
+   */
+  async mine(
+    userId: string,
+    side: ReviewSide,
+    query: MyReviewsQuery,
+  ): Promise<Paginated<MyReviewView, CursorMeta>> {
+    const id = await this.profileId(userId, side);
+    const ofBusiness = (side === "business") === (query.direction === "received");
+    const where = side === "business" ? { businessId: id } : { creatorId: id };
+    const args = {
+      where,
+      include: reviewInclude,
+      orderBy: { createdAt: "desc" as const },
+      ...toPrismaCursor(query),
+    };
+    const rows = (ofBusiness
+      ? await this.prisma.businessReview.findMany(args)
+      : await this.prisma.contractReview.findMany(args)) as unknown as ReviewRow[];
+    // The counterpart is always the other side of the contract.
+    const items = rows.map((r) => ({
+      id: r.id,
+      contractId: r.contractId,
+      contractTitle: contractTitle(r.contract),
+      rating: r.rating,
+      text: r.text,
+      createdAt: r.createdAt.toISOString(),
+      counterpart: this.counterpart(r, side === "business" ? "creator" : "business"),
+    }));
+    return paginateCursor(items, query);
+  }
+
+  async summary(userId: string, side: ReviewSide): Promise<MyReviewsSummary> {
+    const id = await this.profileId(userId, side);
+    const mine = side === "business" ? { businessId: id } : { creatorId: id };
+    const [grouped, givenCount, pending] = await Promise.all([
+      side === "business"
+        ? this.prisma.businessReview.groupBy({ by: ["rating"], where: mine, _count: true })
+        : this.prisma.contractReview.groupBy({ by: ["rating"], where: mine, _count: true }),
+      side === "business"
+        ? this.prisma.contractReview.count({ where: mine })
+        : this.prisma.businessReview.count({ where: mine }),
+      this.prisma.contract.findMany({
+        where: {
+          ...mine,
+          status: { in: [...REVIEWABLE] as ContractStatus[] },
+          ...(side === "business" ? { review: { is: null } } : { businessReview: { is: null } }),
+        },
+        orderBy: { updatedAt: "desc" },
+        take: 10,
+        select: {
+          id: true,
+          job: { select: { title: true } },
+          offer: { select: { title: true } },
+          creator: { select: { displayName: true, username: true } },
+          business: { select: { businessName: true } },
+        },
+      }),
+    ]);
+    const distribution: [number, number, number, number, number] = [0, 0, 0, 0, 0];
+    let count = 0;
+    let sum = 0;
+    for (const g of grouped) {
+      if (g.rating >= 1 && g.rating <= 5) distribution[g.rating - 1] = g._count;
+      count += g._count;
+      sum += g.rating * g._count;
+    }
+    return {
+      received: {
+        average: count ? Math.round((sum / count) * 10) / 10 : null,
+        count,
+        distribution,
+      },
+      givenCount,
+      pending: pending.map((c) => ({
+        contractId: c.id,
+        title: c.job?.title ?? c.offer?.title ?? "Direct offer",
+        counterpartName:
+          side === "business"
+            ? (c.creator.displayName ?? c.creator.username ?? "Creator")
+            : (c.business.businessName ?? "Business"),
+      })),
+    };
+  }
+
+  private counterpart(r: ReviewRow, kind: "creator" | "business"): ReviewCounterpart {
+    return kind === "creator"
+      ? {
+          profileId: r.creator.id,
+          kind,
+          name: r.creator.displayName ?? r.creator.username ?? "Creator",
+          avatarUrl: this.media.publicUrl(r.creator.avatar as never),
+          handle: r.creator.username,
+        }
+      : {
+          profileId: r.business.id,
+          kind,
+          name: r.business.businessName ?? "Business",
+          avatarUrl: this.media.publicUrl(r.business.logo as never),
+          handle: r.business.slug,
+        };
+  }
 
   /** Business -> creator review; refreshes the creator's cached rating. */
   async reviewCreator(

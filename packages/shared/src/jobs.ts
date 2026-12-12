@@ -312,6 +312,8 @@ export interface JobBusinessView {
   id: string;
   businessName: string | null;
   logoUrl: string | null;
+  /** Public page `/b/[slug]`; null until the business picks a slug. */
+  slug: string | null;
 }
 
 /** Card shown in "Find jobs" / "Jobs for you" lists. */

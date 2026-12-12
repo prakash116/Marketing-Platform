@@ -3,6 +3,7 @@ import { type Prisma } from "@prisma/client";
 const businessSelect = {
   id: true,
   businessName: true,
+  slug: true,
   logo: { select: { status: true, isPrivate: true, variants: true } },
 } satisfies Prisma.BusinessProfileSelect;
 

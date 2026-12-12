@@ -1,4 +1,6 @@
 import {
+  type ChatPermissionQuery,
+  chatPermissionQuerySchema,
   type ConversationListQuery,
   type MessageListQuery,
   type SendMessageInput,
@@ -30,6 +32,18 @@ export class ChatController {
     @Query(new ZodValidationPipe(conversationListQuerySchema)) query: ConversationListQuery,
   ) {
     return this.chat.list(userId, query);
+  }
+
+  @Get("permission")
+  @ApiZodQuery(chatPermissionQuerySchema)
+  @ApiOperation({
+    summary: "Business: can I message this creator yet, and the existing conversation if any",
+  })
+  permission(
+    @CurrentUser("id") userId: string,
+    @Query(new ZodValidationPipe(chatPermissionQuerySchema)) query: ChatPermissionQuery,
+  ) {
+    return this.chat.permission(userId, query.creatorId);
   }
 
   @Post()

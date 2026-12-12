@@ -108,7 +108,7 @@ export class BusinessDashboardService {
       }),
       this.spendByMonth(businessId),
       this.pendingActions(userId, businessId),
-      this.chat.list(userId, { limit: 3 }),
+      this.chat.list(userId, { limit: 3, filter: "all" }),
       this.notifications.list(userId, { limit: 5 }),
       this.recommendedCreators(profile.cityId, profile.categoryId),
       this.trends(businessId),

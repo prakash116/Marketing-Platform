@@ -1,7 +1,7 @@
 import { UserRole, creatorSearchQuerySchema, type CreatorSearchQuery } from "@aurevia/shared";
 import { Controller, Get, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { Roles } from "../../common/decorators";
+import { CurrentUser, Roles } from "../../common/decorators";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import { Paginated } from "../../common/utils/pagination";
 import { CreatorSearchService } from "./creator-search.service";
@@ -15,8 +15,11 @@ export class CreatorSearchController {
 
   @Get("search")
   @ApiOperation({ summary: "Faceted creator search for businesses (card data only)" })
-  async run(@Query(new ZodValidationPipe(creatorSearchQuerySchema)) query: CreatorSearchQuery) {
+  async run(
+    @CurrentUser("id") userId: string,
+    @Query(new ZodValidationPipe(creatorSearchQuerySchema)) query: CreatorSearchQuery,
+  ) {
     const page = await this.search.search(query);
-    return new Paginated(page.items, page.meta);
+    return new Paginated(await this.search.withMessagePermission(userId, page.items), page.meta);
   }
 }

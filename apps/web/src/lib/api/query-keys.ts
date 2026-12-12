@@ -61,9 +61,19 @@ export const queryKeys = {
   },
   connections: {
     all: ["connections"] as const,
+    list: (tab: string, kind?: string) => ["connections", "list", tab, kind] as const,
+    counts: ["connections", "counts"] as const,
+  },
+  reviews: {
+    all: ["reviews"] as const,
+    list: (side: string, direction: string) => ["reviews", side, "list", direction] as const,
+    summary: (side: string) => ["reviews", side, "summary"] as const,
   },
   chat: {
+    /** Prefix for every conversation list (all / unread). */
     conversations: ["chat", "conversations"] as const,
+    conversationList: (filter: string) => ["chat", "conversations", filter] as const,
+    permission: (creatorId: string) => ["chat", "permission", creatorId] as const,
     messages: (conversationId: string) => ["chat", "messages", conversationId] as const,
   },
   earnings: {

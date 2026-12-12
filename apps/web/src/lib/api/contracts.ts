@@ -92,6 +92,7 @@ export function useLeaveReview(id: string, side: "creator" | "business") {
       api(`/contracts/${id}/review-${side}`, { method: "POST", auth: true, body }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.contracts.reviews(id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reviews.all });
     },
   });
 }

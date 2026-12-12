@@ -41,7 +41,7 @@ export function CreatorShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh bg-background">
       <CreatorSidebar />
-      <div className="flex min-h-dvh flex-1 flex-col pb-16 lg:pb-0">
+      <div className="flex min-h-dvh min-w-0 flex-1 flex-col pb-16 lg:pb-0">
         <CreatorHeader />
         <main className="flex-1 px-4 py-5 lg:px-8 lg:py-8">{children}</main>
       </div>

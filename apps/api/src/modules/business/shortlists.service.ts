@@ -130,7 +130,10 @@ export class ShortlistsService {
       // creatorId breaks ties (items added in the same instant, e.g. the seed).
       orderBy: [{ createdAt: "desc" }, { creatorId: "asc" }],
     });
-    const cards = await this.search.cardsByIds(items.map((i) => i.creatorId));
+    const cards = await this.search.withMessagePermission(
+      userId,
+      await this.search.cardsByIds(items.map((i) => i.creatorId)),
+    );
     const byId = new Map(cards.map((c) => [c.id, c]));
     return {
       id: shortlist.id,

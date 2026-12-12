@@ -1,8 +1,6 @@
-import { MessageCircle } from "lucide-react";
+import { MessagesScreen } from "@/components/chat/messages-screen";
 
-import { ComingSoon } from "@/components/business-shell/coming-soon";
-
-/** Placeholder: the full screen lands in T26. */
-export default function Page() {
-  return <ComingSoon section="messages" icon={MessageCircle} />;
+/** /business/messages: the same inbox as creators, from the business side. */
+export default function BusinessMessagesPage() {
+  return <MessagesScreen side="business" />;
 }

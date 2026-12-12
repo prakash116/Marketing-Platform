@@ -19,7 +19,13 @@ export type SendMessageInput = z.infer<typeof sendMessageSchema>;
 export const messageListQuerySchema = cursorQuerySchema;
 export type MessageListQuery = z.infer<typeof messageListQuerySchema>;
 
-export const conversationListQuerySchema = cursorQuerySchema;
+export const CONVERSATION_FILTERS = ["all", "unread"] as const;
+export type ConversationFilter = (typeof CONVERSATION_FILTERS)[number];
+
+export const conversationListQuerySchema = cursorQuerySchema.extend({
+  /** `unread`: only conversations with messages I have not read. */
+  filter: z.enum(CONVERSATION_FILTERS).default("all"),
+});
 export type ConversationListQuery = z.infer<typeof conversationListQuerySchema>;
 
 // ---------------------------------------------------------------------------------------------
@@ -91,9 +97,24 @@ export function maskContactDetails(text: string): ContactMaskResult {
 export interface ChatParticipant {
   /** The participant's User id (not the CreatorProfile/BusinessProfile id). */
   userId: string;
+  /** CreatorProfile or BusinessProfile id. */
+  profileId: string;
+  kind: "creator" | "business";
   name: string;
   avatarUrl: string | null;
+  /** Creator username (`/c/[username]`) or business slug (`/b/[slug]`); null when unset. */
+  handle: string | null;
 }
+
+/** Business side: may I message this creator yet, and is there a conversation already? */
+export interface ChatPermissionView {
+  creatorId: string;
+  canMessage: boolean;
+  conversationId: string | null;
+}
+
+export const chatPermissionQuerySchema = z.object({ creatorId: cuidSchema });
+export type ChatPermissionQuery = z.infer<typeof chatPermissionQuerySchema>;
 
 export interface ConversationListItem {
   id: string;

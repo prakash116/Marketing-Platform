@@ -54,7 +54,6 @@ export const contractDetailCopy = {
   loading: "Loading contract…",
   verified: "Verified",
   message: "Message",
-  messageNone: "Chat opens once the contract has a conversation.",
   more: "More actions",
   cancel: "Cancel contract",
   dispute: "Raise a dispute",

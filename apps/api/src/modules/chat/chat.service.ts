@@ -1,5 +1,6 @@
 import {
   type ChatParticipant,
+  type ChatPermissionView,
   type ConversationListItem,
   type ConversationListQuery,
   type CursorMeta,
@@ -16,6 +17,7 @@ import { type Message, Prisma } from "@prisma/client";
 import { AppException } from "../../common/exceptions/app.exception";
 import { type Paginated, paginateCursor, toPrismaCursor } from "../../common/utils/pagination";
 import { PrismaService } from "../../infra/prisma/prisma.service";
+import { businessIdForUser, relatedCreatorIds } from "../../common/utils/relations";
 import { AuditService } from "../audit/audit.service";
 import { MediaService } from "../media/media.service";
 import { NotificationsService } from "../notifications/notifications.service";
@@ -23,7 +25,7 @@ import { RealtimeGateway } from "../../infra/realtime/realtime.gateway";
 
 const include = {
   creator: { select: { id: true, userId: true, displayName: true, username: true, avatar: true } },
-  business: { select: { id: true, userId: true, businessName: true, logo: true } },
+  business: { select: { id: true, userId: true, businessName: true, logo: true, slug: true } },
 } satisfies Prisma.ConversationInclude;
 
 type ConversationWithRelations = Prisma.ConversationGetPayload<{ include: typeof include }>;
@@ -67,7 +69,12 @@ export class ChatService {
     query: ConversationListQuery,
   ): Promise<Paginated<ConversationListItem, CursorMeta>> {
     const rows = await this.prisma.conversation.findMany({
-      where: { OR: [{ creator: { userId } }, { business: { userId } }] },
+      where: {
+        OR: [{ creator: { userId } }, { business: { userId } }],
+        ...(query.filter === "unread"
+          ? { messages: { some: { senderId: { not: userId }, readAt: null } } }
+          : {}),
+      },
       include,
       orderBy: [{ lastMessageAt: "desc" }, { createdAt: "desc" }],
       ...toPrismaCursor(query),
@@ -145,41 +152,33 @@ export class ChatService {
 
   /** Any application, invite, offer, contract or accepted connection between the pair. */
   private async assertRelated(creatorId: string, businessId: string): Promise<void> {
-    const [application, invite, offer, contract, connection] = await Promise.all([
-      this.prisma.jobApplication.findFirst({
-        where: { creatorId, job: { businessId }, status: { not: "WITHDRAWN" } },
-        select: { id: true },
-      }),
-      this.prisma.jobInvite.findFirst({
-        where: { creatorId, job: { businessId } },
-        select: { id: true },
-      }),
-      this.prisma.offer.findFirst({ where: { creatorId, businessId }, select: { id: true } }),
-      this.prisma.contract.findFirst({ where: { creatorId, businessId }, select: { id: true } }),
-      this.prisma.connection.findFirst({
-        where: {
-          status: "ACCEPTED",
-          OR: [
-            {
-              requester: { creatorProfile: { id: creatorId } },
-              addressee: { businessProfile: { id: businessId } },
-            },
-            {
-              requester: { businessProfile: { id: businessId } },
-              addressee: { creatorProfile: { id: creatorId } },
-            },
-          ],
-        },
-        select: { id: true },
-      }),
-    ]);
-    if (!application && !invite && !offer && !contract && !connection) {
+    const related = await relatedCreatorIds(this.prisma, businessId, [creatorId]);
+    if (!related.has(creatorId)) {
       throw new AppException(
         HttpStatus.FORBIDDEN,
         ErrorCode.FORBIDDEN,
         "You can message once there is an application, invite, offer, contract or connection between you",
       );
     }
+  }
+
+  /** Business side: whether a Message button should be live for this creator. */
+  async permission(userId: string, creatorId: string): Promise<ChatPermissionView> {
+    const businessId = await businessIdForUser(this.prisma, userId);
+    if (!businessId) throw forbiddenStart();
+    const [related, conversation] = await Promise.all([
+      relatedCreatorIds(this.prisma, businessId, [creatorId]),
+      this.prisma.conversation.findFirst({
+        where: { creatorId, businessId },
+        select: { id: true },
+        orderBy: [{ lastMessageAt: "desc" }, { createdAt: "desc" }],
+      }),
+    ]);
+    return {
+      creatorId,
+      canMessage: related.has(creatorId) || Boolean(conversation),
+      conversationId: conversation?.id ?? null,
+    };
   }
 
   /** Validate the context belongs to this pair; silently drop anything that does not. */
@@ -261,10 +260,10 @@ export class ChatService {
     ]);
 
     const view = this.toMessageView(message);
-    const recipientUserId =
-      conversation.creator.userId === userId
-        ? conversation.business.userId
-        : conversation.creator.userId;
+    const recipientIsBusiness = conversation.creator.userId === userId;
+    const recipientUserId = recipientIsBusiness
+      ? conversation.business.userId
+      : conversation.creator.userId;
 
     this.realtime.server.to(`conversation:${conversationId}`).emit("message:new", view);
     this.realtime.server.to(`user:${recipientUserId}`).emit("message:new", view);
@@ -274,7 +273,7 @@ export class ChatService {
       type: NotificationType.NEW_MESSAGE,
       title: this.senderName(conversation, userId),
       body: masked.length > 140 ? `${masked.slice(0, 140)}…` : masked,
-      link: `/creator/messages/${conversationId}`,
+      link: `/${recipientIsBusiness ? "business" : "creator"}/messages?c=${conversationId}`,
     });
 
     return view;
@@ -317,13 +316,19 @@ export class ChatService {
     const counterpart: ChatParticipant = isCreatorSide
       ? {
           userId: c.business.userId,
+          profileId: c.business.id,
+          kind: "business",
           name: c.business.businessName || "Business",
           avatarUrl: this.media.publicUrl(c.business.logo),
+          handle: c.business.slug,
         }
       : {
           userId: c.creator.userId,
+          profileId: c.creator.id,
+          kind: "creator",
           name: c.creator.displayName || c.creator.username || "Creator",
           avatarUrl: this.media.publicUrl(c.creator.avatar),
+          handle: c.creator.username,
         };
 
     const [lastMessage, unreadCount, job] = await Promise.all([

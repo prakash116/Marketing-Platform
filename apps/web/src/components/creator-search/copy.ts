@@ -112,6 +112,6 @@ export const creatorActionsCopy = {
   connect: "Connect",
   connectSent: (name: string) => `Connection request sent to ${name}`,
   connected: (name: string) => `You are now connected with ${name}`,
-  messageNeedsRelation: "Send an invite or offer first, or connect, to message this creator.",
+  messageNeedsRelation: "Send an invite or offer first",
   failed: "Something went wrong. Please try again.",
 };

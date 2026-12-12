@@ -79,9 +79,15 @@ describe("Bulk invite (e2e)", () => {
       .set(bearer(token))
       .send({ creatorId: invitee })
       .expect(200);
-    const before = await prisma.notification.count({
-      where: { user: { creatorProfile: { id: invitee } } },
-    });
+    // The single invite notifies asynchronously; wait for it so the baseline is stable.
+    const countInviteeNotifications = () =>
+      prisma.notification.count({ where: { user: { creatorProfile: { id: invitee } } } });
+    let before = await countInviteeNotifications();
+    for (let i = 0; i < 50 && before === 0; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      before = await countInviteeNotifications();
+    }
+    expect(before).toBeGreaterThan(0);
 
     const res = await api()
       .post(`/api/v1/business/jobs/${jobId}/invites/bulk`)
@@ -103,10 +109,7 @@ describe("Bulk invite (e2e)", () => {
     });
     expect(invite).toMatchObject({ status: "PENDING", message: "Loved your reels" });
     // The already-invited creator is not notified a second time.
-    const after = await prisma.notification.count({
-      where: { user: { creatorProfile: { id: invitee } } },
-    });
-    expect(after).toBe(before);
+    expect(await countInviteeNotifications()).toBe(before);
     // The invite opens the chat between the pair.
     const conversation = await prisma.conversation.findFirst({ where: { creatorId: fresh } });
     expect(conversation).not.toBeNull();

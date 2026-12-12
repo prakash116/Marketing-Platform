@@ -16,6 +16,7 @@ import { AppException } from "../../common/exceptions/app.exception";
 import { type RequestMeta } from "../../common/utils/request-meta";
 import { type Paginated, paginatePage, toPrismaPage } from "../../common/utils/pagination";
 import { PrismaService } from "../../infra/prisma/prisma.service";
+import { businessIdForUser, relatedCreatorIds } from "../../common/utils/relations";
 import { RedisService } from "../../infra/redis/redis.service";
 import { ProfileViewsService } from "../profile-views/profile-views.service";
 import { type PublicPortfolioExtras, creatorInclude } from "./creator.include";
@@ -140,8 +141,8 @@ export class PublicCreatorsService {
     }
 
     await this.profileViews.record(cached.creatorId, meta, viewerUserId);
-    const { creatorId: _c, userId: ownerUserId, ...body } = cached;
-    return { ...body, viewer: await this.viewerState(ownerUserId, viewerUserId) };
+    const { creatorId, userId: ownerUserId, ...body } = cached;
+    return { ...body, viewer: await this.viewerState(ownerUserId, creatorId, viewerUserId) };
   }
 
   /** Reviews, stats and connection counts: everything `creatorInclude` does not carry. */
@@ -234,6 +235,7 @@ export class PublicCreatorsService {
   /** How the viewer relates to the creator. Never cached: it differs per viewer. */
   private async viewerState(
     ownerUserId: string,
+    creatorId: string,
     viewerUserId?: string,
   ): Promise<PublicViewerState> {
     if (!viewerUserId) return ANONYMOUS;
@@ -266,10 +268,15 @@ export class PublicCreatorsService {
           : connection?.status === "BLOCKED"
             ? "blocked"
             : "none";
-    // Businesses can always start a conversation (the chat module opens one on a job/invite);
-    // creators can message once connected.
-    const canMessage =
-      connectionStatus !== "blocked" && (role === "business" || connectionStatus === "accepted");
+    // A business can message once there is any relation the chat module accepts (application,
+    // invite, offer, contract, accepted connection); creator-to-creator chat does not exist.
+    let canMessage = false;
+    if (role === "business" && connectionStatus !== "blocked") {
+      const businessId = await businessIdForUser(this.prisma, viewerUserId);
+      canMessage = businessId
+        ? (await relatedCreatorIds(this.prisma, businessId, [creatorId])).has(creatorId)
+        : false;
+    }
     return { isSelf: false, role, connectionStatus, canMessage };
   }
 

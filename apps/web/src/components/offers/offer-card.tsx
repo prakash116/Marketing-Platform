@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { messageButtonCopy } from "@/components/chat/copy";
+import { MessageButton } from "@/components/chat/message-button";
 import { StatusBadge } from "@/components/jobs/status-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -161,7 +163,19 @@ export function OfferCard({ offer, side }: { offer: OfferView; side: "business" 
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
         <p className="text-[12px] text-muted-foreground">{dates.join(" · ")}</p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {/* Any offer (even a declined one) lets the pair chat. */}
+          <MessageButton
+            target={
+              side === "business"
+                ? { creatorId: offer.creator.id }
+                : { businessId: offer.business.id }
+            }
+            context={{ offerId: offer.id }}
+            size="sm"
+            variant="ghost"
+            ariaLabel={messageButtonCopy.labelFor(party.name)}
+          />
           {pending && side === "business" ? (
             <Button size="sm" variant="secondary" onClick={() => setConfirm("withdraw")}>
               {copy.withdraw}

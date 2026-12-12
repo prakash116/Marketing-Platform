@@ -22,6 +22,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 
+import { MessageButton } from "@/components/chat/message-button";
 import {
   ContractActionDialog,
   type ContractDialogKind,
@@ -358,10 +359,12 @@ export default function BusinessContractDetailPage() {
               </Link>
             </Button>
           ) : (
-            <Button variant="secondary" disabled title={copy.messageNone}>
-              <MessageSquare aria-hidden="true" />
-              {copy.message}
-            </Button>
+            // A contract always allows chat: this opens (creates) the conversation.
+            <MessageButton
+              target={{ creatorId: contract.creator.id }}
+              context={{ contractId: contract.id }}
+              label={copy.message}
+            />
           )}
           {canCancel || canDispute ? (
             <DropdownMenu>

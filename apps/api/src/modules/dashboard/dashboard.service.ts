@@ -82,7 +82,7 @@ export class DashboardService {
       }),
       this.earnings.summary(userId),
       this.pendingActions(creator.id),
-      this.chat.list(userId, { limit: 3 }),
+      this.chat.list(userId, { limit: 3, filter: "all" }),
       this.notifications.list(userId, { limit: 5 }),
       this.creators.getMe(userId),
       this.clients(creator.id),
