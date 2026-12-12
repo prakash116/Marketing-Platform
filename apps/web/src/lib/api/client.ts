@@ -106,6 +106,26 @@ async function send<TResponse, TBody>(
   return (await parseBody<TResponse>(response)) as TResponse;
 }
 
+async function fetchBlob(path: string, bearerToken: string | null): Promise<Response> {
+  return fetch(`${env.NEXT_PUBLIC_API_URL}${apiPath(path)}`, {
+    credentials: "include",
+    signal: AbortSignal.timeout(API_TIMEOUT_MS),
+    headers: bearerToken ? { Authorization: `Bearer ${bearerToken}` } : undefined,
+  });
+}
+
+/** Authenticated GET of a non-JSON body (e.g. a CSV export), with the same 401 → refresh retry. */
+export async function apiBlob(path: string): Promise<Blob> {
+  let response = await fetchBlob(path, getAccessToken());
+  if (response.status === 401) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) response = await fetchBlob(path, refreshed.accessToken);
+  }
+  if (!response.ok)
+    throw new ApiError(`Request failed with status ${response.status}`, response.status);
+  return response.blob();
+}
+
 export async function api<TResponse, TBody = unknown>(
   path: string,
   options: ApiOptions<TBody> = {},

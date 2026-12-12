@@ -44,9 +44,17 @@ export class BusinessPaymentsService {
     const business = await this.business.findProfile(userId);
     const contract = await this.prisma.contract.findFirst({
       where: ownedWhere(contractId, { ownerField: "businessId", ownerId: business.id }),
-      include: { job: { select: { title: true } } },
+      include: {
+        job: { select: { title: true } },
+        offer: { select: { title: true } },
+        creator: { select: { displayName: true, username: true } },
+        payments: { orderBy: { createdAt: "desc" }, take: 1 },
+        invoices: { orderBy: { createdAt: "desc" }, take: 1, select: { id: true, number: true } },
+      },
     });
     if (!contract) throw contractNotFound();
+    const title = contract.job?.title ?? contract.offer?.title ?? "Direct offer";
+    const latest = contract.payments[0];
 
     const rates = await this.settings.paymentRates();
     const breakdown = computePaymentBreakdown(contract.agreedPaise, rates);
@@ -58,11 +66,23 @@ export class BusinessPaymentsService {
       payeeVpa: companyUpiId,
       payeeName: companyUpiName,
       amountPaise: breakdown.totalPaise,
-      note: `Aurevia ${contract.job?.title ?? "Direct offer"}`.slice(0, 50),
+      note: `Aurevia ${title}`.slice(0, 50),
     });
     return {
       contractId: contract.id,
-      jobTitle: contract.job?.title ?? "Direct offer",
+      jobTitle: title,
+      creatorName: contract.creator.displayName ?? contract.creator.username ?? "Creator",
+      contractStatus: contract.status,
+      latestPayment: latest
+        ? {
+            id: latest.id,
+            utr: latest.utr,
+            status: latest.status,
+            rejectionReason: latest.rejectionReason,
+            createdAt: latest.createdAt.toISOString(),
+          }
+        : null,
+      invoice: contract.invoices[0] ?? null,
       breakdown,
       companyUpiId,
       companyUpiName,
@@ -95,6 +115,8 @@ export class BusinessPaymentsService {
             status: true,
             job: { select: { title: true } },
             offer: { select: { title: true } },
+            creator: { select: { displayName: true, username: true } },
+            invoices: { orderBy: { createdAt: "desc" }, take: 1, select: { id: true } },
           },
         },
       },
@@ -105,9 +127,11 @@ export class BusinessPaymentsService {
       id: p.id,
       contractId: p.contractId,
       title: p.contract.job?.title ?? p.contract.offer?.title ?? "Direct offer",
+      creatorName: p.contract.creator.displayName ?? p.contract.creator.username ?? "Creator",
       totalPaise: p.totalPaise,
       utr: p.utr,
       status: p.status,
+      invoiceId: p.status === "VERIFIED" ? (p.contract.invoices[0]?.id ?? null) : null,
       rejectionReason: p.rejectionReason,
       canResubmit: p.status === "REJECTED" && p.contract.status === ContractStatus.AWAITING_PAYMENT,
       createdAt: p.createdAt.toISOString(),

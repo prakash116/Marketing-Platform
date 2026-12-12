@@ -1,19 +1,4 @@
 /** User-facing strings for the business side (`/business/**`). */
-export const paymentCopy = {
-  title: "Pay for this contract",
-  amount: "Agreed amount",
-  platformFee: "Platform fee",
-  gst: "GST",
-  total: "Total to pay",
-  payWith: "Open in your UPI app",
-  utrLabel: "UTR / transaction reference",
-  screenshotLabel: "Payment screenshot (optional)",
-  uploading: "Uploading…",
-  submit: "I've paid — submit for verification",
-  success: "Payment submitted. An admin will verify it shortly.",
-  error: "Could not submit that payment.",
-};
-
 export const businessSettingsCopy = {
   title: "Business settings",
   nameLabel: "Business name",

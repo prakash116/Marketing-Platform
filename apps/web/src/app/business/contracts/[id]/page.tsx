@@ -139,6 +139,11 @@ function NextStep({
       return (
         <Section id="next-step" title={copy.nextStep}>
           {info(copy.paymentSubmitted)}
+          <Button asChild variant="secondary" size="sm" className="mt-3">
+            <Link href={`/business/contracts/${contract.id}/payment` as Route}>
+              {copy.viewPayment}
+            </Link>
+          </Button>
         </Section>
       );
     case "ACTIVE":

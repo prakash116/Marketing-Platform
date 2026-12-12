@@ -79,6 +79,11 @@ describe("Business payments (e2e)", () => {
       page.breakdown.amountPaise + page.breakdown.platformFeePaise + page.breakdown.gstPaise,
     );
     expect(page.qrData).toBe(page.upiLink);
+    expect(page.jobTitle).toBe("Launch reel");
+    expect(page.contractStatus).toBe("AWAITING_PAYMENT");
+    expect(page.latestPayment).toBeNull();
+    expect(page.invoice).toBeNull();
+    expect(typeof page.creatorName).toBe("string");
     // The seeded business has no state, so GST falls back to inter-state IGST.
     expect(page.gstSplit.mode).toBe("INTER");
     expect(page.gstSplit.igstPaise).toBe(page.breakdown.gstPaise);
@@ -130,6 +135,18 @@ describe("Business payments (e2e)", () => {
     const rejected = list.body.data.find((p: { id: string }) => p.id === payment.id);
     expect(rejected.rejectionReason).toContain("does not match");
     expect(rejected.canResubmit).toBe(true);
+    expect(rejected.invoiceId).toBeNull();
+
+    const summary = await api()
+      .get(`/api/v1/contracts/${contractId}/payment-summary`)
+      .set(bearer(businessToken))
+      .expect(200);
+    expect(summary.body.data.contractStatus).toBe("AWAITING_PAYMENT");
+    expect(summary.body.data.latestPayment).toMatchObject({
+      id: payment.id,
+      status: "REJECTED",
+      rejectionReason: "UTR does not match any received payment",
+    });
 
     const notifications = await api()
       .get("/api/v1/notifications")
@@ -175,6 +192,18 @@ describe("Business payments (e2e)", () => {
       .set(bearer(businessToken))
       .expect(200);
     expect(pdf.body.data.url).toContain("invoices/");
+
+    const summary = await api()
+      .get(`/api/v1/contracts/${contractId}/payment-summary`)
+      .set(bearer(businessToken))
+      .expect(200);
+    expect(summary.body.data.latestPayment.status).toBe("VERIFIED");
+    expect(summary.body.data.invoice).toEqual({ id: invoice.id, number: invoice.number });
+    const verified = await api()
+      .get("/api/v1/businesses/me/payments?status=VERIFIED")
+      .set(bearer(businessToken))
+      .expect(200);
+    expect(verified.body.data[0].invoiceId).toBe(invoice.id);
 
     const notifications = await api()
       .get("/api/v1/notifications")

@@ -75,6 +75,7 @@ export const contractDetailCopy = {
   timeline: "Timeline",
   // next step panels
   nextStep: "Next step",
+  viewPayment: "View payment",
   paymentSubmitted:
     "Thanks, we are verifying your payment. Work starts as soon as it is confirmed; you will be notified.",
   inProgress: (d: string) => `The creator is working on it. Content is due ${d}.`,

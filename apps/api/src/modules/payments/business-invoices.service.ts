@@ -40,7 +40,11 @@ export class BusinessInvoicesService {
       where: { businessId: business.id },
       include: {
         contract: {
-          select: { job: { select: { title: true } }, offer: { select: { title: true } } },
+          select: {
+            job: { select: { title: true } },
+            offer: { select: { title: true } },
+            creator: { select: { displayName: true, username: true } },
+          },
         },
       },
       orderBy: { createdAt: "desc" },
@@ -51,6 +55,7 @@ export class BusinessInvoicesService {
       number: inv.number,
       contractId: inv.contractId,
       title: inv.contract.job?.title ?? inv.contract.offer?.title ?? "Direct offer",
+      creatorName: inv.contract.creator.displayName ?? inv.contract.creator.username ?? "Creator",
       totalPaise: (inv.totals as { totalPaise: number }).totalPaise,
       createdAt: inv.createdAt.toISOString(),
     }));

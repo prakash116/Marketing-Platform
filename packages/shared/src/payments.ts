@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { type ContractStatus } from "./jobs";
 import { cuidSchema, cursorQuerySchema, enumValues } from "./schemas";
 
 export const PaymentStatus = {
@@ -231,9 +232,25 @@ export function buildUpiLink(input: {
 }
 
 /** What a business sees on the "pay for this contract" page. */
+/** One UTR submission for a contract (a rejected one can be followed by a fresh attempt). */
+export interface PaymentAttemptView {
+  id: string;
+  utr: string;
+  status: PaymentStatus;
+  rejectionReason: string | null;
+  createdAt: string;
+}
+
 export interface PaymentPageView {
   contractId: string;
+  /** Job or offer title. */
   jobTitle: string;
+  creatorName: string;
+  contractStatus: ContractStatus;
+  /** Most recent UTR submission, if any: drives the status banner and resubmit flow. */
+  latestPayment: PaymentAttemptView | null;
+  /** GST invoice, once the payment is verified. */
+  invoice: { id: string; number: string } | null;
   breakdown: PaymentBreakdown;
   companyUpiId: string;
   companyUpiName: string;
@@ -282,9 +299,12 @@ export interface BusinessPaymentView {
   id: string;
   contractId: string;
   title: string;
+  creatorName: string;
   totalPaise: number;
   utr: string;
   status: "SUBMITTED" | "VERIFIED" | "REJECTED";
+  /** The GST invoice raised when this payment was verified. */
+  invoiceId: string | null;
   rejectionReason: string | null;
   /** True when this payment was rejected and the contract is back awaiting payment. */
   canResubmit: boolean;
@@ -299,6 +319,7 @@ export interface BusinessInvoiceView {
   number: string;
   contractId: string;
   title: string;
+  creatorName: string;
   totalPaise: number;
   createdAt: string;
 }
