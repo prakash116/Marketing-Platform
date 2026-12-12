@@ -46,10 +46,19 @@ const STATUS_VARIANTS: Record<string, Variant> = {
   PAID: "success",
 };
 
-export function StatusBadge({ status, className }: { status: string; className?: string }) {
+export function StatusBadge({
+  status,
+  label,
+  className,
+}: {
+  status: string;
+  /** Overrides the humanized enum, e.g. APPLIED shown as "New". */
+  label?: string;
+  className?: string;
+}) {
   return (
     <Badge variant={STATUS_VARIANTS[status] ?? "neutral"} className={className}>
-      {humanizeStatus(status)}
+      {label ?? humanizeStatus(status)}
     </Badge>
   );
 }

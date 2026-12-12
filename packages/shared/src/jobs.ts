@@ -183,8 +183,23 @@ export const jobListQuerySchema = cursorQuerySchema.extend({
 });
 export type JobListQuery = z.infer<typeof jobListQuerySchema>;
 
+/** The business job list tabs and the statuses each one shows. */
+export const BUSINESS_JOB_TABS = ["open", "draft", "closed"] as const;
+export type BusinessJobTab = (typeof BUSINESS_JOB_TABS)[number];
+export const BUSINESS_JOB_TAB_STATUSES: Record<BusinessJobTab, JobStatus[]> = {
+  /** Live: taking applications, or fully hired with work under way. */
+  open: [JobStatus.OPEN, JobStatus.IN_PROGRESS],
+  draft: [JobStatus.DRAFT],
+  closed: [JobStatus.CLOSED, JobStatus.COMPLETED, JobStatus.CANCELLED],
+};
+
+/** GET /business/jobs/counts */
+export type BusinessJobCounts = Record<BusinessJobTab, number>;
+
 export const businessJobListQuerySchema = cursorQuerySchema.extend({
   status: z.enum(enumValues(JobStatus)).optional(),
+  /** A whole tab (ignored when `status` is given). */
+  tab: z.enum(BUSINESS_JOB_TABS).optional(),
 });
 export type BusinessJobListQuery = z.infer<typeof businessJobListQuerySchema>;
 
@@ -520,4 +535,9 @@ export type BusinessJobListItem = JobListItem & {
 };
 
 /** The business's own job page. */
-export type BusinessJobDetail = JobDetail & { stats: JobStats };
+export type BusinessJobDetail = JobDetail & {
+  stats: JobStats;
+  /** For editing in the job wizard. */
+  creatorTypeIds: string[];
+  categoryIds: string[];
+};

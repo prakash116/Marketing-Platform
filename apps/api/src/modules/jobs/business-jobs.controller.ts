@@ -62,6 +62,12 @@ export class BusinessJobsController {
     return this.businessJobs.listMine(userId, query);
   }
 
+  @Get("jobs/counts")
+  @ApiOperation({ summary: "How many of my jobs are in each tab (open / draft / closed)" })
+  counts(@CurrentUser("id") userId: string) {
+    return this.businessJobs.counts(userId);
+  }
+
   @Patch("jobs/:id")
   @ApiZodBody(updateJobSchema)
   @ApiOperation({ summary: "Edit a job (only while nobody is hired)" })

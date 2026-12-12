@@ -15,7 +15,9 @@ import {
   type UpdateJobInput,
   type CursorMeta,
   DeliveryStatus,
+  BUSINESS_JOB_TAB_STATUSES,
   type BulkInviteInput,
+  type BusinessJobCounts,
   type BulkInviteResult,
   type InviteCreatorInput,
   type JobDetail,
@@ -269,6 +271,8 @@ export class BusinessJobsService {
       })),
       myApplication: null,
       stats: await this.jobStats.forJob(job.id),
+      creatorTypeIds: job.creatorTypeIds,
+      categoryIds: job.categoryIds,
     };
   }
 
@@ -278,7 +282,14 @@ export class BusinessJobsService {
   ): Promise<Paginated<BusinessJobListItem, CursorMeta>> {
     const business = await this.business.findProfile(userId);
     const rows = await this.prisma.job.findMany({
-      where: { businessId: business.id, ...(query.status ? { status: query.status } : {}) },
+      where: {
+        businessId: business.id,
+        ...(query.status
+          ? { status: query.status }
+          : query.tab
+            ? { status: { in: BUSINESS_JOB_TAB_STATUSES[query.tab] } }
+            : {}),
+      },
       include: { ...jobListInclude, _count: { select: { applications: true } } },
       orderBy: { createdAt: "desc" },
       ...toPrismaCursor(query),
@@ -293,6 +304,24 @@ export class BusinessJobsService {
       })),
       query,
     );
+  }
+
+  /** How many of my jobs sit in each list tab. */
+  async counts(userId: string): Promise<BusinessJobCounts> {
+    const business = await this.business.findProfile(userId);
+    const groups = await this.prisma.job.groupBy({
+      by: ["status"],
+      where: { businessId: business.id },
+      _count: { _all: true },
+    });
+    const byStatus = new Map(groups.map((g) => [g.status, g._count._all]));
+    const sum = (statuses: JobStatus[]) =>
+      statuses.reduce((n, status) => n + (byStatus.get(status) ?? 0), 0);
+    return {
+      open: sum(BUSINESS_JOB_TAB_STATUSES.open),
+      draft: sum(BUSINESS_JOB_TAB_STATUSES.draft),
+      closed: sum(BUSINESS_JOB_TAB_STATUSES.closed),
+    };
   }
 
   async close(userId: string, jobId: string): Promise<void> {

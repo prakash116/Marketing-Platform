@@ -202,4 +202,39 @@ describe("Business jobs (e2e)", () => {
       expect(row.status).toBe("CANCELLED");
     });
   });
+
+  it("lists by tab, counts each tab, and returns the ids the edit wizard needs", async () => {
+    const category = await prisma.category.findFirstOrThrow();
+    const created = await api()
+      .post(base)
+      .set(bearer(token))
+      .send(jobBody({ title: "Tab probe", categoryIds: [category.id], saveAsDraft: true }))
+      .expect(201);
+    const id = created.body.data.id as string;
+
+    const detail = await api().get(`${base}/${id}`).set(bearer(token)).expect(200);
+    expect(detail.body.data).toMatchObject({ categoryIds: [category.id], creatorTypeIds: [] });
+
+    const counts = await api().get(`${base}/counts`).set(bearer(token)).expect(200);
+    const all = await api().get(`${base}?limit=50`).set(bearer(token)).expect(200);
+    const statuses = (all.body.data as { status: string }[]).map((j) => j.status);
+    const n = (...s: string[]) => statuses.filter((x) => s.includes(x)).length;
+    expect(counts.body.data).toEqual({
+      open: n("OPEN", "IN_PROGRESS"),
+      draft: n("DRAFT"),
+      closed: n("CLOSED", "COMPLETED", "CANCELLED"),
+    });
+    expect(counts.body.data.draft).toBeGreaterThanOrEqual(1);
+
+    const drafts = await api().get(`${base}?tab=draft&limit=50`).set(bearer(token)).expect(200);
+    expect(drafts.body.data.length).toBe(counts.body.data.draft);
+    expect(drafts.body.data.every((j: { status: string }) => j.status === "DRAFT")).toBe(true);
+    const closed = await api().get(`${base}?tab=closed&limit=50`).set(bearer(token)).expect(200);
+    expect(
+      closed.body.data.every((j: { status: string }) =>
+        ["CLOSED", "COMPLETED", "CANCELLED"].includes(j.status),
+      ),
+    ).toBe(true);
+    await api().get(`${base}?tab=archived`).set(bearer(token)).expect(422);
+  });
 });

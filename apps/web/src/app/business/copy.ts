@@ -1,46 +1,4 @@
 /** User-facing strings for the business side (`/business/**`). */
-export const businessJobsListCopy = {
-  title: "Your jobs",
-  postJob: "Post a job",
-  empty: "You haven't posted any jobs yet.",
-  applicants: (n: number) => `${n} applicant${n === 1 ? "" : "s"}`,
-};
-
-export const jobFormCopy = {
-  title: "Post a new job",
-  titleLabel: "Job title",
-  titlePlaceholder: "e.g. Instagram reel for our new menu launch",
-  descriptionLabel: "Description",
-  descriptionPlaceholder: "What should the creator do? Be specific.",
-  deliverablesLabel: "Deliverables",
-  budgetMinLabel: "Budget min (₹)",
-  budgetMaxLabel: "Budget max (₹)",
-  creatorsNeededLabel: "Creators needed",
-  applyByLabel: "Apply by",
-  deliverByLabel: "Deliver by",
-  cityLabel: "City (optional — leave blank for remote)",
-  anyCity: "Remote / any city",
-  submit: "Post job",
-  success: "Job posted!",
-  error: "Could not post that job.",
-};
-
-export const jobDetailCopy = {
-  applicants: "Applicants",
-  noApplicants: "No applicants yet.",
-  shortlist: "Shortlist",
-  reject: "Reject",
-  hire: "Hire",
-  actionSuccess: "Done.",
-  actionError: "Could not do that.",
-  contracts: "Contracts",
-  noContracts: "No contracts yet — hire an applicant to create one.",
-  close: "Close job",
-  closeConfirm: "Stop accepting new applications for this job?",
-  closeSuccess: "Job closed.",
-  closeError: "Could not close that job.",
-};
-
 export const paymentCopy = {
   title: "Pay for this contract",
   amount: "Agreed amount",

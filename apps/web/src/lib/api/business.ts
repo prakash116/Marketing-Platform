@@ -13,10 +13,17 @@ import type {
   BulkInviteInput,
   BulkInviteResult,
   BusinessDashboard,
+  BusinessJobCounts,
+  BusinessJobDetail,
+  BusinessJobTab,
+  ApplicantSort,
+  ApplicationStatus,
+  UpdateJobInput,
   BusinessMe,
   ContractView,
   CreateJobInput,
   InviteCreatorInput,
+  BusinessJobListItem,
   JobListItem,
   JobStatus,
   PaginatedResponse,
@@ -26,7 +33,7 @@ import type {
 
 /** Business-side job posting, applicant review and delivery review. */
 
-export type BusinessJobListItem = JobListItem & { applicantCount: number; status: JobStatus };
+export type { BusinessJobListItem } from "@aurevia/shared";
 
 export function useBusinessMe() {
   return useQuery({
@@ -58,6 +65,78 @@ export function useBusinessJobs(status?: JobStatus) {
   });
 }
 
+/** One list tab (open / draft / closed), newest first. */
+export function useBusinessJobsTab(tab: BusinessJobTab) {
+  return useQuery({
+    queryKey: queryKeys.business.jobsTab(tab),
+    queryFn: () =>
+      api<PaginatedResponse<BusinessJobListItem>>(
+        `/business/jobs${toQueryString({ tab, limit: 50 })}`,
+        { auth: true },
+      ),
+    select: (response) => response.data,
+  });
+}
+
+export function useBusinessJobCounts() {
+  return useQuery({
+    queryKey: queryKeys.business.jobCounts,
+    queryFn: () => api<ApiSuccess<BusinessJobCounts>>("/business/jobs/counts", { auth: true }),
+    select: (response) => response.data,
+  });
+}
+
+/** One of my jobs, ownership-scoped (stats, reference files, ids for the edit wizard). */
+export function useBusinessJob(id: string) {
+  return useQuery({
+    queryKey: queryKeys.business.job(id),
+    queryFn: () => api<ApiSuccess<BusinessJobDetail>>(`/business/jobs/${id}`, { auth: true }),
+    select: (response) => response.data,
+    enabled: Boolean(id),
+  });
+}
+
+/** Everything job-shaped on the business side: lists, counts, details, applicants. */
+function useInvalidateJobs() {
+  const queryClient = useQueryClient();
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: ["business", "jobs"] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.business.dashboard });
+  };
+}
+
+export function useUpdateJob(id: string) {
+  const invalidate = useInvalidateJobs();
+  return useMutation({
+    mutationFn: (body: UpdateJobInput) =>
+      api<ApiSuccess<BusinessJobDetail>>(`/business/jobs/${id}`, {
+        method: "PATCH",
+        auth: true,
+        body,
+      }),
+    onSuccess: invalidate,
+  });
+}
+
+/** publish (draft -> open), duplicate (-> new draft), cancel (no hires) */
+export function useJobAction() {
+  const invalidate = useInvalidateJobs();
+  return useMutation({
+    mutationFn: ({
+      id,
+      action,
+    }: {
+      id: string;
+      action: "publish" | "duplicate" | "cancel" | "close";
+    }) =>
+      api<ApiSuccess<BusinessJobDetail | null>>(`/business/jobs/${id}/${action}`, {
+        method: "POST",
+        auth: true,
+      }),
+    onSuccess: invalidate,
+  });
+}
+
 export function useCreateJob() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -65,29 +144,24 @@ export function useCreateJob() {
       api<ApiSuccess<JobListItem>>("/business/jobs", { method: "POST", auth: true, body }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["business", "jobs"] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.business.dashboard });
     },
   });
 }
 
-export function useCloseJob() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (jobId: string) =>
-      api(`/business/jobs/${jobId}/close`, { method: "POST", auth: true }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["business", "jobs"] });
-    },
-  });
-}
-
-export function useApplicants(jobId: string) {
+export function useApplicants(
+  jobId: string,
+  filters: { sort?: ApplicantSort; status?: ApplicationStatus } = {},
+) {
   return useQuery({
-    queryKey: queryKeys.business.applicants(jobId),
+    queryKey: [...queryKeys.business.applicants(jobId), filters],
     queryFn: () =>
-      api<PaginatedResponse<ApplicantView>>(`/business/jobs/${jobId}/applicants?limit=50`, {
-        auth: true,
-      }),
+      api<PaginatedResponse<ApplicantView>>(
+        `/business/jobs/${jobId}/applicants${toQueryString({ ...filters, limit: 50 })}`,
+        { auth: true },
+      ),
     enabled: Boolean(jobId),
+    placeholderData: (previous) => previous,
   });
 }
 
@@ -101,8 +175,8 @@ export function useActOnApplicant(jobId: string) {
         body,
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.business.applicants(jobId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.business.contracts(jobId) });
+      void queryClient.invalidateQueries({ queryKey: ["business", "jobs"] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.business.dashboard });
     },
   });
 }
