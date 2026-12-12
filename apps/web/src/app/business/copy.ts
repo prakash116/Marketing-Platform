@@ -14,22 +14,6 @@ export const paymentCopy = {
   error: "Could not submit that payment.",
 };
 
-export const contractDetailCopy = {
-  status: "Status",
-  deliveryHistory: "Delivery history",
-};
-
-export const reviewCopy = {
-  latestDelivery: "Latest delivery",
-  approve: "Approve",
-  requestRevision: "Request revision",
-  feedbackLabel: "What needs to change?",
-  feedbackPlaceholder: "Be specific so the creator can fix it in one pass…",
-  approveSuccess: "Approved! The payout will be processed.",
-  revisionSuccess: "Revision requested.",
-  reviewError: "Could not submit that review.",
-};
-
 export const businessSettingsCopy = {
   title: "Business settings",
   nameLabel: "Business name",

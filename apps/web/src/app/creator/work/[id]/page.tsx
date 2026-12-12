@@ -6,6 +6,9 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { postUpdateCopy } from "@/components/contracts/post-update-copy";
+import { PostUpdateForm } from "@/components/contracts/post-update-form";
+import { UpdatesList } from "@/components/contracts/updates-list";
 import { ContractTimeline } from "@/components/jobs/contract-timeline";
 import { DeliveryCard } from "@/components/jobs/delivery-card";
 import { StatusBadge } from "@/components/jobs/status-badge";
@@ -78,6 +81,37 @@ export default function WorkDetailPage() {
             {workDetailCopy.timeline}
           </h2>
           <ContractTimeline timeline={contract.timeline} currentStatus={contract.status} />
+        </CardContent>
+      </Card>
+
+      {contract.brief ? (
+        <Card>
+          <CardContent className="p-5">
+            <h2 className="mb-2 text-[15px] font-semibold text-foreground">
+              {postUpdateCopy.brief}
+            </h2>
+            <p className="text-[13px] leading-5 whitespace-pre-line text-text-secondary">
+              {contract.brief}
+            </p>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-5">
+          <div>
+            <h2 className="text-[15px] font-semibold text-foreground">{postUpdateCopy.title}</h2>
+            {canSubmitDelivery ? (
+              <p className="mt-0.5 text-[13px] text-muted-foreground">{postUpdateCopy.hint}</p>
+            ) : null}
+          </div>
+          {canSubmitDelivery ? <PostUpdateForm contractId={contract.id} /> : null}
+          <UpdatesList
+            updates={contract.updates}
+            empty={postUpdateCopy.none}
+            imageAlt={postUpdateCopy.updateImageAlt}
+            processing={postUpdateCopy.processing}
+          />
         </CardContent>
       </Card>
 

@@ -27,7 +27,6 @@ import type {
   JobListItem,
   JobStatus,
   PaginatedResponse,
-  ReviewDeliveryInput,
   UpdateBusinessInput,
 } from "@aurevia/shared";
 
@@ -207,17 +206,6 @@ export function useContractsForJob(jobId: string) {
       api<ApiSuccess<ContractView[]>>(`/business/jobs/${jobId}/contracts`, { auth: true }),
     select: (response) => response.data,
     enabled: Boolean(jobId),
-  });
-}
-
-export function useReviewDelivery(contractId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (body: ReviewDeliveryInput) =>
-      api(`/business/contracts/${contractId}/review`, { method: "POST", auth: true, body }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.jobs.contract(contractId) });
-    },
   });
 }
 

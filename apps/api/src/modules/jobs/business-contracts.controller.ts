@@ -2,6 +2,7 @@ import {
   UserRole,
   ReviewAction,
   businessContractListQuerySchema,
+  cuidSchema,
   raiseDisputeSchema,
   requestRevisionSchema,
   type BusinessContractListQuery,
@@ -14,7 +15,10 @@ import { CurrentUser, Roles } from "../../common/decorators";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import { ApiZodBody, ApiZodQuery } from "../../common/swagger/zod-openapi";
 import { idParam } from "../media/media.controller";
+import { z } from "zod";
 import { BusinessJobsService } from "./business-jobs.service";
+
+const contractSummaryQuerySchema = z.object({ creatorId: cuidSchema.optional() });
 
 /** T8: the business side of contracts, at the brief's paths. */
 @ApiTags("Business Contracts")
@@ -32,6 +36,18 @@ export class BusinessContractsController {
     @Query(new ZodValidationPipe(businessContractListQuerySchema)) query: BusinessContractListQuery,
   ) {
     return this.businessJobs.listContracts(userId, query);
+  }
+
+  @Get("businesses/me/contracts/summary")
+  @ApiZodQuery(contractSummaryQuerySchema)
+  @ApiOperation({
+    summary: "Contract counts per tab (optionally for one creator) and the creators",
+  })
+  summary(
+    @CurrentUser("id") userId: string,
+    @Query(new ZodValidationPipe(contractSummaryQuerySchema)) query: { creatorId?: string },
+  ) {
+    return this.businessJobs.contractSummary(userId, query.creatorId);
   }
 
   @Post("contracts/:id/approve")

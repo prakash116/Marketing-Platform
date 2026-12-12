@@ -42,6 +42,13 @@ export const queryKeys = {
     shortlists: (creatorId?: string) => ["business", "shortlists", "list", creatorId] as const,
     shortlist: (id: string) => ["business", "shortlists", "detail", id] as const,
   },
+  contracts: {
+    /** Prefix for every contract list / summary query (business side). */
+    all: ["contracts"] as const,
+    list: (tab: string, creatorId?: string) => ["contracts", "list", tab, creatorId] as const,
+    summary: (creatorId?: string) => ["contracts", "summary", creatorId] as const,
+    reviews: (id: string) => ["contracts", "reviews", id] as const,
+  },
   offers: {
     /** Prefix for every offer query on either side. */
     all: ["offers"] as const,

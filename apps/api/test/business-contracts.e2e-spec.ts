@@ -194,4 +194,104 @@ describe("Business contracts (e2e)", () => {
     const statuses = view.body.data.timeline.map((t: { status: string }) => t.status);
     expect(statuses).toEqual(expect.arrayContaining(["REVISION_REQUESTED", "APPROVED"]));
   });
+
+  it("T24: tab filter, summary counts and the creator list", async () => {
+    const fresh = await makeContractViaOffer();
+    const tab = await api()
+      .get("/api/v1/businesses/me/contracts?tab=payment")
+      .set(bearer(businessToken))
+      .expect(200);
+    expect(tab.body.data.map((c: { id: string }) => c.id)).toContain(fresh);
+    const review = await api()
+      .get("/api/v1/businesses/me/contracts?tab=review")
+      .set(bearer(businessToken))
+      .expect(200);
+    expect(review.body.data.map((c: { id: string }) => c.id)).not.toContain(fresh);
+
+    const summary = await api()
+      .get(`/api/v1/businesses/me/contracts/summary?creatorId=${creatorId}`)
+      .set(bearer(businessToken))
+      .expect(200);
+    const { counts, creators } = summary.body.data;
+    expect(counts.payment).toBeGreaterThanOrEqual(1);
+    expect(counts.all).toBe(
+      counts.payment + counts.in_progress + counts.review + counts.completed + counts.closed,
+    );
+    expect(creators).toEqual([{ id: creatorId, name: "Contract Me" }]);
+    const none = await api()
+      .get("/api/v1/businesses/me/contracts/summary")
+      .set(bearer(otherBusinessToken))
+      .expect(200);
+    expect(none.body.data.counts.all).toBe(0);
+  });
+
+  it("T24: creator progress updates (with images) show on the business contract view", async () => {
+    const id = await makeContractViaOffer();
+    // Before payment there is nothing to report on.
+    await api()
+      .post(`/api/v1/contracts/${id}/updates`)
+      .set(bearer(creatorToken))
+      .send({ note: "Started planning" })
+      .expect(422);
+    await prisma.contract.update({ where: { id }, data: { status: "ACTIVE" } });
+
+    const creator = await prisma.creatorProfile.findUniqueOrThrow({ where: { id: creatorId } });
+    const media = await prisma.mediaFile.create({
+      data: {
+        ownerId: creator.userId,
+        key: `t24/${id}/raw.jpg`,
+        mimeType: "image/jpeg",
+        sizeBytes: 1000,
+        status: "READY",
+        purpose: "SAMPLE",
+        variants: {
+          main: { key: `t24/${id}/main.webp`, width: 800, height: 800 },
+          thumb: { key: `t24/${id}/thumb.webp`, width: 200, height: 200 },
+        },
+      },
+    });
+    const posted = await api()
+      .post(`/api/v1/contracts/${id}/updates`)
+      .set(bearer(creatorToken))
+      .send({ note: "Shot the first two dishes", mediaIds: [media.id] })
+      .expect(201);
+    expect(posted.body.data.media[0].thumbUrl).toContain("thumb.webp");
+    // Only the creator on the contract may post; a business cannot.
+    await api()
+      .post(`/api/v1/contracts/${id}/updates`)
+      .set(bearer(businessToken))
+      .send({ note: "nope" })
+      .expect(403);
+
+    const view = await api().get(`/api/v1/contracts/${id}`).set(bearer(businessToken)).expect(200);
+    const c = view.body.data;
+    expect(c.brief).toBe("Shoot our new menu for Instagram.");
+    expect(c.deliverables).toEqual(["INSTA_POST"]);
+    expect(c.creator).toMatchObject({
+      id: creatorId,
+      displayName: "Contract Me",
+      isVerified: false,
+    });
+    expect(c.updates).toHaveLength(1);
+    expect(c.updates[0]).toMatchObject({ note: "Shot the first two dishes" });
+    expect(c.updates[0].media[0].url).toContain("main.webp");
+    expect(c.conversationId).toEqual(expect.any(String));
+    expect(c.dispute).toBeNull();
+
+    await api()
+      .post(`/api/v1/contracts/${id}/dispute`)
+      .set(bearer(businessToken))
+      .send({ reason: "The creator stopped replying for two weeks." })
+      .expect(200);
+    const disputed = await api()
+      .get(`/api/v1/contracts/${id}`)
+      .set(bearer(businessToken))
+      .expect(200);
+    expect(disputed.body.data.dispute).toMatchObject({ status: "OPEN", raisedBy: "BUSINESS" });
+
+    const notes = await prisma.notification.findMany({
+      where: { type: "WORK_UPDATE", link: `/business/contracts/${id}` },
+    });
+    expect(notes).toHaveLength(1);
+  });
 });

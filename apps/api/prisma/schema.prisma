@@ -492,6 +492,7 @@ model Contract {
   review        ContractReview?
   businessReview BusinessReview?
   disputes      ContractDispute[]
+  updates       ContractUpdate[]
   payouts       Payout[]
   invoices      Invoice[]
 
@@ -1286,6 +1287,21 @@ enum DisputeStatus {
 }
 
 /// TODO(admin): disputes are stored OPEN only; resolution comes with the super-admin screens.
+/// Progress note the creator posts while working (T24); shown on both sides of the contract.
+model ContractUpdate {
+  id         String   @id @default(cuid())
+  contractId String   @map("contract_id")
+  note       String   @db.VarChar(1000)
+  /// SAMPLE-purpose images (public CDN), max 4.
+  mediaIds   String[] @map("media_ids")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId, createdAt])
+  @@map("contract_updates")
+}
+
 model ContractDispute {
   id         String        @id @default(cuid())
   contractId String        @map("contract_id")

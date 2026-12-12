@@ -15,7 +15,10 @@ import {
   type UpdateJobInput,
   type CursorMeta,
   DeliveryStatus,
+  BUSINESS_CONTRACT_TAB_STATUSES,
+  BUSINESS_CONTRACT_TABS,
   BUSINESS_JOB_TAB_STATUSES,
+  type BusinessContractSummary,
   type BulkInviteInput,
   type BusinessJobCounts,
   type BulkInviteResult,
@@ -772,7 +775,11 @@ export class BusinessJobsService {
     const rows = await this.prisma.contract.findMany({
       where: {
         businessId: business.id,
-        ...(query.status ? { status: query.status } : {}),
+        ...(query.status
+          ? { status: query.status }
+          : query.tab
+            ? { status: { in: BUSINESS_CONTRACT_TAB_STATUSES[query.tab] } }
+            : {}),
         ...(query.creatorId ? { creatorId: query.creatorId } : {}),
       },
       include: contractInclude,
@@ -782,6 +789,33 @@ export class BusinessJobsService {
     const page = paginateCursor(rows, query);
     const items = await Promise.all(page.items.map((r) => this.jobs.toContractView(r)));
     return new Paginated(items, page.meta);
+  }
+
+  async contractSummary(userId: string, creatorId?: string): Promise<BusinessContractSummary> {
+    const business = await this.business.findProfile(userId);
+    const [groups, creators] = await Promise.all([
+      this.prisma.contract.groupBy({
+        by: ["status"],
+        where: { businessId: business.id, ...(creatorId ? { creatorId } : {}) },
+        _count: { _all: true },
+      }),
+      this.prisma.creatorProfile.findMany({
+        where: { contracts: { some: { businessId: business.id } } },
+        select: { id: true, displayName: true, username: true },
+        orderBy: { displayName: "asc" },
+      }),
+    ]);
+    const byStatus = new Map(groups.map((g) => [g.status, g._count._all]));
+    const counts = Object.fromEntries(
+      BUSINESS_CONTRACT_TABS.map((tab) => [
+        tab,
+        BUSINESS_CONTRACT_TAB_STATUSES[tab].reduce((n, st) => n + (byStatus.get(st) ?? 0), 0),
+      ]),
+    ) as BusinessContractSummary["counts"];
+    return {
+      counts,
+      creators: creators.map((c) => ({ id: c.id, name: c.displayName ?? c.username ?? "" })),
+    };
   }
 
   /** Cancel is only possible before any payment is submitted. */

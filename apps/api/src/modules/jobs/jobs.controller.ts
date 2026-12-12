@@ -12,6 +12,8 @@ import {
   cursorQuerySchema,
   jobListQuerySchema,
   submitDeliverySchema,
+  postContractUpdateSchema,
+  type PostContractUpdateInput,
 } from "@aurevia/shared";
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
@@ -132,6 +134,17 @@ export class JobsController {
     return user.activeRole === UserRole.BUSINESS
       ? this.businessJobs.getContractForBusiness(user.id, id)
       : this.jobs.getContractForCreator(user.id, id);
+  }
+
+  @Post("contracts/:id/updates")
+  @ApiZodBody(postContractUpdateSchema)
+  @ApiOperation({ summary: "Post a progress update while the work is in progress" })
+  postUpdate(
+    @CurrentUser("id") userId: string,
+    @Param("id", idParam) id: string,
+    @Body(new ZodValidationPipe(postContractUpdateSchema)) body: PostContractUpdateInput,
+  ) {
+    return this.jobs.postUpdate(userId, id, body);
   }
 
   @Post("contracts/:id/deliveries")

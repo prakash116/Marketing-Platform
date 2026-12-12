@@ -3,7 +3,9 @@ import {
   type ApplicationListQuery,
   ApplicationStatus,
   type ContractListQuery,
+  type ContractMediaView,
   type ContractTimelineEntry,
+  type ContractUpdateView,
   type ContractView,
   ContractStatus,
   type CursorMeta,
@@ -18,6 +20,7 @@ import {
   InviteStatus,
   JobStatus,
   type MyApplicationView,
+  type PostContractUpdateInput,
   type SubmitDeliveryInput,
 } from "@aurevia/shared";
 import { HttpStatus, Injectable } from "@nestjs/common";
@@ -437,6 +440,55 @@ export class JobsService {
     return this.toDeliveryView(delivery);
   }
 
+  /** A progress note while working; the business is notified (T24). */
+  async postUpdate(
+    creatorUserId: string,
+    contractId: string,
+    input: PostContractUpdateInput,
+  ): Promise<ContractUpdateView> {
+    const creator = await this.creators.findProfile(creatorUserId);
+    const contract = await this.prisma.contract.findFirst({
+      where: ownedWhere(contractId, { ownerField: "creatorId", ownerId: creator.id }),
+      include: {
+        business: { select: { userId: true } },
+        job: { select: { title: true } },
+        offer: { select: { title: true } },
+      },
+    });
+    if (!contract) throw contractNotFound();
+    if (
+      contract.status !== ContractStatus.ACTIVE &&
+      contract.status !== ContractStatus.REVISION_REQUESTED
+    ) {
+      throw new AppException(
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        ErrorCode.CONTRACT_INVALID_STATUS,
+        "Updates can only be posted while the work is in progress",
+      );
+    }
+    if (input.mediaIds.length)
+      await this.media.assertUsable(creatorUserId, input.mediaIds, "SAMPLE");
+    const update = await this.prisma.contractUpdate.create({
+      data: { contractId, note: input.note, mediaIds: input.mediaIds },
+    });
+    await this.notifications.notify({
+      userId: contract.business.userId,
+      type: NotificationType.WORK_UPDATE,
+      title: "Progress update",
+      body: `${creator.displayName ?? "The creator"} posted an update on "${contract.job?.title ?? contract.offer?.title ?? "Direct offer"}".`,
+      link: `/business/contracts/${contractId}`,
+    });
+    const media = await this.contractMedia(update.mediaIds);
+    return {
+      id: update.id,
+      note: update.note,
+      media: update.mediaIds
+        .map((id) => media.get(id))
+        .filter((m): m is ContractMediaView => Boolean(m)),
+      createdAt: update.createdAt.toISOString(),
+    };
+  }
+
   // ------------------------------------------------------------------ shared helpers
 
   /**
@@ -461,7 +513,21 @@ export class JobsService {
   }
 
   async toContractView(c: ContractWithRelations): Promise<ContractView> {
-    const timeline = await this.timeline(c.id, c.createdAt);
+    const [timeline, media, conversationId] = await Promise.all([
+      this.timeline(c.id, c.createdAt),
+      this.contractMedia([...c.deliveries, ...c.updates].flatMap((x) => x.mediaIds)),
+      c.conversations[0]?.id
+        ? Promise.resolve(c.conversations[0].id)
+        : this.prisma.conversation
+            .findFirst({
+              where: { creatorId: c.creatorId, businessId: c.businessId, jobId: c.jobId ?? null },
+              select: { id: true },
+            })
+            .then((row) => row?.id ?? null),
+    ]);
+    const pick = (ids: string[]) =>
+      ids.map((id) => media.get(id)).filter((m): m is ContractMediaView => Boolean(m));
+    const dispute = c.disputes[0];
     return {
       id: c.id,
       job: c.job ? { id: c.job.id, title: c.job.title } : null,
@@ -471,20 +537,52 @@ export class JobsService {
         id: c.creator.id,
         username: c.creator.username,
         displayName: c.creator.displayName,
+        avatarUrl: this.media.publicUrl(c.creator.avatar),
+        isVerified: c.creator.verificationStatus === "VERIFIED",
       },
       business: {
         id: c.business.id,
         businessName: c.business.businessName,
         logoUrl: this.media.publicUrl(c.business.logo),
       },
+      brief: c.job?.description ?? c.offer?.brief ?? null,
+      deliverables: c.job?.deliverables ?? c.offer?.deliverables ?? [],
       agreedPaise: c.agreedPaise,
       status: c.status,
       deliverBy: c.deliverBy.toISOString(),
       revisionCount: c.revisionCount,
       timeline,
-      deliveries: c.deliveries.map((d) => this.toDeliveryView(d)),
+      deliveries: c.deliveries.map((d) => this.toDeliveryView(d, pick(d.mediaIds))),
+      updates: c.updates.map((u): ContractUpdateView => ({
+        id: u.id,
+        note: u.note,
+        media: pick(u.mediaIds),
+        createdAt: u.createdAt.toISOString(),
+      })),
+      dispute: dispute
+        ? {
+            reason: dispute.reason,
+            status: dispute.status,
+            raisedBy: dispute.raisedById === c.business.userId ? "BUSINESS" : "CREATOR",
+            createdAt: dispute.createdAt.toISOString(),
+          }
+        : null,
+      conversationId,
       createdAt: c.createdAt.toISOString(),
     };
+  }
+
+  /** One query for every image a contract shows (deliveries + updates). */
+  private async contractMedia(ids: string[]): Promise<Map<string, ContractMediaView>> {
+    const unique = [...new Set(ids)];
+    if (!unique.length) return new Map();
+    const rows = await this.prisma.mediaFile.findMany({ where: { id: { in: unique } } });
+    return new Map(
+      rows.map((m) => [
+        m.id,
+        { id: m.id, url: this.media.publicUrl(m), thumbUrl: this.media.publicUrl(m, "thumb") },
+      ]),
+    );
   }
 
   private async timeline(contractId: string, createdAt: Date): Promise<ContractTimelineEntry[]> {
@@ -539,21 +637,25 @@ export class JobsService {
     };
   }
 
-  private toDeliveryView(d: {
-    id: string;
-    contractId: string;
-    links: string[];
-    mediaIds: string[];
-    note: string | null;
-    status: string;
-    feedback: string | null;
-    createdAt: Date;
-  }): DeliveryView {
+  private toDeliveryView(
+    d: {
+      id: string;
+      contractId: string;
+      links: string[];
+      mediaIds: string[];
+      note: string | null;
+      status: string;
+      feedback: string | null;
+      createdAt: Date;
+    },
+    media: ContractMediaView[] = [],
+  ): DeliveryView {
     return {
       id: d.id,
       contractId: d.contractId,
       links: d.links,
       mediaIds: d.mediaIds,
+      media,
       note: d.note,
       status: d.status as DeliveryView["status"],
       feedback: d.feedback,

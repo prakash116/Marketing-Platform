@@ -385,8 +385,17 @@ export interface ContractView {
   offerId: string | null;
   /** Job title, offer title, or "Direct offer". */
   title: string;
-  creator: { id: string; username: string | null; displayName: string | null };
+  creator: {
+    id: string;
+    username: string | null;
+    displayName: string | null;
+    avatarUrl: string | null;
+    isVerified: boolean;
+  };
   business: JobBusinessView;
+  /** The job description or the offer brief. */
+  brief: string | null;
+  deliverables: Deliverable[];
   agreedPaise: number;
   status: ContractStatus;
   deliverBy: string;
@@ -394,14 +403,53 @@ export interface ContractView {
   timeline: ContractTimelineEntry[];
   /** Newest first — what the creator submitted and (once reviewed) the business's feedback. */
   deliveries: DeliveryView[];
+  /** Creator progress notes, newest first (T24). */
+  updates: ContractUpdateView[];
+  /** The latest dispute, if one was raised. */
+  dispute: ContractDisputeView | null;
+  /** The chat for this pair (job thread or direct), when one exists. */
+  conversationId: string | null;
   createdAt: string;
 }
+
+/** An image attached to a delivery or a progress update (public CDN URLs; null while processing). */
+export interface ContractMediaView {
+  id: string;
+  url: string | null;
+  thumbUrl: string | null;
+}
+
+export interface ContractUpdateView {
+  id: string;
+  note: string;
+  media: ContractMediaView[];
+  createdAt: string;
+}
+
+export interface ContractDisputeView {
+  reason: string;
+  status: "OPEN" | "RESOLVED";
+  /** Which side raised it. */
+  raisedBy: "BUSINESS" | "CREATOR";
+  createdAt: string;
+}
+
+export const CONTRACT_UPDATE_LIMITS = { noteMax: 1000, mediaMax: 4 } as const;
+
+/** Creator posts a progress note while working (ACTIVE or REVISION_REQUESTED). */
+export const postContractUpdateSchema = z.object({
+  note: z.string().trim().min(2).max(CONTRACT_UPDATE_LIMITS.noteMax),
+  mediaIds: z.array(cuidSchema).max(CONTRACT_UPDATE_LIMITS.mediaMax).default([]),
+});
+export type PostContractUpdateInput = z.infer<typeof postContractUpdateSchema>;
 
 export interface DeliveryView {
   id: string;
   contractId: string;
   links: string[];
   mediaIds: string[];
+  /** The images behind mediaIds, for previews. */
+  media: ContractMediaView[];
   note: string | null;
   status: DeliveryStatus;
   feedback: string | null;
@@ -412,10 +460,37 @@ export interface DeliveryView {
 // Business: contracts list / revision / dispute (T8)
 // ---------------------------------------------------------------------------------------------
 
+/** Business contracts list tabs (T24). */
+export const BUSINESS_CONTRACT_TABS = [
+  "all",
+  "payment",
+  "in_progress",
+  "review",
+  "completed",
+  "closed",
+] as const;
+export type BusinessContractTab = (typeof BUSINESS_CONTRACT_TABS)[number];
+export const BUSINESS_CONTRACT_TAB_STATUSES: Record<BusinessContractTab, ContractStatus[]> = {
+  all: Object.values(ContractStatus),
+  payment: [ContractStatus.AWAITING_PAYMENT, ContractStatus.PAYMENT_SUBMITTED],
+  in_progress: [ContractStatus.ACTIVE, ContractStatus.REVISION_REQUESTED],
+  review: [ContractStatus.DELIVERED],
+  completed: [ContractStatus.APPROVED, ContractStatus.PAYOUT_PENDING, ContractStatus.PAID_OUT],
+  closed: [ContractStatus.CANCELLED, ContractStatus.DISPUTED],
+};
+
 export const businessContractListQuerySchema = cursorQuerySchema.extend({
   status: z.enum(enumValues(ContractStatus)).optional(),
+  tab: z.enum(BUSINESS_CONTRACT_TABS).optional(),
   creatorId: cuidSchema.optional(),
 });
+
+/** GET /businesses/me/contracts/summary: tab counts (for the creator filter in use) + creators. */
+export interface BusinessContractSummary {
+  counts: Record<BusinessContractTab, number>;
+  /** Everyone I have a contract with, for the creator filter. */
+  creators: { id: string; name: string }[];
+}
 export type BusinessContractListQuery = z.infer<typeof businessContractListQuerySchema>;
 
 /** Unlike the combined review action, a standalone revision request requires feedback. */

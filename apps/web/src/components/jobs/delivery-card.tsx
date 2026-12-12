@@ -2,6 +2,8 @@ import { type DeliveryView } from "@aurevia/shared";
 import { format } from "date-fns";
 import { ExternalLink } from "lucide-react";
 
+import { MediaGrid } from "@/components/contracts/media-grid";
+import { postUpdateCopy } from "@/components/contracts/post-update-copy";
 import { Card, CardContent } from "@/components/ui/card";
 
 import { jobsCopy } from "./copy";
@@ -38,6 +40,11 @@ export function DeliveryCard({ delivery }: { delivery: DeliveryView }) {
             ))}
           </ul>
         ) : null}
+        <MediaGrid
+          media={delivery.media}
+          alt={postUpdateCopy.deliveryImageAlt}
+          processing={postUpdateCopy.processing}
+        />
         {delivery.feedback ? (
           <div className="rounded-lg bg-warning-soft p-3">
             <p className="text-[12px] font-semibold text-warning-soft-foreground">
