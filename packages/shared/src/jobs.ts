@@ -218,6 +218,30 @@ export const inviteCreatorSchema = z.object({
 });
 export type InviteCreatorInput = z.infer<typeof inviteCreatorSchema>;
 
+export const JOB_BULK_INVITE_MAX = 100;
+
+/** POST /business/jobs/:id/invites/bulk - invite many creators (e.g. a shortlist) at once. */
+export const bulkInviteSchema = z.object({
+  creatorIds: z
+    .array(cuidSchema)
+    .min(1)
+    .max(JOB_BULK_INVITE_MAX)
+    .transform((ids) => [...new Set(ids)]),
+  message: z.string().trim().max(JOB_LIMITS.messageMax).optional(),
+});
+export type BulkInviteInput = z.infer<typeof bulkInviteSchema>;
+
+/** Creator ids by outcome; every requested id lands in exactly one list. */
+export interface BulkInviteResult {
+  invited: string[];
+  /** A pending invite to this job already existed; left as is (no repeat notification). */
+  alreadyInvited: string[];
+  /** Already applied to this job (not withdrawn); no invite needed. */
+  alreadyApplied: string[];
+  /** Unknown or inactive creator. */
+  notFound: string[];
+}
+
 // ---------------------------------------------------------------------------------------------
 // Business: review applicants / hire
 // ---------------------------------------------------------------------------------------------

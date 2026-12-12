@@ -37,6 +37,7 @@ export const queryKeys = {
     /** Prefix for every shortlist query (lists, per-creator membership, details). */
     shortlistsAll: ["business", "shortlists"] as const,
     shortlists: (creatorId?: string) => ["business", "shortlists", "list", creatorId] as const,
+    shortlist: (id: string) => ["business", "shortlists", "detail", id] as const,
   },
   connections: {
     all: ["connections"] as const,

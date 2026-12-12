@@ -15,6 +15,8 @@ import {
   type UpdateJobInput,
   type CursorMeta,
   DeliveryStatus,
+  type BulkInviteInput,
+  type BulkInviteResult,
   type InviteCreatorInput,
   type JobDetail,
   type JobListItem,
@@ -525,6 +527,96 @@ export class BusinessJobsService {
       body: job.title,
       link: "/creator/jobs/invites",
     });
+  }
+
+  /**
+   * T21: invite many creators (a shortlist) to one of my open jobs in one go. Creators who
+   * already applied or already hold a pending invite are skipped, so nobody is notified twice.
+   */
+  async inviteMany(
+    userId: string,
+    jobId: string,
+    input: BulkInviteInput,
+  ): Promise<BulkInviteResult> {
+    const business = await this.business.findProfile(userId);
+    const job = await this.prisma.job.findFirst({
+      where: ownedWhere(jobId, { ownerField: "businessId", ownerId: business.id }),
+    });
+    if (!job) throw jobNotFound();
+    if (job.status !== JobStatus.OPEN) {
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        ErrorCode.CONFLICT,
+        "Only an open job can take invites",
+      );
+    }
+
+    const ids = input.creatorIds;
+    const [creators, pendingInvites, applications] = await Promise.all([
+      this.prisma.creatorProfile.findMany({
+        where: { id: { in: ids }, status: "ACTIVE", user: { deletedAt: null } },
+        select: { id: true, userId: true },
+      }),
+      this.prisma.jobInvite.findMany({
+        where: { jobId, creatorId: { in: ids }, status: InviteStatus.PENDING },
+        select: { creatorId: true },
+      }),
+      this.prisma.jobApplication.findMany({
+        where: { jobId, creatorId: { in: ids }, status: { not: ApplicationStatus.WITHDRAWN } },
+        select: { creatorId: true },
+      }),
+    ]);
+    const found = new Map(creators.map((c) => [c.id, c]));
+    const applied = new Set(applications.map((a) => a.creatorId));
+    const pending = new Set(pendingInvites.map((i) => i.creatorId));
+
+    const result: BulkInviteResult = {
+      invited: [],
+      alreadyInvited: [],
+      alreadyApplied: [],
+      notFound: [],
+    };
+    const toInvite: { id: string; userId: string }[] = [];
+    for (const id of ids) {
+      const creator = found.get(id);
+      if (!creator) result.notFound.push(id);
+      else if (applied.has(id)) result.alreadyApplied.push(id);
+      else if (pending.has(id)) result.alreadyInvited.push(id);
+      else toInvite.push(creator);
+    }
+    if (!toInvite.length) return result;
+
+    await this.prisma.$transaction(
+      async (tx) => {
+        for (const creator of toInvite) {
+          await tx.jobInvite.upsert({
+            where: { jobId_creatorId: { jobId, creatorId: creator.id } },
+            create: {
+              jobId,
+              creatorId: creator.id,
+              message: input.message,
+              status: InviteStatus.PENDING,
+            },
+            update: { status: InviteStatus.PENDING, message: input.message },
+          });
+          await ensureConversation(tx, { creatorId: creator.id, businessId: business.id, jobId });
+        }
+      },
+      { timeout: 30_000 },
+    );
+    await Promise.all(
+      toInvite.map((creator) =>
+        this.notifications.notify({
+          userId: creator.userId,
+          type: NotificationType.INVITE_RECEIVED,
+          title: "You've been invited to a job",
+          body: job.title,
+          link: "/creator/jobs/invites",
+        }),
+      ),
+    );
+    result.invited = toInvite.map((c) => c.id);
+    return result;
   }
 
   // ------------------------------------------------------------------ contracts / delivery review

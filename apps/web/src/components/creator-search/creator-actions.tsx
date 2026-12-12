@@ -24,12 +24,20 @@ import { SaveToShortlist } from "./save-to-shortlist";
 
 import type { CreatorSearchCard } from "@aurevia/shared";
 import type { Route } from "next";
+import type { ReactNode } from "react";
 
 /**
  * The action row under a creator card for a business: Save (shortlist popover), Invite to job
  * and a "more" menu with View portfolio, Message and Connect.
  */
-export function CreatorActions({ creator }: { creator: CreatorSearchCard }) {
+export function CreatorActions({
+  creator,
+  menuItems,
+}: {
+  creator: CreatorSearchCard;
+  /** Extra items at the end of the "more" menu (e.g. remove from this shortlist). */
+  menuItems?: ReactNode;
+}) {
   const router = useRouter();
   const name = creator.displayName ?? creator.username ?? "";
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -103,6 +111,12 @@ export function CreatorActions({ creator }: { creator: CreatorSearchCard }) {
             <UserPlus aria-hidden="true" />
             {copy.connect}
           </DropdownMenuItem>
+          {menuItems ? (
+            <>
+              <DropdownMenuSeparator />
+              {menuItems}
+            </>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
       {inviteOpen ? (

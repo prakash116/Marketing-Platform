@@ -27,17 +27,20 @@ const AVAILABILITY_DOT: Record<CreatorSearchCard["availability"], string> = {
 export function CreatorCard({
   creator,
   actions,
+  corner,
   className,
 }: {
   creator: CreatorSearchCard;
   actions?: ReactNode;
+  /** Top-right control outside the card link (e.g. a select checkbox). */
+  corner?: ReactNode;
   className?: string;
 }) {
   const name = creator.displayName ?? creator.username ?? copy.unnamed;
   const href = creator.username ? (`/c/${creator.username}` as Route) : null;
   const body = (
     <>
-      <div className="flex items-start gap-3">
+      <div className={cn("flex items-start gap-3", corner ? "pr-8" : undefined)}>
         <span className="relative size-14 shrink-0 overflow-hidden rounded-full bg-primary-soft">
           {creator.avatarUrl ? (
             <Image
@@ -113,7 +116,7 @@ export function CreatorCard({
   return (
     <article
       className={cn(
-        "flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 transition duration-200 hover:border-primary-border hover:shadow-md",
+        "relative flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 transition duration-200 hover:border-primary-border hover:shadow-md",
         className,
       )}
     >
@@ -127,6 +130,7 @@ export function CreatorCard({
       ) : (
         <div className="flex flex-col gap-3">{body}</div>
       )}
+      {corner ? <div className="absolute top-3 right-3">{corner}</div> : null}
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
     </article>
   );

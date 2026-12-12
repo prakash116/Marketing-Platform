@@ -10,6 +10,8 @@ import type {
   ApiSuccess,
   ApplicantActionInput,
   ApplicantView,
+  BulkInviteInput,
+  BulkInviteResult,
   BusinessDashboard,
   BusinessMe,
   ContractView,
@@ -109,6 +111,18 @@ export function useInviteCreator(jobId: string) {
   return useMutation({
     mutationFn: (body: InviteCreatorInput) =>
       api(`/business/jobs/${jobId}/invites`, { method: "POST", auth: true, body }),
+  });
+}
+
+/** Invite many creators (a shortlist) to one open job; the result says who was skipped. */
+export function useBulkInvite() {
+  return useMutation({
+    mutationFn: ({ jobId, ...body }: BulkInviteInput & { jobId: string }) =>
+      api<ApiSuccess<BulkInviteResult>>(`/business/jobs/${jobId}/invites/bulk`, {
+        method: "POST",
+        auth: true,
+        body,
+      }),
   });
 }
 

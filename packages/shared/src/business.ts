@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { GSTIN_REGEX, type PublicViewerState } from "./creator";
+import { type CreatorSearchCard } from "./creator-search";
 import { cuidSchema } from "./schemas";
 
 export const BUSINESS_LIMITS = {
@@ -304,6 +305,17 @@ export interface ShortlistSummary {
   updatedAt: string;
   /** Only when the list was requested with `?creatorId=`: is that creator in this list. */
   hasCreator?: boolean;
+}
+
+export interface ShortlistItemView {
+  creator: CreatorSearchCard;
+  note: string | null;
+  addedAt: string;
+}
+
+/** GET /businesses/me/shortlists/:id - newest additions first. */
+export interface ShortlistDetail extends ShortlistSummary {
+  items: ShortlistItemView[];
 }
 
 // ---------------------------------------------------------------------------------------------

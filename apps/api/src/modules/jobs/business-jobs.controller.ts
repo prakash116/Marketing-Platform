@@ -4,6 +4,7 @@ import {
   type CreateJobInput,
   type UpdateJobInput,
   type ApplicantListQuery,
+  type BulkInviteInput,
   type InviteCreatorInput,
   type ReviewDeliveryInput,
   UserRole,
@@ -12,6 +13,7 @@ import {
   createJobSchema,
   updateJobSchema,
   applicantListQuerySchema,
+  bulkInviteSchema,
   inviteCreatorSchema,
   reviewDeliverySchema,
 } from "@aurevia/shared";
@@ -129,6 +131,21 @@ export class BusinessJobsController {
   ) {
     await this.businessJobs.actOnApplicant(userId, jobId, applicationId, body);
     return { success: true };
+  }
+
+  @Post("jobs/:id/invites/bulk")
+  @HttpCode(HttpStatus.OK)
+  @ApiZodBody(bulkInviteSchema)
+  @ApiOperation({
+    summary: "Invite many creators to an open job (e.g. a shortlist)",
+    description: "Skips creators who already applied or hold a pending invite; reports each id.",
+  })
+  inviteMany(
+    @CurrentUser("id") userId: string,
+    @Param("id", idParam) id: string,
+    @Body(new ZodValidationPipe(bulkInviteSchema)) body: BulkInviteInput,
+  ) {
+    return this.businessJobs.inviteMany(userId, id, body);
   }
 
   @Post("jobs/:id/invites")

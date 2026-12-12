@@ -3,7 +3,7 @@ import {
   SHORTLIST_LIMITS,
   type AddShortlistItemInput,
   type CreateShortlistInput,
-  type CreatorSearchCard,
+  type ShortlistDetail,
   type ShortlistSummary,
 } from "@aurevia/shared";
 import { HttpStatus, Injectable } from "@nestjs/common";
@@ -11,16 +11,6 @@ import { Prisma } from "@prisma/client";
 import { AppException } from "../../common/exceptions/app.exception";
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import { CreatorSearchService } from "../creators/creator-search.service";
-
-export interface ShortlistItemView {
-  creator: CreatorSearchCard;
-  note: string | null;
-  addedAt: string;
-}
-
-export interface ShortlistDetail extends ShortlistSummary {
-  items: ShortlistItemView[];
-}
 
 function notFound(): AppException {
   return new AppException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Shortlist not found");
@@ -137,7 +127,8 @@ export class ShortlistsService {
     const shortlist = await this.owned(userId, shortlistId);
     const items = await this.prisma.shortlistItem.findMany({
       where: { shortlistId },
-      orderBy: { createdAt: "desc" },
+      // creatorId breaks ties (items added in the same instant, e.g. the seed).
+      orderBy: [{ createdAt: "desc" }, { creatorId: "asc" }],
     });
     const cards = await this.search.cardsByIds(items.map((i) => i.creatorId));
     const byId = new Map(cards.map((c) => [c.id, c]));

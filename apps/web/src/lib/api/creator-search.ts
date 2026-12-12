@@ -14,6 +14,7 @@ import type {
   CreatorSearchMeta,
   PaginatedResponse,
   RequestConnectionInput,
+  ShortlistDetail,
   ShortlistSummary,
 } from "@aurevia/shared";
 
@@ -86,6 +87,56 @@ export function useRemoveFromShortlist() {
       api(`/businesses/me/shortlists/${shortlistId}/items/${creatorId}`, {
         method: "DELETE",
         auth: true,
+      }),
+    onSuccess: () => void invalidate(),
+  });
+}
+
+/** One shortlist with its creator cards and notes. */
+export function useShortlist(id: string) {
+  return useQuery({
+    queryKey: queryKeys.business.shortlist(id),
+    queryFn: () =>
+      api<ApiSuccess<ShortlistDetail>>(`/businesses/me/shortlists/${id}`, { auth: true }),
+    select: (response) => response.data,
+    enabled: Boolean(id),
+  });
+}
+
+export function useRenameShortlist() {
+  const invalidate = useInvalidateShortlists();
+  return useMutation({
+    mutationFn: ({ id, name }: { id: string; name: string }) =>
+      api(`/businesses/me/shortlists/${id}`, { method: "PATCH", auth: true, body: { name } }),
+    onSuccess: () => void invalidate(),
+  });
+}
+
+export function useDeleteShortlist() {
+  const invalidate = useInvalidateShortlists();
+  return useMutation({
+    mutationFn: (id: string) =>
+      api(`/businesses/me/shortlists/${id}`, { method: "DELETE", auth: true }),
+    onSuccess: () => void invalidate(),
+  });
+}
+
+export function useUpdateShortlistNote() {
+  const invalidate = useInvalidateShortlists();
+  return useMutation({
+    mutationFn: ({
+      shortlistId,
+      creatorId,
+      note,
+    }: {
+      shortlistId: string;
+      creatorId: string;
+      note: string | null;
+    }) =>
+      api(`/businesses/me/shortlists/${shortlistId}/items/${creatorId}`, {
+        method: "PATCH",
+        auth: true,
+        body: { note },
       }),
     onSuccess: () => void invalidate(),
   });
