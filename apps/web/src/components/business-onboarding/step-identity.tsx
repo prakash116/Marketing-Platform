@@ -2,42 +2,41 @@
 
 import {
   BUSINESS_LIMITS,
-  businessSlugSchema,
   slugifyBusinessName,
   type BusinessAccountType,
   type BusinessProfileMe,
 } from "@aurevia/shared";
-import { Building2, Check, Loader2, Megaphone, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Building2, Megaphone } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { FieldError, FieldLabel, Input } from "@/components/ui/input";
-import {
-  useBusinessSlugAvailability,
-  usePatchBusinessProfile,
-  useSetBusinessSlug,
-} from "@/lib/api/business-profile";
+import { FieldLabel, Input } from "@/components/ui/input";
+import { usePatchBusinessProfile, useSetBusinessSlug } from "@/lib/api/business-profile";
 import { ApiError } from "@/lib/api/client";
-import { cn } from "@/lib/utils";
 
 import { businessOnboardingCopy as copy } from "./copy";
+import { SlugField, useSlugCheck } from "./slug-field";
 
-const TYPES: { value: BusinessAccountType; label: string; hint: string; icon: typeof Building2 }[] =
-  [
-    {
-      value: "BUSINESS",
-      label: copy.identity.business,
-      hint: copy.identity.businessHint,
-      icon: Building2,
-    },
-    {
-      value: "AGENCY",
-      label: copy.identity.agency,
-      hint: copy.identity.agencyHint,
-      icon: Megaphone,
-    },
-  ];
+export const ACCOUNT_TYPES: {
+  value: BusinessAccountType;
+  label: string;
+  hint: string;
+  icon: typeof Building2;
+}[] = [
+  {
+    value: "BUSINESS",
+    label: copy.identity.business,
+    hint: copy.identity.businessHint,
+    icon: Building2,
+  },
+  {
+    value: "AGENCY",
+    label: copy.identity.agency,
+    hint: copy.identity.agencyHint,
+    icon: Megaphone,
+  },
+];
 
 /** Step 1: account type, name and the public profile link (live availability check). */
 export function StepIdentity({
@@ -52,28 +51,12 @@ export function StepIdentity({
   const [slug, setSlug] = useState(profile.slug ?? "");
   // Until the owner edits the link by hand, it follows the name.
   const [slugTouched, setSlugTouched] = useState(Boolean(profile.slug));
-  const [debounced, setDebounced] = useState(slug);
   const patch = usePatchBusinessProfile();
   const setSlugMutation = useSetBusinessSlug();
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(slug), 350);
-    return () => clearTimeout(timer);
-  }, [slug]);
-
-  const slugValid = businessSlugSchema.safeParse(slug).success;
-  const debouncedValid = businessSlugSchema.safeParse(debounced).success;
-  const unchanged = profile.slug !== null && debounced === profile.slug;
-  const { data: availability, isFetching } = useBusinessSlugAvailability(
-    debounced,
-    debouncedValid && !unchanged,
-  );
-  const settled = debounced === slug && !isFetching;
-  const available = unchanged || (debouncedValid && availability?.available === true);
-  const taken = debouncedValid && !unchanged && availability?.available === false;
+  const slugCheck = useSlugCheck(slug, profile.slug);
   // i18n-ignore -- comparisons, not JSX text
   const nameValid = name.trim().length > 0 && name.trim().length <= BUSINESS_LIMITS.businessNameMax;
-  const canSubmit = nameValid && slugValid && settled && available;
+  const canSubmit = nameValid && slugCheck.valid && slugCheck.settled && slugCheck.available;
   const pending = patch.isPending || setSlugMutation.isPending;
 
   return (
@@ -114,7 +97,7 @@ export function StepIdentity({
           {copy.identity.accountType}
         </legend>
         <div className="grid gap-3 sm:grid-cols-2">
-          {TYPES.map((type) => {
+          {ACCOUNT_TYPES.map((type) => {
             const Icon = type.icon;
             return (
               <label
@@ -162,46 +145,14 @@ export function StepIdentity({
         />
       </div>
 
-      <div>
-        <FieldLabel htmlFor="slug">{copy.identity.slug}</FieldLabel>
-        <div className="relative">
-          <Input
-            id="slug"
-            value={slug}
-            maxLength={BUSINESS_LIMITS.slugMax}
-            aria-invalid={(slug.length > 0 && !slugValid) || taken ? true : undefined}
-            aria-describedby="slug-url"
-            className="pr-10"
-            onChange={(event) => {
-              setSlugTouched(true);
-              setSlug(event.target.value.toLowerCase().replace(/\s+/g, "-"));
-            }}
-          />
-          <span className="absolute inset-y-0 right-3 flex items-center">
-            {isFetching ? (
-              <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden="true" />
-            ) : settled && slugValid && available ? (
-              <Check className="size-4 text-success" aria-label={copy.identity.slugAvailable} />
-            ) : settled && taken ? (
-              <X className="size-4 text-destructive" aria-hidden="true" />
-            ) : null}
-          </span>
-        </div>
-        {slug.length > 0 && !slugValid ? (
-          <FieldError>{businessSlugSchema.safeParse(slug).error?.issues[0]?.message}</FieldError>
-        ) : settled && taken ? (
-          <FieldError>{copy.identity.slugTaken}</FieldError>
-        ) : null}
-        <p
-          id="slug-url"
-          className={cn(
-            "mt-1.5 text-[12px] text-muted-foreground",
-            settled && available && slugValid && "font-medium text-success",
-          )}
-        >
-          {copy.identity.publicUrl(slug)}
-        </p>
-      </div>
+      <SlugField
+        slug={slug}
+        check={slugCheck}
+        onChange={(value) => {
+          setSlugTouched(true);
+          setSlug(value);
+        }}
+      />
 
       <Button type="submit" size="lg" loading={pending} disabled={!canSubmit}>
         {pending ? copy.saving : copy.next}

@@ -3,6 +3,7 @@ import {
   BUSINESS_ONBOARDING_STEPS,
   ErrorCode,
   computeBusinessCompletion,
+  parseBusinessVisibility,
   slugifyBusinessName,
   type BusinessBillingView,
   type BusinessOnboardingStepInput,
@@ -82,10 +83,14 @@ export class BusinessProfileService {
     if (input.logoMediaId) await this.media.assertUsable(userId, [input.logoMediaId], "LOGO");
     if (input.coverMediaId) await this.media.assertUsable(userId, [input.coverMediaId], "COVER");
 
+    const { visibility, ...fields } = input;
     const updated = await this.prisma.businessProfile.update({
       where: { id: profile.id },
       data: {
-        ...input,
+        ...fields,
+        publicVisibility: visibility
+          ? { ...parseBusinessVisibility(profile.publicVisibility), ...visibility }
+          : undefined,
         socials:
           input.socials === undefined
             ? undefined
@@ -271,6 +276,7 @@ export class BusinessProfileService {
       onboardingStep: p.onboardingStep,
       onboardingCompleted: Boolean(p.onboardingCompletedAt),
       completionPercent: p.completionPercent,
+      visibility: parseBusinessVisibility(p.publicVisibility),
     };
   }
 }

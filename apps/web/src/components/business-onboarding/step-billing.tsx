@@ -39,11 +39,15 @@ function initialValues(
   };
 }
 
-/** Step 4: GST invoice details. Private (invoices only); "later" is allowed. */
+/**
+ * Step 4: GST invoice details. Private (invoices only); "later" is allowed in the wizard.
+ * `mode="editor"` (profile editor) drops "later" and saves in place.
+ */
 export function StepBilling(props: {
   profile: BusinessProfileMe;
   onDone: () => void;
-  finishing: boolean;
+  finishing?: boolean;
+  mode?: "wizard" | "editor";
 }) {
   const { data: billing, isLoading } = useBusinessBilling();
   if (isLoading) return <Skeleton className="h-96 w-full" />;
@@ -54,13 +58,16 @@ function BillingForm({
   profile,
   billing,
   onDone,
-  finishing,
+  finishing = false,
+  mode = "wizard",
 }: {
   profile: BusinessProfileMe;
   billing: BusinessBillingView | undefined;
   onDone: () => void;
-  finishing: boolean;
+  finishing?: boolean;
+  mode?: "wizard" | "editor";
 }) {
+  const editor = mode === "editor";
   const save = useUpdateBusinessBilling();
   const [values, setValues] = useState(() => initialValues(billing, profile));
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -105,7 +112,7 @@ function BillingForm({
     >
       <p className="flex gap-2 rounded-lg bg-muted px-3 py-2.5 text-[13px] text-muted-foreground">
         <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        {copy.billing.intro}
+        {editor ? copy.billing.editorIntro : copy.billing.intro}
       </p>
 
       <Row label={copy.billing.legalName} name="legalName" error={errors.legalName}>
@@ -155,17 +162,23 @@ function BillingForm({
       </Row>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button
-          type="button"
-          variant="ghost"
-          size="lg"
-          disabled={save.isPending || finishing}
-          onClick={onDone}
-        >
-          {copy.billing.later}
-        </Button>
-        <Button type="submit" size="lg" loading={save.isPending || finishing}>
-          {save.isPending || finishing ? copy.saving : copy.billing.finish}
+        {editor ? null : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="lg"
+            disabled={save.isPending || finishing}
+            onClick={onDone}
+          >
+            {copy.billing.later}
+          </Button>
+        )}
+        <Button type="submit" size={editor ? "md" : "lg"} loading={save.isPending || finishing}>
+          {save.isPending || finishing
+            ? copy.saving
+            : editor
+              ? copy.billing.save
+              : copy.billing.finish}
         </Button>
       </div>
     </form>

@@ -2,6 +2,7 @@ import {
   BUSINESS_ACCOUNT_TYPES,
   type BusinessAccountType,
   ErrorCode,
+  parseBusinessVisibility,
   type PublicBusinessPerson,
   type PublicBusinessProfile,
   type PublicViewerState,
@@ -83,6 +84,8 @@ export class PublicBusinessService {
       },
     });
     if (!profile) throw notFound();
+    // Hidden sections come back empty (take: 0), so they cannot leak through the cached payload.
+    const sections = parseBusinessVisibility(profile.publicVisibility);
 
     const [jobsPosted, hired, openJobs, collaborations, reviews, connections, preview] =
       await Promise.all([
@@ -94,7 +97,7 @@ export class PublicBusinessService {
           where: { businessId: profile.id, status: "OPEN", applyBy: { gt: new Date() } },
           include: { city: { select: { name: true } } },
           orderBy: { createdAt: "desc" },
-          take: 5,
+          take: sections.openJobs ? 5 : 0,
         }),
         this.prisma.contract.findMany({
           where: {
@@ -108,7 +111,7 @@ export class PublicBusinessService {
             offer: { select: { title: true } },
           },
           orderBy: { updatedAt: "desc" },
-          take: 6,
+          take: sections.collaborations ? 6 : 0,
         }),
         this.prisma.businessReview.findMany({
           where: { businessId: profile.id },
@@ -118,19 +121,21 @@ export class PublicBusinessService {
           orderBy: { createdAt: "desc" },
           take: 5,
         }),
-        this.prisma.connection.count({
-          where: {
-            status: "ACCEPTED",
-            OR: [{ requesterId: profile.userId }, { addresseeId: profile.userId }],
-          },
-        }),
+        sections.connections
+          ? this.prisma.connection.count({
+              where: {
+                status: "ACCEPTED",
+                OR: [{ requesterId: profile.userId }, { addresseeId: profile.userId }],
+              },
+            })
+          : Promise.resolve(0),
         this.prisma.connection.findMany({
           where: {
             status: "ACCEPTED",
             OR: [{ requesterId: profile.userId }, { addresseeId: profile.userId }],
           },
           orderBy: { respondedAt: "desc" },
-          take: 8,
+          take: sections.connections ? 8 : 0,
           include: {
             requester: { include: { creatorProfile: { include: { avatar: true } } } },
             addressee: { include: { creatorProfile: { include: { avatar: true } } } },
@@ -172,8 +177,9 @@ export class PublicBusinessService {
       languages: profile.languages,
       isVerified: profile.verificationStatus === "VERIFIED",
       stats: {
-        jobsPosted,
-        creatorsHired: hired.length,
+        // Hidden counts read as 0; `sections.stats` tells the page to leave them out.
+        jobsPosted: sections.stats ? jobsPosted : 0,
+        creatorsHired: sections.stats ? hired.length : 0,
         rating:
           profile.ratingCount > 0
             ? { average: Math.round(profile.ratingAvg * 10) / 10, count: profile.ratingCount }
@@ -199,6 +205,7 @@ export class PublicBusinessService {
         createdAt: r.createdAt.toISOString(),
         creator: person(r.creator),
       })),
+      sections,
       connections,
       connectionsPreview: preview.map((c) => {
         const other = c.requesterId === profile.userId ? c.addressee : c.requester;

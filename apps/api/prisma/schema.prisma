@@ -277,6 +277,8 @@ model BusinessProfile {
   teamSize     TeamSize?           @map("team_size")
   /// ISO 639 codes, e.g. ["hi", "en"].
   languages    String[]            @default([])
+  /// Optional public sections the owner hides: { openJobs?, collaborations?, connections?, stats? } (missing = shown).
+  publicVisibility Json              @default("{}") @map("public_visibility")
 
   verificationStatus VerificationStatus @default(NONE) @map("verification_status")
   status             BusinessStatus     @default(DRAFT)

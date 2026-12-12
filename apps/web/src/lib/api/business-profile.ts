@@ -10,8 +10,10 @@ import type {
   BusinessBillingView,
   BusinessOnboardingStepInput,
   BusinessProfileMe,
+  BusinessVerificationView,
   PatchBusinessProfileInput,
   SetBusinessSlugInput,
+  SubmitBusinessVerificationInput,
   UpdateBusinessBillingInput,
 } from "@aurevia/shared";
 
@@ -104,6 +106,34 @@ export function useUpdateBusinessBilling() {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.business.billing });
+      invalidate();
+    },
+  });
+}
+
+/** Verification status + the reviewer's reason after a rejection. */
+export function useBusinessVerification() {
+  return useQuery({
+    queryKey: queryKeys.business.verification,
+    queryFn: () =>
+      api<ApiSuccess<BusinessVerificationView>>("/businesses/me/verification", { auth: true }),
+    select: (response) => response.data,
+  });
+}
+
+/** Submit 1-3 private proof images (VERIFICATION media) for admin review. */
+export function useSubmitBusinessVerification() {
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateProfile();
+  return useMutation({
+    mutationFn: (body: SubmitBusinessVerificationInput) =>
+      api<ApiSuccess<BusinessVerificationView>>("/businesses/me/verification", {
+        method: "POST",
+        auth: true,
+        body,
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.business.verification });
       invalidate();
     },
   });

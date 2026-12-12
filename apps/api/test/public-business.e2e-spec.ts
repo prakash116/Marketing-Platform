@@ -145,6 +145,73 @@ describe("Public business profile (e2e)", () => {
     expect(res.body.data.tagline).toBe("New tagline after cache bust");
   });
 
+  it("hides the sections the owner switches off, but never the rating or reviews", async () => {
+    const me = await api().get("/api/v1/businesses/me").set(bearer(businessToken)).expect(200);
+    expect(me.body.data.visibility).toEqual({
+      openJobs: true,
+      collaborations: true,
+      connections: true,
+      stats: true,
+    });
+
+    // Partial updates merge: only the keys sent change.
+    const patched = await api()
+      .patch("/api/v1/businesses/me")
+      .set(bearer(businessToken))
+      .send({ visibility: { openJobs: false, collaborations: false } })
+      .expect(200);
+    expect(patched.body.data.visibility).toEqual({
+      openJobs: false,
+      collaborations: false,
+      connections: true,
+      stats: true,
+    });
+    await api()
+      .patch("/api/v1/businesses/me")
+      .set(bearer(businessToken))
+      .send({ visibility: { connections: false, stats: false } })
+      .expect(200);
+
+    const d = (await api().get(`/api/v1/public/businesses/${slug}`).expect(200)).body.data;
+    expect(d.sections).toEqual({
+      openJobs: false,
+      collaborations: false,
+      connections: false,
+      stats: false,
+    });
+    expect(d.openJobs).toEqual([]);
+    expect(d.collaborations).toEqual([]);
+    expect(d.connections).toBe(0);
+    expect(d.connectionsPreview).toEqual([]);
+    expect(d.stats.jobsPosted).toBe(0);
+    expect(d.stats.creatorsHired).toBe(0);
+    expect(d.stats.rating).toEqual({ average: 5, count: 1 });
+    expect(d.reviews).toHaveLength(1);
+    expect(d.reviews[0].creator.username).toBe("publicfan");
+
+    await api()
+      .patch("/api/v1/businesses/me")
+      .set(bearer(businessToken))
+      .send({ visibility: { notAKey: true } })
+      .expect(200);
+    await api()
+      .patch("/api/v1/businesses/me")
+      .set(bearer(businessToken))
+      .send({ visibility: { openJobs: "yes" } })
+      .expect(422);
+
+    const restored = await api()
+      .patch("/api/v1/businesses/me")
+      .set(bearer(businessToken))
+      .send({
+        visibility: { openJobs: true, collaborations: true, connections: true, stats: true },
+      })
+      .expect(200);
+    expect(Object.values(restored.body.data.visibility).every(Boolean)).toBe(true);
+    const again = (await api().get(`/api/v1/public/businesses/${slug}`).expect(200)).body.data;
+    expect(again.openJobs.length).toBeGreaterThanOrEqual(1);
+  });
+
   it("404s for unknown, draft or deleted businesses", async () => {
     await api().get("/api/v1/public/businesses/nope").expect(404);
 

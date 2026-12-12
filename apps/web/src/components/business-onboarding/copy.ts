@@ -34,11 +34,13 @@ export const businessOnboardingCopy = {
     logo: "Logo",
     logoHint: "Square, at least 200×200. JPG, PNG or WebP.",
     cover: "Cover image",
-    coverHint: "Wide image shown at the top of your public profile.",
+    coverHint: "Wide image (8:3) shown at the top of your public profile.",
     upload: "Upload",
     change: "Change",
     uploading: "Uploading…",
     uploadError: "Upload failed. Please try again.",
+    remove: "Remove",
+    wrongType: "Use a JPG, PNG or WebP image.",
     tagline: "Tagline",
     taglinePlaceholder: "Regional Indian plates, slow-cooked",
     category: "Category",
@@ -80,6 +82,9 @@ export const businessOnboardingCopy = {
     invoiceEmailPlaceholder: "accounts@example.in",
     later: "I'll do this later",
     finish: "Finish setup",
+    editorIntro:
+      "Printed on your GST invoices only. Never shown on your public profile. Needed before your first payment.",
+    save: "Save billing details",
   },
 
   done: {

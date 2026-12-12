@@ -6,7 +6,7 @@ import { Slot } from "radix-ui";
 
 import { cn } from "@/lib/utils";
 
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 const buttonVariants = cva(
   [
@@ -44,8 +44,7 @@ const buttonVariants = cva(
   },
 );
 
-export interface ButtonProps
-  extends ComponentPropsWithoutRef<"button">, VariantProps<typeof buttonVariants> {
+export interface ButtonProps extends ComponentProps<"button">, VariantProps<typeof buttonVariants> {
   /** Render the child element instead of a <button>, e.g. a Next.js <Link>. */
   asChild?: boolean;
   /** Shows a spinner, disables the button and sets aria-busy. */

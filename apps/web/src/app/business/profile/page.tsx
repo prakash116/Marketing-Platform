@@ -1,8 +1,5 @@
-import { Building2 } from "lucide-react";
+import { ProfileEditor } from "@/components/business-profile/profile-editor";
 
-import { ComingSoon } from "@/components/business-shell/coming-soon";
-
-/** Placeholder: the full screen lands in T27. */
 export default function Page() {
-  return <ComingSoon section="profile" icon={Building2} />;
+  return <ProfileEditor />;
 }

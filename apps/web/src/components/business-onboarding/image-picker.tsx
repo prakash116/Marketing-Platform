@@ -1,20 +1,21 @@
 "use client";
 
+import { ALLOWED_IMAGE_TYPES, type MediaPurpose } from "@aurevia/shared";
 import { ImagePlus } from "lucide-react";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { CropDialog } from "@/components/media/crop-dialog";
 import { Button } from "@/components/ui/button";
 import { useImageUpload } from "@/lib/api/media";
 import { cn } from "@/lib/utils";
 
 import { businessOnboardingCopy as copy } from "./copy";
 
-import type { MediaPurpose } from "@aurevia/shared";
-
 /**
- * Upload-then-save image field: the file goes through the media pipeline and the new media id
- * is handed to `onUploaded` (which saves it on the profile). `variant` sets the preview shape.
+ * Pick → crop → upload → save image field. The cropped file goes through the media pipeline
+ * and the new media id is handed to `onUploaded` (which saves it on the profile). `variant`
+ * sets the crop aspect and preview shape (logo 1:1, cover 8:3 like the server's cover size).
  */
 export function ImagePicker({
   id,
@@ -25,6 +26,7 @@ export function ImagePicker({
   variant,
   saving,
   onUploaded,
+  onRemove,
 }: {
   id: string;
   label: string;
@@ -34,17 +36,28 @@ export function ImagePicker({
   variant: "logo" | "cover";
   saving: boolean;
   onUploaded: (mediaId: string) => void;
+  /** Shows a Remove button when there is an image. */
+  onRemove?: () => void;
 }) {
   const upload = useImageUpload();
   const input = useRef<HTMLInputElement>(null);
+  const [source, setSource] = useState<{ url: string; name: string } | null>(null);
   const busy = upload.isPending || saving;
+
+  // Free the local preview when it is replaced, cleared or the picker unmounts.
+  useEffect(() => {
+    const local = source?.url;
+    return () => {
+      if (local) URL.revokeObjectURL(local);
+    };
+  }, [source]);
 
   return (
     <div className={cn("flex gap-4", variant === "cover" ? "flex-col" : "items-center")}>
       <div
         className={cn(
           "flex shrink-0 items-center justify-center overflow-hidden border border-dashed border-input bg-muted",
-          variant === "logo" ? "size-20 rounded-2xl" : "aspect-[3/1] w-full rounded-xl",
+          variant === "logo" ? "size-20 rounded-2xl" : "aspect-[8/3] w-full rounded-xl",
         )}
       >
         {url ? (
@@ -63,32 +76,53 @@ export function ImagePicker({
           ref={input}
           id={id}
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept={ALLOWED_IMAGE_TYPES.join(",")}
           className="hidden"
           aria-labelledby={`${id}-label`}
           onChange={(event) => {
             const file = event.target.files?.[0];
             event.target.value = "";
             if (!file) return;
-            upload.mutate(
-              { file, purpose },
-              {
-                onSuccess: (media) => onUploaded(media.id),
-                onError: () => toast.error(copy.branding.uploadError),
-              },
-            );
+            if (!(ALLOWED_IMAGE_TYPES as readonly string[]).includes(file.type)) {
+              toast.error(copy.branding.wrongType);
+              return;
+            }
+            setSource({ url: URL.createObjectURL(file), name: file.name });
           }}
         />
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          loading={busy}
-          onClick={() => input.current?.click()}
-        >
-          {busy ? copy.branding.uploading : url ? copy.branding.change : copy.branding.upload}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            loading={busy}
+            onClick={() => input.current?.click()}
+          >
+            {busy ? copy.branding.uploading : url ? copy.branding.change : copy.branding.upload}
+          </Button>
+          {url && onRemove ? (
+            <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onRemove}>
+              {copy.branding.remove}
+            </Button>
+          ) : null}
+        </div>
       </div>
+
+      <CropDialog
+        source={source}
+        preset={variant}
+        onCancel={() => setSource(null)}
+        onCropped={(file) => {
+          setSource(null);
+          upload.mutate(
+            { file, purpose },
+            {
+              onSuccess: (media) => onUploaded(media.id),
+              onError: () => toast.error(copy.branding.uploadError),
+            },
+          );
+        }}
+      />
     </div>
   );
 }

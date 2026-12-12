@@ -100,6 +100,37 @@ export type UpdateBusinessBillingInput = z.infer<typeof updateBusinessBillingSch
 
 const currentYear = new Date().getFullYear();
 
+/**
+ * Optional sections of the public /b/[slug] page the owner can hide. Rating and creator reviews
+ * are deliberately not here: they always show, so creators can judge who they work with.
+ */
+export const BUSINESS_VISIBILITY_KEYS = [
+  "openJobs",
+  "collaborations",
+  "connections",
+  "stats",
+] as const;
+export type BusinessVisibilityKey = (typeof BUSINESS_VISIBILITY_KEYS)[number];
+export type BusinessVisibility = Record<BusinessVisibilityKey, boolean>;
+export const DEFAULT_BUSINESS_VISIBILITY: BusinessVisibility = {
+  openJobs: true,
+  collaborations: true,
+  connections: true,
+  stats: true,
+};
+export const businessVisibilitySchema = z.object({
+  openJobs: z.boolean(),
+  collaborations: z.boolean(),
+  connections: z.boolean(),
+  stats: z.boolean(),
+});
+
+/** Stored JSON -> full visibility map (unknown keys dropped, missing ones visible). */
+export function parseBusinessVisibility(value: unknown): BusinessVisibility {
+  const parsed = businessVisibilitySchema.partial().safeParse(value ?? {});
+  return { ...DEFAULT_BUSINESS_VISIBILITY, ...(parsed.success ? parsed.data : {}) };
+}
+
 /** PATCH /businesses/me - every field optional; unknown fields stripped. */
 export const patchBusinessProfileSchema = z
   .object({
@@ -121,6 +152,8 @@ export const patchBusinessProfileSchema = z
     languages: z.array(z.string().trim().min(2).max(10)).max(BUSINESS_LIMITS.languagesMax),
     logoMediaId: cuidSchema.nullable(),
     coverMediaId: cuidSchema.nullable(),
+    /** Merged into the stored map; only the keys sent change. */
+    visibility: businessVisibilitySchema.partial(),
   })
   .partial();
 export type PatchBusinessProfileInput = z.infer<typeof patchBusinessProfileSchema>;
@@ -250,6 +283,8 @@ export interface BusinessProfileMe {
   onboardingStep: number;
   onboardingCompleted: boolean;
   completionPercent: number;
+  /** Which optional public sections are shown. */
+  visibility: BusinessVisibility;
 }
 
 // ---------- verification ----------
@@ -379,6 +414,8 @@ export interface PublicBusinessProfile {
   reviews: PublicBusinessReview[];
   connections: number;
   connectionsPreview: PublicBusinessPerson[];
+  /** Sections the owner hid are also emptied server-side; this lets the page omit them. */
+  sections: BusinessVisibility;
   viewer: PublicViewerState;
 }
 
