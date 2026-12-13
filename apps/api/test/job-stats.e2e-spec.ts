@@ -75,13 +75,15 @@ describe("Job stats (e2e)", () => {
     if (!a || !b) throw new Error("fixtures");
     await api().get(`/api/v1/jobs/${jobId}`).set(bearer(a.token)).expect(200);
     await api().get(`/api/v1/jobs/${jobId}`).set(bearer(a.token)).expect(200); // repeat
-    await api().get(`/api/v1/public/jobs/${jobId}`).set(bearer(a.token)).expect(200); // same person
-    await api().get(`/api/v1/public/jobs/${jobId}`).set(bearer(b.token)).expect(200);
+    await api().get(`/api/v1/public/jobs/${jobId}/viewer`).set(bearer(a.token)).expect(200); // same person
+    await api().get(`/api/v1/public/jobs/${jobId}/viewer`).set(bearer(b.token)).expect(200);
     await api()
-      .get(`/api/v1/public/jobs/${jobId}`)
+      .get(`/api/v1/public/jobs/${jobId}/viewer`)
       .set("user-agent", "stats-test-anon")
       .expect(200);
-    await api().get(`/api/v1/public/jobs/${jobId}`).set(bearer(businessToken)).expect(200); // owner
+    await api().get(`/api/v1/public/jobs/${jobId}/viewer`).set(bearer(businessToken)).expect(200); // owner
+    // The server-rendered page fetch (no token, the web server’s IP) is not a view.
+    await api().get(`/api/v1/public/jobs/${jobId}`).set("user-agent", "ssr").expect(200);
     expect((await stats()).views).toBe(3);
   });
 

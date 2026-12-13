@@ -1,4 +1,4 @@
-import { type PublicJobListQuery, publicJobListQuerySchema } from "@aurevia/shared";
+import { jobIdFromSlug, type PublicJobListQuery, publicJobListQuerySchema } from "@aurevia/shared";
 import { Controller, Get, Param, Query } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser, Public } from "../../common/decorators";
@@ -26,15 +26,33 @@ export class PublicJobsController {
 
   @Get(":slug")
   @ApiOperation({
-    summary: "Public job page by id or `<id>-<title-slug>`, with the viewer's apply state",
+    summary:
+      "Public job page by id or `<id>-<title-slug>`. Server-rendered pages call this without a token; " +
+      "the visitor’s state and the view count come from /viewer.",
   })
-  async detail(
+  detail(@Param("slug") slug: string, @CurrentUser("id") viewerUserId?: string) {
+    return this.publicJobs.detail(slug, viewerUserId);
+  }
+
+  @Get(":slug/viewer")
+  @ApiOperation({
+    summary:
+      "The visitor’s state on a job page (owner, can apply, applied, saved). Called by the browser, " +
+      "so it also counts the unique view (the owner’s own views are excluded).",
+  })
+  async viewer(
     @Param("slug") slug: string,
     @Meta() meta: RequestMeta,
     @CurrentUser("id") viewerUserId?: string,
   ) {
-    const job = await this.publicJobs.detail(slug, viewerUserId);
-    await this.stats.recordView(job.id, meta, viewerUserId);
-    return job;
+    const viewer = await this.publicJobs.viewerFor(slug, viewerUserId);
+    await this.stats.recordView(jobIdFromSlug(slug), meta, viewerUserId);
+    return viewer;
+  }
+
+  @Get(":slug/similar")
+  @ApiOperation({ summary: "Up to 4 other open jobs like this one" })
+  similar(@Param("slug") slug: string) {
+    return this.publicJobs.similar(slug);
   }
 }

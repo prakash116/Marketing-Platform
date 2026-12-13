@@ -6,7 +6,9 @@ import {
   type PublicJobDetail,
   type PublicJobListMeta,
   type PublicJobListQuery,
+  type PublicJobReferenceFile,
   type PublicJobViewer,
+  SIMILAR_JOBS_LIMIT,
 } from "@aurevia/shared";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { type Prisma } from "@prisma/client";
@@ -124,12 +126,18 @@ export class PublicJobsService {
         },
       });
       if (!job) throw jobNotFound();
-      const [categories, typeNames] = await Promise.all([
+      const [categories, typeNames, referenceMedia] = await Promise.all([
         this.prisma.category.findMany({
           where: { id: { in: job.categoryIds } },
           select: { name: true },
         }),
         this.creatorTypeNames(job.creatorTypeIds),
+        job.referenceMediaIds.length
+          ? this.prisma.mediaFile.findMany({
+              where: { id: { in: job.referenceMediaIds } },
+              select: { id: true, status: true, isPrivate: true, variants: true },
+            })
+          : Promise.resolve([]),
       ]);
       cached = {
         ...this.toCard(job, typeNames),
@@ -137,12 +145,79 @@ export class PublicJobsService {
         creatorsNeeded: job.creatorsNeeded,
         deliverBy: job.deliverBy.toISOString(),
         categories: categories.map((c) => c.name),
+        // Only READY, non-private files have a public URL; anything else is left out.
+        referenceFiles: referenceMedia.flatMap((m): PublicJobReferenceFile[] => {
+          const url = this.media.publicUrl(m);
+          return url ? [{ id: m.id, url, thumbUrl: this.media.publicUrl(m, "thumb") }] : [];
+        }),
         businessUserId: job.business.userId,
       };
       await this.redis.cacheSet(CacheKeys.publicJob(jobId), cached, CacheTtl.publicJobs);
     }
     const { businessUserId, ...body } = cached;
     return { ...body, viewer: await this.viewer(jobId, businessUserId, viewerUserId) };
+  }
+
+  /**
+   * The signed-in visitor’s state for a job page (the page itself is server-rendered without
+   * their token). 404s exactly like the page does.
+   */
+  async viewerFor(slugOrId: string, viewerUserId?: string): Promise<PublicJobViewer> {
+    const jobId = jobIdFromSlug(slugOrId);
+    const job = await this.prisma.job.findFirst({
+      where: { id: jobId, ...this.visibleWhere() },
+      select: { id: true, business: { select: { userId: true } } },
+    });
+    if (!job) throw jobNotFound();
+    return this.viewer(job.id, job.business.userId, viewerUserId);
+  }
+
+  /**
+   * Up to SIMILAR_JOBS_LIMIT other open jobs, ranked by what they share with this one:
+   * creator types and categories count double, then deliverables, then the same city
+   * (or both remote); newer first on a tie.
+   */
+  async similar(slugOrId: string): Promise<PublicJobCard[]> {
+    const jobId = jobIdFromSlug(slugOrId);
+    const job = await this.prisma.job.findFirst({
+      where: { id: jobId, ...this.visibleWhere() },
+      select: {
+        id: true,
+        cityId: true,
+        categoryIds: true,
+        creatorTypeIds: true,
+        deliverables: true,
+      },
+    });
+    if (!job) throw jobNotFound();
+    const candidates = await this.prisma.job.findMany({
+      where: {
+        ...this.visibleWhere(),
+        id: { not: job.id },
+        OR: [
+          { categoryIds: { hasSome: job.categoryIds } },
+          { creatorTypeIds: { hasSome: job.creatorTypeIds } },
+          { deliverables: { hasSome: job.deliverables } },
+        ],
+      },
+      include: publicInclude,
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+      take: 40,
+    });
+    const overlap = <T>(a: T[], b: T[]) => a.filter((x) => b.includes(x)).length;
+    const score = (c: (typeof candidates)[number]) =>
+      2 * overlap(c.creatorTypeIds, job.creatorTypeIds) +
+      2 * overlap(c.categoryIds, job.categoryIds) +
+      overlap(c.deliverables, job.deliverables) +
+      (c.cityId === job.cityId ? 1 : 0);
+    // Array sort is stable, so equal scores keep the newest-first order.
+    const top = candidates
+      .map((c) => ({ c, s: score(c) }))
+      .sort((a, b) => b.s - a.s)
+      .slice(0, SIMILAR_JOBS_LIMIT)
+      .map(({ c }) => c);
+    const typeNames = await this.creatorTypeNames(top.flatMap((c) => c.creatorTypeIds));
+    return top.map((c) => this.toCard(c, typeNames));
   }
 
   /** Call after any write that changes what the board or a job page shows. */
@@ -164,24 +239,30 @@ export class PublicJobsService {
     businessUserId: string,
     viewerUserId?: string,
   ): Promise<PublicJobViewer> {
-    if (!viewerUserId) return { isOwner: false, canApply: false, alreadyApplied: false };
-    if (viewerUserId === businessUserId) {
-      return { isOwner: true, canApply: false, alreadyApplied: false };
-    }
+    const none = { isOwner: false, canApply: false, alreadyApplied: false, saved: false };
+    if (!viewerUserId) return none;
+    if (viewerUserId === businessUserId) return { ...none, isOwner: true };
     const creator = await this.prisma.creatorProfile.findUnique({
       where: { userId: viewerUserId },
       select: { id: true, status: true },
     });
-    if (!creator) return { isOwner: false, canApply: false, alreadyApplied: false };
-    const application = await this.prisma.jobApplication.findUnique({
-      where: { jobId_creatorId: { jobId, creatorId: creator.id } },
-      select: { status: true },
-    });
+    if (!creator) return none;
+    const [application, saved] = await Promise.all([
+      this.prisma.jobApplication.findUnique({
+        where: { jobId_creatorId: { jobId, creatorId: creator.id } },
+        select: { status: true },
+      }),
+      this.prisma.savedJob.findUnique({
+        where: { creatorId_jobId: { creatorId: creator.id, jobId } },
+        select: { jobId: true },
+      }),
+    ]);
     const alreadyApplied = !!application && application.status !== "WITHDRAWN";
     return {
       isOwner: false,
       canApply: creator.status === "ACTIVE" && !application,
       alreadyApplied,
+      saved: !!saved,
     };
   }
 

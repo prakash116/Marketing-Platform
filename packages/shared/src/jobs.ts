@@ -586,6 +586,15 @@ export interface PublicJobViewer {
   isOwner: boolean;
   canApply: boolean;
   alreadyApplied: boolean;
+  /** The signed-in creator bookmarked this job. */
+  saved: boolean;
+}
+
+/** Brief / moodboard file on the public job page (public media only). */
+export interface PublicJobReferenceFile {
+  id: string;
+  url: string;
+  thumbUrl: string | null;
 }
 
 export interface PublicJobDetail extends PublicJobCard {
@@ -593,9 +602,12 @@ export interface PublicJobDetail extends PublicJobCard {
   creatorsNeeded: number;
   deliverBy: string;
   categories: string[];
-  creatorTypes: string[];
+  referenceFiles: PublicJobReferenceFile[];
   viewer: PublicJobViewer;
 }
+
+/** Most jobs a "Similar jobs" strip shows. */
+export const SIMILAR_JOBS_LIMIT = 4;
 
 // ---------------------------------------------------------------------------------------------
 // T16c: per-job stats for the business

@@ -170,7 +170,9 @@ describe("Public jobs (e2e)", () => {
       isOwner: false,
       canApply: false,
       alreadyApplied: false,
+      saved: false,
     });
+    expect(anon.body.data.referenceFiles).toEqual([]);
 
     const owner = await api()
       .get(`/api/v1/public/jobs/${ids.cheap}`)
@@ -196,9 +198,38 @@ describe("Public jobs (e2e)", () => {
       isOwner: false,
       canApply: false,
       alreadyApplied: true,
+      saved: false,
     });
 
     await api().get(`/api/v1/public/jobs/${ids.draft}`).expect(404);
+  });
+
+  it("serves the visitor state (with saved) and similar jobs for the browser", async () => {
+    const anon = await api().get(`/api/v1/public/jobs/${ids.cheap}-x/viewer`).expect(200);
+    expect(anon.body.data).toEqual({
+      isOwner: false,
+      canApply: false,
+      alreadyApplied: false,
+      saved: false,
+    });
+
+    await api().post(`/api/v1/jobs/${ids.pricey}/save`).set(bearer(creatorToken)).expect(200);
+    const saved = await api()
+      .get(`/api/v1/public/jobs/${ids.pricey}/viewer`)
+      .set(bearer(creatorToken))
+      .expect(200);
+    expect(saved.body.data).toMatchObject({ saved: true, canApply: true });
+
+    // Both jobs ask for an Instagram reel, so each is the other’s similar job; never itself.
+    const similar = await api().get(`/api/v1/public/jobs/${ids.cheap}/similar`).expect(200);
+    const similarIds = similar.body.data.map((c: Card) => c.id);
+    expect(similarIds).toContain(ids.pricey);
+    expect(similarIds).not.toContain(ids.cheap);
+    expect(similarIds).not.toContain(ids.draft);
+    expect(JSON.stringify(similar.body.data)).not.toContain("Hidden Road");
+
+    await api().get(`/api/v1/public/jobs/${ids.draft}/viewer`).expect(404);
+    await api().get(`/api/v1/public/jobs/${ids.draft}/similar`).expect(404);
   });
 
   it("closing a job removes it from the cached board and page at once", async () => {
