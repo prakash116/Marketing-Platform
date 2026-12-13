@@ -150,6 +150,8 @@ export function useRequestConnection() {
       api<ApiSuccess<ConnectionView>>("/connections", { method: "POST", auth: true, body }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.connections.all });
+      // Public pages show the connection state from the viewer query.
+      void queryClient.invalidateQueries({ queryKey: ["public", "viewer"] });
     },
   });
 }

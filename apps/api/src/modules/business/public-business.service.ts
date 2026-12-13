@@ -11,6 +11,7 @@ import {
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { CacheKeys, CacheTtl } from "../../common/cache-keys";
 import { AppException } from "../../common/exceptions/app.exception";
+import { relatedCreatorIds } from "../../common/utils/relations";
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import { RedisService } from "../../infra/redis/redis.service";
 import { MediaService } from "../media/media.service";
@@ -45,7 +46,7 @@ export class PublicBusinessService {
    */
   async getProfile(rawSlug: string, viewerUserId?: string): Promise<PublicBusinessProfile> {
     const slug = rawSlug.trim().toLowerCase();
-    type Cached = Omit<PublicBusinessProfile, "viewer"> & { businessId: string; userId: string };
+    type Cached = Omit<PublicBusinessProfile, "viewer"> & { userId: string };
     let cached = await this.redis.cacheGet<Cached>(CacheKeys.publicBusiness(slug));
 
     if (!cached) {
@@ -53,14 +54,32 @@ export class PublicBusinessService {
       await this.redis.cacheSet(CacheKeys.publicBusiness(slug), cached, CacheTtl.publicBusiness);
     }
 
-    const { businessId, userId: ownerUserId, ...body } = cached;
+    const { userId: ownerUserId, ...body } = cached;
     if (viewerUserId !== ownerUserId) {
       // A failed view count must never fail the page.
       await this.prisma.businessProfile
-        .update({ where: { id: businessId }, data: { profileViews: { increment: 1 } } })
+        .update({ where: { id: body.id }, data: { profileViews: { increment: 1 } } })
         .catch(() => undefined);
     }
-    return { ...body, viewer: await this.viewerState(ownerUserId, viewerUserId) };
+    return { ...body, viewer: await this.viewerState(ownerUserId, body.id, viewerUserId) };
+  }
+
+  /**
+   * Just the viewer state for a live business page (no view counted). The page is
+   * server-rendered anonymously, so signed-in visitors hydrate their buttons from this.
+   */
+  async viewerFor(rawSlug: string, viewerUserId?: string): Promise<PublicViewerState> {
+    const profile = await this.prisma.businessProfile.findFirst({
+      where: {
+        slug: rawSlug.trim().toLowerCase(),
+        status: "ACTIVE",
+        deletedAt: null,
+        user: { deletedAt: null, status: "ACTIVE" },
+      },
+      select: { id: true, userId: true },
+    });
+    if (!profile) throw notFound();
+    return this.viewerState(profile.userId, profile.id, viewerUserId);
   }
 
   /** Drop the cached public page; call after any profile-visible write. */
@@ -156,7 +175,7 @@ export class PublicBusinessService {
     // Allow-list serializer: nothing private (street address, billing, GSTIN,
     // phone, invoice email, onboarding/internal state) ever enters the payload.
     return {
-      businessId: profile.id,
+      id: profile.id,
       userId: profile.userId,
       slug,
       businessName: profile.businessName ?? "Business",
@@ -222,6 +241,7 @@ export class PublicBusinessService {
   /** Per-viewer, never cached. */
   private async viewerState(
     ownerUserId: string,
+    businessId: string,
     viewerUserId?: string,
   ): Promise<PublicViewerState> {
     if (!viewerUserId) return ANONYMOUS;
@@ -229,7 +249,10 @@ export class PublicBusinessService {
       return { isSelf: true, role: "business", connectionStatus: "none", canMessage: false };
     }
     const [viewer, connection] = await Promise.all([
-      this.prisma.user.findUnique({ where: { id: viewerUserId }, select: { activeRole: true } }),
+      this.prisma.user.findUnique({
+        where: { id: viewerUserId },
+        select: { activeRole: true, creatorProfile: { select: { id: true } } },
+      }),
       this.prisma.connection.findFirst({
         where: {
           OR: [
@@ -254,8 +277,13 @@ export class PublicBusinessService {
           : connection?.status === "BLOCKED"
             ? "blocked"
             : "none";
-    // A creator can message a business they have a relation with; connected either way works.
-    const canMessage = connectionStatus === "accepted";
+    // Same rule as the chat itself: a creator with an application, invite, offer, contract or
+    // accepted connection with this business may message it; blocked never can.
+    const creatorId = role === "creator" ? viewer?.creatorProfile?.id : undefined;
+    const canMessage =
+      connectionStatus !== "blocked" &&
+      creatorId !== undefined &&
+      (await relatedCreatorIds(this.prisma, businessId, [creatorId])).has(creatorId);
     return { isSelf: false, role, connectionStatus, canMessage };
   }
 }

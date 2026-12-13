@@ -19,6 +19,7 @@ export function MessageButton({
   target,
   context,
   canMessage = true,
+  lockedHint = copy.locked,
   label = copy.label,
   ariaLabel,
   iconOnly = false,
@@ -30,6 +31,8 @@ export function MessageButton({
   context?: StartConversationInput["context"];
   /** False renders an aria-disabled button with the "Send an invite or offer first" tooltip. */
   canMessage?: boolean;
+  /** Tooltip (and toast) explaining what unlocks messaging; defaults to the business-side hint. */
+  lockedHint?: string;
   label?: string;
   /** Names the person for screen readers, e.g. "Message Vikram Singh". */
   ariaLabel?: string;
@@ -43,7 +46,7 @@ export function MessageButton({
 
   if (!canMessage) {
     return (
-      <Tooltip content={copy.locked} className={className}>
+      <Tooltip content={lockedHint} className={className}>
         {(describedBy) => (
           <Button
             type="button"
@@ -73,7 +76,7 @@ export function MessageButton({
       aria-label={ariaLabel ?? (iconOnly ? label : undefined)}
       title={iconOnly ? label : undefined}
       className={className}
-      onClick={() => chat.open(target, { context, notAllowed: copy.locked, failed: copy.failed })}
+      onClick={() => chat.open(target, { context, notAllowed: lockedHint, failed: copy.failed })}
     >
       <MessageSquare aria-hidden="true" />
       {iconOnly ? null : label}

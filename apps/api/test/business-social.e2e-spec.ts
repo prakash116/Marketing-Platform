@@ -36,7 +36,7 @@ describe("Business messages, connections and reviews (e2e)", () => {
     businessId = biz.body.data.id;
     await prisma.businessProfile.update({
       where: { id: businessId },
-      data: { slug: "social-test-biz", businessName: "Social Test Biz" },
+      data: { slug: "social-test-biz", businessName: "Social Test Biz", status: "ACTIVE" },
     });
   });
 
@@ -72,6 +72,39 @@ describe("Business messages, connections and reviews (e2e)", () => {
       .set(bearer(businessToken))
       .expect(200);
     expect(profile.body.data.viewer.canMessage).toBe(false);
+
+    // The lightweight viewer endpoints the server-rendered pages hydrate from agree.
+    const creatorViewer = await api()
+      .get("/api/v1/public/creators/socialtest/viewer")
+      .set(bearer(businessToken))
+      .expect(200);
+    expect(creatorViewer.body.data).toEqual({
+      isSelf: false,
+      role: "business",
+      connectionStatus: "none",
+      canMessage: false,
+    });
+    const businessViewer = await api()
+      .get("/api/v1/public/businesses/social-test-biz/viewer")
+      .set(bearer(creatorToken))
+      .expect(200);
+    expect(businessViewer.body.data).toEqual({
+      isSelf: false,
+      role: "creator",
+      connectionStatus: "none",
+      canMessage: false,
+    });
+    const anonymous = await api()
+      .get("/api/v1/public/businesses/social-test-biz/viewer")
+      .expect(200);
+    expect(anonymous.body.data.role).toBe("anonymous");
+    const own = await api()
+      .get("/api/v1/public/businesses/social-test-biz/viewer")
+      .set(bearer(businessToken))
+      .expect(200);
+    expect(own.body.data.isSelf).toBe(true);
+    await api().get("/api/v1/public/businesses/no-such-biz/viewer").expect(404);
+    await api().get("/api/v1/public/creators/nosuchcreator/viewer").expect(404);
   });
 
   it("an offer unlocks messaging; the chat names each side with kind, profile id and handle", async () => {
@@ -98,6 +131,20 @@ describe("Business messages, connections and reviews (e2e)", () => {
       .set(bearer(businessToken))
       .expect(200);
     expect(profile.body.data.viewer.canMessage).toBe(true);
+    // Both viewer endpoints now allow messaging, in each direction.
+    const creatorViewer = await api()
+      .get("/api/v1/public/creators/socialtest/viewer")
+      .set(bearer(businessToken))
+      .expect(200);
+    expect(creatorViewer.body.data.canMessage).toBe(true);
+    const businessViewer = await api()
+      .get("/api/v1/public/businesses/social-test-biz/viewer")
+      .set(bearer(creatorToken))
+      .expect(200);
+    expect(businessViewer.body.data.canMessage).toBe(true);
+    const page = await api().get("/api/v1/public/businesses/social-test-biz").expect(200);
+    expect(page.body.data.id).toBe(businessId);
+    expect(page.body.data).not.toHaveProperty("userId");
 
     const started = await api()
       .post("/api/v1/conversations")

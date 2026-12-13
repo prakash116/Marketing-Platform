@@ -817,6 +817,8 @@ export interface PublicReview {
   text: string | null;
   clientName: string;
   clientLogoUrl: string | null;
+  /** The business's public page (`/b/[slug]`) when it has a live one. */
+  clientSlug: string | null;
   jobTitle: string;
   createdAt: string;
 }
@@ -826,6 +828,8 @@ export interface PublicConnection {
   avatarUrl: string | null;
   /** Creator username (link target) or null for a business. */
   username: string | null;
+  /** A business connection's public page slug, when it has a live one. */
+  businessSlug: string | null;
 }
 
 export interface PublicViewerState {

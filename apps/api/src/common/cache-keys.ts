@@ -1,9 +1,11 @@
 /** Redis cache keys shared between modules (so invalidation and reads agree). */
 export const CacheKeys = {
-  publicCreator: (username: string) => `public:creator:${username.toLowerCase()}`,
+  // v2: reviews/connections gained business slugs (T28).
+  publicCreator: (username: string) => `public:creator:v2:${username.toLowerCase()}`,
   lookups: () => "lookups:v1",
   creatorSearch: (hash: string) => `search:creators:v2:${hash}`,
-  publicBusiness: (slug: string) => `public:business:${slug.toLowerCase()}`,
+  // v2: payload gained `id` and `sections` (T27/T28); old entries are ignored.
+  publicBusiness: (slug: string) => `public:business:v2:${slug.toLowerCase()}`,
   businessDashboard: (businessId: string) => `dashboard:business:${businessId}`,
   publicJobsVersion: () => "public:jobs:ver",
   publicJobsList: (version: number, hash: string) => `public:jobs:v${version}:${hash}`,

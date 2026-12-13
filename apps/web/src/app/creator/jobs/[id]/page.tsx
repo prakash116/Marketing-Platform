@@ -9,6 +9,7 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
 import { MapPin } from "lucide-react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -23,6 +24,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useApplyToJob, useJobDetail } from "@/lib/api/jobs";
 
 import { jobDetailCopy } from "../copy";
+
+import type { Route } from "next";
 
 export default function JobDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -44,7 +47,16 @@ export default function JobDetailPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
       <div>
         <p className="text-[13px] font-medium text-muted-foreground">
-          {job.business.businessName ?? jobsCopy.unknownBusiness}
+          {job.business.slug ? (
+            <Link
+              href={`/b/${job.business.slug}` as Route}
+              className="rounded hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              {job.business.businessName ?? jobsCopy.unknownBusiness}
+            </Link>
+          ) : (
+            (job.business.businessName ?? jobsCopy.unknownBusiness)
+          )}
         </p>
         <h1 className="font-display text-[22px] leading-7 font-bold text-foreground">
           {job.title}

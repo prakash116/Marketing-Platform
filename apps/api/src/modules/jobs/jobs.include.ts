@@ -4,6 +4,9 @@ const businessSelect = {
   id: true,
   businessName: true,
   slug: true,
+  // With deletedAt: the slug is only exposed while the public page is live.
+  status: true,
+  deletedAt: true,
   logo: { select: { status: true, isPrivate: true, variants: true } },
 } satisfies Prisma.BusinessProfileSelect;
 

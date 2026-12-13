@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { GSTIN_REGEX, type PublicViewerState } from "./creator";
+import { type Deliverable, GSTIN_REGEX, type PublicViewerState } from "./creator";
 import { type CreatorSearchCard } from "./creator-search";
 import { cuidSchema } from "./schemas";
 
@@ -362,7 +362,7 @@ export interface PublicBusinessJob {
   title: string;
   budgetMinPaise: number;
   budgetMaxPaise: number;
-  deliverables: string[];
+  deliverables: Deliverable[];
   applyBy: string;
   cityName: string | null;
 }
@@ -387,6 +387,8 @@ export interface PublicBusinessReview {
 }
 
 export interface PublicBusinessProfile {
+  /** Opaque business profile id: the target for Connect and Message (like a creator's inviteId). */
+  id: string;
   slug: string;
   businessName: string;
   accountType: BusinessAccountType;

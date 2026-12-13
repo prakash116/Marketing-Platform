@@ -99,4 +99,7 @@ export const queryKeys = {
     payoutsDue: ["admin", "payouts-due"] as const,
   },
   publicProfile: (username: string) => ["public", "creator", username] as const,
+  /** Signed-in viewer state for a server-rendered public page (prefix: ["public", "viewer"]). */
+  publicViewer: (kind: "creator" | "business", handle: string) =>
+    ["public", "viewer", kind, handle] as const,
 };

@@ -63,6 +63,8 @@ export function useConnectionAction() {
         : api(`/connections/${id}/${action}`, { method: "POST", auth: true }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.connections.all });
+      // Public pages show the connection state from the viewer query.
+      void queryClient.invalidateQueries({ queryKey: ["public", "viewer"] });
     },
   });
 }

@@ -6,14 +6,13 @@ import { BadgeCheck, CalendarClock, CircleDot, MapPin, Pencil, UserPlus } from "
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { MessageButton } from "@/components/chat/message-button";
+import { ConnectButton } from "@/components/connections/connect-button";
 import { Button } from "@/components/ui/button";
 import { env } from "@/config/env";
 import { useSession } from "@/hooks/use-session";
-import { ApiError } from "@/lib/api/client";
-import { useRequestConnection } from "@/lib/api/creator-search";
+import { usePublicViewer } from "@/lib/api/public";
 import { cn } from "@/lib/utils";
 
 import { heroCopy, shareCopy } from "./copy";
@@ -40,6 +39,7 @@ export interface PortfolioHeroProps {
  */
 export function PortfolioHero({ profile, roleHint }: PortfolioHeroProps) {
   const { user, hydrated } = useSession();
+  const viewer = usePublicViewer("creator", profile.username, profile.viewer, hydrated && !!user);
   const [hireOpen, setHireOpen] = useState(false);
 
   // Before the session settles, trust the cookie hint so a signed-in viewer never sees "Log in".
@@ -47,7 +47,7 @@ export function PortfolioHero({ profile, roleHint }: PortfolioHeroProps) {
   // The server fetch has no bearer token, so the API's isSelf is only true for client-side
   // refetches; match the signed-in creator's username as well so the owner sees "Edit".
   const isSelf =
-    profile.viewer.isSelf || (hydrated && user?.profiles.creator?.username === profile.username);
+    viewer.isSelf || (hydrated && user?.profiles.creator?.username === profile.username);
   const loginNext = `/login?next=${encodeURIComponent(`/c/${profile.username}`)}` as Route;
 
   const availability = availabilityPill(profile);
@@ -126,15 +126,15 @@ export function PortfolioHero({ profile, roleHint }: PortfolioHeroProps) {
             ) : (
               <>
                 <ConnectButton
-                  status={profile.viewer.connectionStatus}
-                  creatorId={profile.inviteId}
+                  target={{ creatorId: profile.inviteId }}
+                  status={viewer.connectionStatus}
                   name={profile.displayName}
                 />
                 {role === "BUSINESS" ? (
                   <>
                     <MessageButton
                       target={{ creatorId: profile.inviteId }}
-                      canMessage={profile.viewer.canMessage}
+                      canMessage={viewer.canMessage}
                       ariaLabel={heroCopy.messageNamed(profile.displayName)}
                     />
                     <Button onClick={() => setHireOpen(true)}>{heroCopy.hireMe}</Button>
@@ -217,56 +217,6 @@ export function PortfolioHero({ profile, roleHint }: PortfolioHeroProps) {
         />
       ) : null}
     </header>
-  );
-}
-
-function ConnectButton({
-  status,
-  creatorId,
-  name,
-}: {
-  status: PublicCreatorProfile["viewer"]["connectionStatus"];
-  creatorId: string;
-  name: string;
-}) {
-  const connect = useRequestConnection();
-  const [sent, setSent] = useState(false);
-  if (status === "accepted") {
-    return (
-      <Button variant="secondary" disabled>
-        <BadgeCheck aria-hidden="true" /> {heroCopy.connected}
-      </Button>
-    );
-  }
-  if (status === "pending" || sent) {
-    return (
-      <Button variant="secondary" disabled>
-        {heroCopy.requestSent}
-      </Button>
-    );
-  }
-  if (status === "blocked") return null;
-  return (
-    <Button
-      variant="secondary"
-      loading={connect.isPending}
-      onClick={() =>
-        connect.mutate(
-          { creatorId },
-          {
-            onSuccess: () => {
-              setSent(true);
-              toast.success(heroCopy.connectSent(name));
-            },
-            // 409 already connected / pending: the API message says which.
-            onError: (error) =>
-              toast.error(error instanceof ApiError ? error.message : heroCopy.connectFailed),
-          },
-        )
-      }
-    >
-      <UserPlus aria-hidden="true" /> {heroCopy.connect}
-    </Button>
   );
 }
 

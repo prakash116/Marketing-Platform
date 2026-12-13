@@ -59,7 +59,16 @@ export function ReviewsSection({ profile }: SectionProps) {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[14px] font-semibold text-foreground">
-                  {review.clientName}
+                  {review.clientSlug ? (
+                    <Link
+                      href={`/b/${review.clientSlug}` as Route}
+                      className="rounded hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      {review.clientName}
+                    </Link>
+                  ) : (
+                    review.clientName
+                  )}
                 </p>
                 <p className="truncate text-[12px] text-muted-foreground">{review.jobTitle}</p>
               </div>
@@ -129,9 +138,13 @@ export function ConnectionsSection({ profile }: SectionProps) {
           );
           return (
             <li key={index} title={connection.name}>
-              {connection.username ? (
+              {connection.username || connection.businessSlug ? (
                 <Link
-                  href={`/c/${connection.username}` as Route}
+                  href={
+                    connection.username
+                      ? `/c/${connection.username}`
+                      : `/b/${connection.businessSlug}`
+                  }
                   aria-label={connectionsCopy.view(connection.name)}
                   className="block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >

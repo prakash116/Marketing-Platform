@@ -47,3 +47,12 @@ export const connectionsCopy = {
   findCreators: "Find creators",
   messageNote: "Note",
 };
+
+/** The Connect button on public creator and business pages. */
+export const connectButtonCopy = {
+  connect: "Connect",
+  requestSent: "Request sent",
+  connected: "Connected",
+  failed: "Couldn't send the request. Try again.",
+  sent: (name: string) => `Request sent to ${name}.`,
+};

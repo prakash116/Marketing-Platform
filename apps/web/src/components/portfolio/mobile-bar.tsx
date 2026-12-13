@@ -6,6 +6,7 @@ import { useState } from "react";
 import { MessageButton } from "@/components/chat/message-button";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/hooks/use-session";
+import { usePublicViewer } from "@/lib/api/public";
 
 import { heroCopy } from "./copy";
 import { HireDialog } from "./hire-dialog";
@@ -25,10 +26,11 @@ export function MobileActionBar({
   roleHint: string | null;
 }) {
   const { user, hydrated } = useSession();
+  const viewer = usePublicViewer("creator", profile.username, profile.viewer, hydrated && !!user);
   const [hireOpen, setHireOpen] = useState(false);
 
   const isSelf =
-    profile.viewer.isSelf || (hydrated && user?.profiles.creator?.username === profile.username);
+    viewer.isSelf || (hydrated && user?.profiles.creator?.username === profile.username);
   if (isSelf) return null;
   const role = hydrated ? (user?.activeRole ?? null) : roleHint;
   const loginNext = `/login?next=${encodeURIComponent(`/c/${profile.username}`)}` as Route;
@@ -39,7 +41,7 @@ export function MobileActionBar({
         {role === "BUSINESS" ? (
           <MessageButton
             target={{ creatorId: profile.inviteId }}
-            canMessage={profile.viewer.canMessage}
+            canMessage={viewer.canMessage}
             ariaLabel={heroCopy.messageNamed(profile.displayName)}
             size="lg"
             className="h-12 flex-1 [&>button]:w-full"

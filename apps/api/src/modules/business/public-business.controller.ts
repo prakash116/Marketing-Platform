@@ -9,6 +9,16 @@ import { PublicBusinessService } from "./public-business.service";
 export class PublicBusinessController {
   constructor(private readonly publicBusiness: PublicBusinessService) {}
 
+  @Get("public/businesses/:slug/viewer")
+  @ApiOperation({
+    summary: "How the signed-in viewer relates to this business (no view counted)",
+    description:
+      "isSelf, role, connection status and canMessage. Anonymous callers get the logged-out state.",
+  })
+  viewer(@Param("slug") slug: string, @CurrentUser("id") viewerUserId?: string) {
+    return this.publicBusiness.viewerFor(slug, viewerUserId);
+  }
+
   @Get("public/businesses/:slug")
   @ApiOperation({
     summary: "Public business profile by slug",

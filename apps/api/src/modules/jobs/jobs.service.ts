@@ -26,6 +26,7 @@ import {
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { type AuditLog, type Prisma } from "@prisma/client";
 import { AppException } from "../../common/exceptions/app.exception";
+import { publicBusinessSlug } from "../../common/utils/relations";
 import { assertOwnedCount, ownedWhere } from "../../common/utils/ownership";
 import { type Paginated, paginateCursor, toPrismaCursor } from "../../common/utils/pagination";
 import { PrismaService } from "../../infra/prisma/prisma.service";
@@ -544,7 +545,7 @@ export class JobsService {
         id: c.business.id,
         businessName: c.business.businessName,
         logoUrl: this.media.publicUrl(c.business.logo),
-        slug: c.business.slug,
+        slug: publicBusinessSlug(c.business),
       },
       brief: c.job?.description ?? c.offer?.brief ?? null,
       deliverables: c.job?.deliverables ?? c.offer?.deliverables ?? [],
@@ -610,7 +611,7 @@ export class JobsService {
         id: job.business.id,
         businessName: job.business.businessName,
         logoUrl: this.media.publicUrl(job.business.logo),
-        slug: job.business.slug,
+        slug: publicBusinessSlug(job.business),
       },
       city: job.city ? { id: job.city.id, name: job.city.name, state: job.city.state } : null,
       deliverables: job.deliverables,

@@ -77,3 +77,12 @@ export async function businessIdForUser(
   });
   return business?.id ?? null;
 }
+
+/** A business's `/b/[slug]` slug, only when that page is live (active, not deleted). */
+export function publicBusinessSlug(
+  business: { slug: string | null; status: string; deletedAt: Date | null } | null | undefined,
+): string | null {
+  return business?.slug && business.status === "ACTIVE" && !business.deletedAt
+    ? business.slug
+    : null;
+}

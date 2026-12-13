@@ -1,3 +1,4 @@
+import type { PublicConnection } from "@aurevia/shared";
 import { type Prisma } from "@prisma/client";
 
 /** Everything needed to render a full creator profile in one query. */
@@ -21,7 +22,9 @@ export const creatorInclude = {
 export interface PublicPortfolioExtras {
   reviews: Prisma.ContractReviewGetPayload<{
     include: {
-      business: { select: { businessName: true; logo: true } };
+      business: {
+        select: { businessName: true; logo: true; slug: true; status: true; deletedAt: true };
+      };
       contract: { select: { job: { select: { title: true } } } };
     };
   }>[];
@@ -30,7 +33,7 @@ export interface PublicPortfolioExtras {
   projectsCompleted: number;
   clients: number;
   connections: number;
-  connectionsPreview: { name: string; avatarUrl: string | null; username: string | null }[];
+  connectionsPreview: PublicConnection[];
   /** Business names for work items linked to contracts, keyed by contract id. */
   clientNames: Map<string, string>;
 }
