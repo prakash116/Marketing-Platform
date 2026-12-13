@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { type CursorMeta } from "./api";
 import { Deliverable } from "./creator";
 import { cuidSchema, cursorQuerySchema, enumValues } from "./schemas";
 
@@ -570,11 +571,16 @@ export interface PublicJobCard {
   business: PublicJobBusinessCard;
   city: JobCityView | null;
   deliverables: Deliverable[];
+  /** Creator type names the business is looking for (empty = any). */
+  creatorTypes: string[];
   budgetMinPaise: number;
   budgetMaxPaise: number;
   applyBy: string;
   createdAt: string;
 }
+
+/** Cursor meta plus the number of jobs matching the filters (for "24 jobs"). */
+export type PublicJobListMeta = CursorMeta & { total: number };
 
 export interface PublicJobViewer {
   isOwner: boolean;

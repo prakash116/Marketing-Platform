@@ -24,6 +24,7 @@ describe("Public jobs (e2e)", () => {
   let creatorToken: string;
   let businessId: string;
   let cityId: string;
+  let creatorType: { id: string; name: string };
   const ids: Record<string, string> = {};
 
   const api = () => request(app.getHttpServer());
@@ -36,6 +37,7 @@ describe("Public jobs (e2e)", () => {
       budgetMinPaise: number;
       budgetMaxPaise: number;
       applyBy: string;
+      creatorTypeIds: string[];
     }> = {},
   ): Promise<string> {
     const res = await api()
@@ -81,10 +83,12 @@ describe("Public jobs (e2e)", () => {
     });
     const city = await prisma.city.findFirstOrThrow({ where: { isActive: true } });
     cityId = city.id;
+    creatorType = await prisma.creatorType.findFirstOrThrow({ select: { id: true, name: true } });
 
     ids.cheap = await postJob("Cheap remote reel", {
       budgetMinPaise: 500_00,
       budgetMaxPaise: 900_00,
+      creatorTypeIds: [creatorType.id],
     });
     ids.pricey = await postJob("Pricey city reel", {
       cityId,
@@ -127,6 +131,11 @@ describe("Public jobs (e2e)", () => {
     const card = res.body.data.find((c: Card) => c.id === ids.cheap);
     expect(card.slug).toBe(`${ids.cheap}-cheap-remote-reel`);
     expect(card.business.slug).toBe("board-co");
+    expect(card.creatorTypes).toEqual([creatorType.name]);
+    // The count follows the filters, not the page size.
+    expect(res.body.meta.total).toBeGreaterThanOrEqual(2);
+    const one = await api().get("/api/v1/public/jobs?q=cheap&limit=1").expect(200);
+    expect(one.body.meta.total).toBe(1);
   });
 
   it("filters by city, remote, budget and query", async () => {

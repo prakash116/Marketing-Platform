@@ -43,7 +43,7 @@ function profile(over: Partial<PublicBusinessProfile> = {}): PublicBusinessProfi
         title: "Menu launch reel",
         budgetMinPaise: 150_000,
         budgetMaxPaise: 300_000,
-        deliverables: ["INSTAGRAM_REEL"],
+        deliverables: ["INSTA_REEL"],
         applyBy: "2026-12-25T00:00:00.000Z",
         cityName: null,
       },

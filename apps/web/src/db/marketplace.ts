@@ -97,5 +97,5 @@ export const marketplaceRecord: MarketplaceSection = {
     },
   ],
   creatorsCta: { title: "Browse creators", href: "/creators" },
-  briefsCta: { title: "See open briefs", href: "/briefs" },
+  briefsCta: { title: "See open briefs", href: "/jobs" },
 };

@@ -1,10 +1,10 @@
 import {
-  type CursorMeta,
   ErrorCode,
   jobIdFromSlug,
   jobSlug,
   type PublicJobCard,
   type PublicJobDetail,
+  type PublicJobListMeta,
   type PublicJobListQuery,
   type PublicJobViewer,
 } from "@aurevia/shared";
@@ -43,7 +43,7 @@ type PublicJobRow = Prisma.JobGetPayload<{ include: typeof publicInclude }>;
 
 interface ListPage {
   items: PublicJobCard[];
-  meta: CursorMeta;
+  meta: PublicJobListMeta;
 }
 
 type CachedDetail = Omit<PublicJobDetail, "viewer"> & { businessUserId: string };
@@ -60,7 +60,7 @@ export class PublicJobsService {
   ) {}
 
   /** OPEN, not past applyBy, business active and not deleted. Cached 2 min per filter set. */
-  async list(query: PublicJobListQuery): Promise<Paginated<PublicJobCard, CursorMeta>> {
+  async list(query: PublicJobListQuery): Promise<Paginated<PublicJobCard, PublicJobListMeta>> {
     const version = await this.redis.cacheVersion(CacheKeys.publicJobsVersion());
     const key = CacheKeys.publicJobsList(version, this.hash(query));
     const cached = await this.redis.cacheGet<ListPage>(key);
@@ -93,17 +93,21 @@ export class PublicJobsService {
           ? [{ applyBy: "asc" }, { id: "asc" }]
           : [{ createdAt: "desc" }, { id: "asc" }];
 
-    const rows = await this.prisma.job.findMany({
-      where,
-      include: publicInclude,
-      orderBy,
-      ...toPrismaCursor(query),
-    });
+    const [rows, total] = await Promise.all([
+      this.prisma.job.findMany({
+        where,
+        include: publicInclude,
+        orderBy,
+        ...toPrismaCursor(query),
+      }),
+      this.prisma.job.count({ where }),
+    ]);
+    const typeNames = await this.creatorTypeNames(rows.flatMap((r) => r.creatorTypeIds));
     const page = paginateCursor(
-      rows.map((r) => this.toCard(r)),
+      rows.map((r) => this.toCard(r, typeNames)),
       query,
     );
-    const result: ListPage = { items: page.items, meta: page.meta };
+    const result: ListPage = { items: page.items, meta: { ...page.meta, total } };
     await this.redis.cacheSet(key, result, CacheTtl.publicJobs);
     return new Paginated(result.items, result.meta);
   }
@@ -120,23 +124,19 @@ export class PublicJobsService {
         },
       });
       if (!job) throw jobNotFound();
-      const [categories, creatorTypes] = await Promise.all([
+      const [categories, typeNames] = await Promise.all([
         this.prisma.category.findMany({
           where: { id: { in: job.categoryIds } },
           select: { name: true },
         }),
-        this.prisma.creatorType.findMany({
-          where: { id: { in: job.creatorTypeIds } },
-          select: { name: true },
-        }),
+        this.creatorTypeNames(job.creatorTypeIds),
       ]);
       cached = {
-        ...this.toCard(job),
+        ...this.toCard(job, typeNames),
         description: job.description,
         creatorsNeeded: job.creatorsNeeded,
         deliverBy: job.deliverBy.toISOString(),
         categories: categories.map((c) => c.name),
-        creatorTypes: creatorTypes.map((c) => c.name),
         businessUserId: job.business.userId,
       };
       await this.redis.cacheSet(CacheKeys.publicJob(jobId), cached, CacheTtl.publicJobs);
@@ -185,7 +185,18 @@ export class PublicJobsService {
     };
   }
 
-  private toCard(job: PublicJobRow): PublicJobCard {
+  /** id → name for the creator types referenced by a page of jobs (one query). */
+  private async creatorTypeNames(ids: string[]): Promise<Map<string, string>> {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return new Map();
+    const types = await this.prisma.creatorType.findMany({
+      where: { id: { in: unique } },
+      select: { id: true, name: true },
+    });
+    return new Map(types.map((t) => [t.id, t.name]));
+  }
+
+  private toCard(job: PublicJobRow, typeNames: Map<string, string>): PublicJobCard {
     const b = job.business;
     return {
       id: job.id,
@@ -204,6 +215,10 @@ export class PublicJobsService {
       },
       city: job.city,
       deliverables: job.deliverables,
+      creatorTypes: job.creatorTypeIds.flatMap((id) => {
+        const name = typeNames.get(id);
+        return name ? [name] : [];
+      }),
       budgetMinPaise: job.budgetMinPaise,
       budgetMaxPaise: job.budgetMaxPaise,
       applyBy: job.applyBy.toISOString(),

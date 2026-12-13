@@ -121,7 +121,7 @@ export const siteHeaderRecord: SiteHeaderData = {
     // 404s in the console and fails the e2e "no console errors" check.
     { kind: "link", title: "Pricing", href: "/pricing" },
     { kind: "link", title: "Creators", href: "/creators" },
-    { kind: "link", title: "Briefs", href: "/briefs" },
+    { kind: "link", title: "Jobs", href: "/jobs" },
     {
       kind: "menu",
       id: "resources",

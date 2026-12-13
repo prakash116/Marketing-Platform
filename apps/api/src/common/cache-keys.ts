@@ -8,8 +8,8 @@ export const CacheKeys = {
   publicBusiness: (slug: string) => `public:business:v2:${slug.toLowerCase()}`,
   businessDashboard: (businessId: string) => `dashboard:business:${businessId}`,
   publicJobsVersion: () => "public:jobs:ver",
-  publicJobsList: (version: number, hash: string) => `public:jobs:v${version}:${hash}`,
-  publicJob: (jobId: string) => `public:job:${jobId}`,
+  publicJobsList: (version: number, hash: string) => `public:jobs:s2:v${version}:${hash}`,
+  publicJob: (jobId: string) => `public:job:s2:${jobId}`,
 } as const;
 
 export const CacheTtl = {
