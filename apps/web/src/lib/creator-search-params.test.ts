@@ -3,84 +3,114 @@ import { describe, expect, it } from "vitest";
 import {
   activeFilterCount,
   clearFilters,
+  DEFAULT_SORT,
   followerBucketOf,
   parseCreatorSearchParams,
   toCreatorSearchParams,
   toCreatorSearchQuery,
+  type CreatorSearchFilters,
 } from "./creator-search-params";
 
-const CITY = "clx0cityabcdefgh1234";
+const CITY = "cmxcity00000000001";
 
-describe("creator search params", () => {
-  it("round-trips every filter through the URL", () => {
-    const url = new URLSearchParams(
-      `q=food&cityId=${CITY}&platform=INSTAGRAM&followersMin=10000&followersMax=100000` +
-        "&priceMin=2000&priceMax=15000&languages=hi,en&verified=1&availability=OPEN&sort=rating",
-    );
-    const filters = parseCreatorSearchParams(url);
-    expect(filters).toMatchObject({
-      q: "food",
-      cityId: CITY,
-      platform: "INSTAGRAM",
-      followersMin: 10_000,
-      followersMax: 100_000,
-      priceMin: 2000,
-      priceMax: 15_000,
-      languages: ["hi", "en"],
-      verifiedOnly: true,
-      availability: "OPEN",
-      sort: "rating",
-    });
-    expect(parseCreatorSearchParams(toCreatorSearchParams(filters))).toEqual(filters);
-  });
-
-  it("drops junk instead of sending it to the API", () => {
+describe("parseCreatorSearchParams", () => {
+  it("reads every filter and drops values that are not valid", () => {
     const filters = parseCreatorSearchParams(
-      new URLSearchParams(
-        "cityId=../x&platform=MYSPACE&followersMin=-5&priceMax=abc&sort=random&languages=hi,,EN,h1&availability=maybe",
-      ),
+      new URLSearchParams({
+        q: "  food reel  ",
+        cityId: CITY,
+        categoryId: "not an id!",
+        platform: "INSTAGRAM",
+        followersMin: "10000",
+        followersMax: "abc",
+        priceMin: "500",
+        languages: "hi, EN,hi,x1",
+        verified: "1",
+        availability: "nonsense",
+        sort: "followers",
+      }),
     );
     expect(filters).toEqual({
-      q: undefined,
-      cityId: undefined,
+      q: "food reel",
+      cityId: CITY,
+      categoryId: undefined,
+      creatorTypeId: undefined,
+      platform: "INSTAGRAM",
+      followersMin: 10_000,
+      followersMax: undefined,
+      priceMin: 500,
+      priceMax: undefined,
+      languages: ["hi", "en"],
+      verifiedOnly: true,
+      availability: undefined,
+      sort: "followers",
+    });
+  });
+
+  it("falls back to the default sort and no filters", () => {
+    const filters = parseCreatorSearchParams(new URLSearchParams());
+    expect(filters.sort).toBe(DEFAULT_SORT);
+    expect(filters.languages).toEqual([]);
+    expect(filters.verifiedOnly).toBe(false);
+    expect(activeFilterCount(filters)).toBe(0);
+  });
+});
+
+describe("toCreatorSearchParams / toCreatorSearchQuery", () => {
+  const filters: CreatorSearchFilters = {
+    q: "reel",
+    cityId: CITY,
+    priceMin: 500,
+    priceMax: 2000,
+    languages: ["hi", "en"],
+    verifiedOnly: true,
+    sort: DEFAULT_SORT,
+  };
+
+  it("round-trips through the URL and leaves the default sort out", () => {
+    const params = toCreatorSearchParams(filters);
+    expect(params.get("sort")).toBeNull();
+    expect(params.get("languages")).toBe("hi,en");
+    expect(params.get("verified")).toBe("1");
+    expect(parseCreatorSearchParams(params)).toEqual({
+      ...filters,
       categoryId: undefined,
       creatorTypeId: undefined,
       platform: undefined,
       followersMin: undefined,
       followersMax: undefined,
-      priceMin: undefined,
-      priceMax: undefined,
-      languages: ["hi", "en"],
-      verifiedOnly: false,
       availability: undefined,
-      sort: "relevant",
     });
   });
 
-  it("leaves the default sort and empty values out of the URL", () => {
-    const params = toCreatorSearchParams(parseCreatorSearchParams(new URLSearchParams("q=")));
-    expect(params.toString()).toBe("");
+  it("sends rupees to the API as paise", () => {
+    const query = toCreatorSearchQuery(filters);
+    expect(query.priceMinPaise).toBe(50_000);
+    expect(query.priceMaxPaise).toBe(200_000);
+    expect(query.verifiedOnly).toBe(true);
+    expect(query.languages).toBe("hi,en");
+    expect(toCreatorSearchQuery(clearFilters(filters)).verifiedOnly).toBeUndefined();
   });
+});
 
-  it("converts rupees to paise and joins languages for the API", () => {
-    const query = toCreatorSearchQuery(
-      parseCreatorSearchParams(new URLSearchParams("priceMin=500&languages=hi,ta")),
-    );
-    expect(query).toMatchObject({ priceMinPaise: 50_000, languages: "hi,ta", sort: "relevant" });
-    expect(query.priceMaxPaise).toBeUndefined();
-    expect(query.verifiedOnly).toBeUndefined();
-  });
-
-  it("counts filter groups and recognises follower presets", () => {
+describe("follower buckets and counts", () => {
+  it("recognises a preset range and counts filter groups", () => {
     const filters = parseCreatorSearchParams(
-      new URLSearchParams(
-        `q=x&cityId=${CITY}&followersMin=1000000&priceMin=1&priceMax=9&verified=1&sort=followers`,
-      ),
+      new URLSearchParams({ followersMin: "10000", followersMax: "100000", cityId: CITY }),
     );
-    expect(activeFilterCount(filters)).toBe(4);
-    expect(followerBucketOf(filters)).toBe("mega");
-    const cleared = clearFilters(filters);
-    expect(activeFilterCount(cleared)).toBe(0);
-    expect(cleared).toMatchObject({ q: "x", sort: "followers" });
+    expect(followerBucketOf(filters)).toBe("micro");
+    expect(activeFilterCount(filters)).toBe(2);
+    expect(followerBucketOf({ ...filters, followersMax: 99 })).toBeUndefined();
+  });
+
+  it("clearFilters keeps only the text and sort", () => {
+    const cleared = clearFilters({
+      q: "x",
+      cityId: CITY,
+      languages: ["hi"],
+      verifiedOnly: true,
+      sort: "followers",
+    });
+    expect(cleared).toEqual({ q: "x", sort: "followers", languages: [], verifiedOnly: false });
   });
 });

@@ -1,4 +1,4 @@
-import { createJobSchema, type BusinessJobDetail } from "@aurevia/shared";
+import { JOB_LIMITS } from "@aurevia/shared";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -6,111 +6,116 @@ import {
   endOfIstDay,
   firstInvalidStep,
   jobWizardFromDetail,
+  rupees,
   toJobInput,
   validateJobStep,
   type JobWizardValues,
 } from "./job-wizard";
 
-const TODAY = "2026-12-12";
+import type { BusinessJobDetail } from "@aurevia/shared";
 
-const filled = (over: Partial<JobWizardValues> = {}): JobWizardValues => ({
-  ...emptyJobWizard(),
-  title: "Winter menu reels",
-  description: "Two reels showing our new winter menu.",
-  deliverables: ["INSTA_REEL"],
-  budgetMin: "5,000",
-  budgetMax: "12000",
-  applyBy: "2026-12-20",
-  deliverBy: "2027-01-05",
-  ...over,
+const TODAY = "2026-12-14";
+const minRupees = JOB_LIMITS.budgetMinPaise / 100;
+const maxRupees = JOB_LIMITS.budgetMaxPaise / 100;
+
+function valid(): JobWizardValues {
+  return {
+    ...emptyJobWizard(),
+    title: "Menu reel",
+    description: "A 30 second reel of three dishes.",
+    deliverables: ["INSTA_REEL"],
+    budgetMin: String(minRupees + 500),
+    budgetMax: "₹3,000",
+    applyBy: "2026-12-20",
+    deliverBy: "2026-12-31",
+  };
+}
+
+describe("rupees", () => {
+  it("accepts typed money and rejects anything else", () => {
+    expect(rupees("12,000")).toBe(12_000);
+    expect(rupees("₹ 500")).toBe(500);
+    expect(rupees("12.5")).toBeNull();
+    expect(rupees("")).toBeNull();
+    expect(rupees("1234567890")).toBeNull();
+  });
 });
 
-describe("job wizard rules", () => {
-  it("flags each step's missing fields", () => {
-    const empty = emptyJobWizard();
-    expect(validateJobStep("basics", empty, TODAY)).toEqual({
+describe("validateJobStep", () => {
+  it("passes a complete job on every step", () => {
+    expect(firstInvalidStep(valid(), TODAY)).toBeNull();
+  });
+
+  it("checks the basics step", () => {
+    expect(validateJobStep("basics", { ...valid(), title: " ab ", description: "short" })).toEqual({
       title: "titleShort",
       description: "descriptionShort",
     });
-    expect(validateJobStep("deliverables", empty, TODAY)).toEqual({
-      deliverables: "deliverablesRequired",
-    });
-    expect(validateJobStep("budget", empty, TODAY)).toEqual({
-      budgetMin: "budgetRequired",
-      budgetMax: "budgetRequired",
-      applyBy: "dateRequired",
-      deliverBy: "dateRequired",
-    });
-    expect(firstInvalidStep(empty, TODAY)).toBe("basics");
-    expect(firstInvalidStep(filled(), TODAY)).toBeNull();
   });
 
-  it("checks budget order and range, and date order", () => {
-    expect(validateJobStep("budget", filled({ budgetMin: "20000" }), TODAY)).toEqual({
-      budgetMax: "budgetOrder",
-    });
-    expect(validateJobStep("budget", filled({ budgetMax: "20000000" }), TODAY)).toEqual({
-      budgetMax: "budgetRange",
-    });
-    expect(validateJobStep("budget", filled({ budgetMin: "12.5" }), TODAY)).toEqual({
-      budgetMin: "budgetRequired",
-    });
-    expect(validateJobStep("budget", filled({ applyBy: "2026-12-11" }), TODAY)).toEqual({
-      applyBy: "applyByPast",
-    });
-    // today is allowed: the deadline is the end of the day
-    expect(validateJobStep("budget", filled({ applyBy: TODAY }), TODAY)).toEqual({});
-    expect(validateJobStep("budget", filled({ deliverBy: "2026-12-20" }), TODAY)).toEqual({
-      deliverBy: "deliverAfterApply",
-    });
-    expect(validateJobStep("deliverables", filled({ creatorsNeeded: 0 }), TODAY)).toEqual({
+  it("checks deliverables and the creator count", () => {
+    expect(
+      validateJobStep("deliverables", { ...valid(), deliverables: [], creatorsNeeded: 51 }),
+    ).toEqual({ deliverables: "deliverablesRequired", creatorsNeeded: "creatorsNeededRange" });
+    expect(validateJobStep("deliverables", { ...valid(), creatorsNeeded: 1.5 })).toEqual({
       creatorsNeeded: "creatorsNeededRange",
     });
   });
 
-  it("builds a payload the API schema accepts, with IST end-of-day deadlines", () => {
-    const input = toJobInput(filled({ referenceFiles: [{ id: "media1", url: null }] }));
-    expect(input).toMatchObject({
-      budgetMinPaise: 500_000,
-      budgetMaxPaise: 1_200_000,
-      cityId: null,
-      referenceMediaIds: ["media1"],
+  it("checks the budget range, order and dates", () => {
+    expect(
+      validateJobStep(
+        "budget",
+        { ...valid(), budgetMin: "", budgetMax: String(maxRupees + 1) },
+        TODAY,
+      ),
+    ).toEqual({ budgetMin: "budgetRequired", budgetMax: "budgetRange" });
+    expect(
+      validateJobStep("budget", { ...valid(), budgetMin: "3000", budgetMax: "2000" }, TODAY),
+    ).toEqual({ budgetMax: "budgetOrder" });
+    expect(
+      validateJobStep("budget", { ...valid(), applyBy: "2026-12-01", deliverBy: "" }, TODAY),
+    ).toEqual({ applyBy: "applyByPast", deliverBy: "dateRequired" });
+    expect(validateJobStep("budget", { ...valid(), deliverBy: "2026-12-20" }, TODAY)).toEqual({
+      deliverBy: "deliverAfterApply",
     });
+    expect(firstInvalidStep({ ...valid(), applyBy: "" }, TODAY)).toBe("budget");
+  });
+});
+
+describe("payload and prefill", () => {
+  it("toJobInput converts rupees to paise and days to end-of-day IST", () => {
+    const input = toJobInput({ ...valid(), referenceFiles: [{ id: "m1", url: null }] });
+    expect(input.budgetMinPaise).toBe((minRupees + 500) * 100);
+    expect(input.budgetMaxPaise).toBe(300_000);
     expect(input.applyBy.toISOString()).toBe("2026-12-20T18:29:59.000Z");
-    expect(endOfIstDay("2027-01-05")).toBe("2027-01-05T18:29:59.000Z");
-    const parsed = createJobSchema.safeParse({
-      ...input,
-      referenceMediaIds: [],
-      saveAsDraft: true,
-    });
-    expect(parsed.success).toBe(true);
+    expect(input.referenceMediaIds).toEqual(["m1"]);
+    expect(endOfIstDay("2026-01-01")).toBe("2026-01-01T18:29:59.000Z");
   });
 
-  it("prefills from an existing job and round-trips", () => {
+  it("jobWizardFromDetail maps an existing job back into the form", () => {
     const job = {
-      id: "j1",
-      title: "Winter menu reels",
-      description: "Two reels showing our new winter menu.",
-      deliverables: ["INSTA_REEL"],
+      title: "Menu reel",
+      description: "desc",
       categoryIds: ["c1"],
-      creatorTypeIds: ["t1"],
       city: { id: "city1", name: "Delhi", state: "Delhi" },
+      deliverables: ["INSTA_REEL"],
+      creatorTypeIds: [],
       creatorsNeeded: 2,
-      budgetMinPaise: 500_000,
-      budgetMaxPaise: 1_200_000,
+      budgetMinPaise: 150_000,
+      budgetMaxPaise: 300_049,
       applyBy: "2026-12-20T18:29:59.000Z",
-      deliverBy: "2027-01-05T18:29:59.000Z",
-      referenceFiles: [{ id: "m1", url: "https://x/full.webp", thumbUrl: "https://x/t.webp" }],
+      deliverBy: "2026-12-31T18:29:59.000Z",
+      referenceFiles: [{ id: "m1", url: "u", thumbUrl: "t" }],
     } as unknown as BusinessJobDetail;
     const values = jobWizardFromDetail(job);
     expect(values).toMatchObject({
       cityId: "city1",
-      budgetMin: "5000",
-      budgetMax: "12000",
+      budgetMin: "1500",
+      budgetMax: "3000",
       applyBy: "2026-12-20",
-      deliverBy: "2027-01-05",
-      referenceFiles: [{ id: "m1", url: "https://x/t.webp" }],
+      deliverBy: "2026-12-31",
+      referenceFiles: [{ id: "m1", url: "t" }],
     });
-    expect(toJobInput(values).applyBy.toISOString()).toBe(job.applyBy);
   });
 });

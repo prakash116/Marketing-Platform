@@ -30,13 +30,37 @@ vi.mock("next/navigation", () => ({
 const modules = {
   account: () => import("./account"),
   business: () => import("./business"),
+  "business-profile": () => import("./business-profile"),
   chat: () => import("./chat"),
+  connections: () => import("./connections"),
+  contracts: () => import("./contracts"),
   creator: () => import("./creator"),
+  "creator-search": () => import("./creator-search"),
   dashboard: () => import("./dashboard"),
   earnings: () => import("./earnings"),
   jobs: () => import("./jobs"),
+  lookups: () => import("./lookups"),
   notifications: () => import("./notifications"),
+  offers: () => import("./offers"),
   payments: () => import("./payments"),
+  "public-jobs": () => import("./public-jobs"),
+  reviews: () => import("./reviews"),
+};
+
+/**
+ * Most hooks take ids or enum strings, so two placeholder strings work. These take a filters
+ * object or an `enabled` boolean (TanStack rejects a string there), so they get real arguments.
+ */
+const ARGS: Record<string, unknown[]> = {
+  useShortlists: ["id-1", true],
+  useBusinessSlugAvailability: ["spice-route", true],
+  useContractReviews: ["id-1", true],
+  useCreatorSearch: [{ q: "reel" }],
+  usePublicJobs: [{ remote: false, sort: "newest" }],
+  usePublicJobViewer: ["id-1", true],
+  useSavedJobIds: [true],
+  useOffers: ["business", "id-2"],
+  useOfferCounts: ["business"],
 };
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -61,10 +85,12 @@ describe.each(Object.entries(modules))("lib/api/%s hooks", (_name, load) => {
     );
     expect(hooks.length).toBeGreaterThan(0);
 
-    for (const [, useHook] of hooks) {
+    for (const [name, useHook] of hooks) {
       apiMock.mockClear();
-      const { result, unmount } = renderHook(() => useHook("id-1", "id-2"), { wrapper });
-      const value = result.current as {
+      const args = ARGS[name] ?? ["id-1", "id-2"];
+      const { result, unmount } = renderHook(() => useHook(...args), { wrapper });
+      // A hook may return bare data (undefined until the query settles) rather than an object.
+      const value = (result.current ?? {}) as {
         mutateAsync?: (v: unknown) => Promise<unknown>;
         open?: (target: unknown, opts: unknown) => void;
       };
