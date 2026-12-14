@@ -72,6 +72,7 @@ model User {
   connectionsRequested   Connection[]      @relation("ConnectionRequester")
   connectionsReceived    Connection[]      @relation("ConnectionAddressee")
   verificationReviews    VerificationRequest[]   @relation("VerificationReviewer")
+  businessVerificationReviews BusinessVerificationRequest[] @relation("BusinessVerificationReviewer")
   sentMessages           Message[]
   notifications          Notification[]
   notificationPreference NotificationPreference?
@@ -140,6 +141,7 @@ model MediaFile {
   coverFor     CreatorProfile[]  @relation("CreatorCover")
   samples      CreatorSample[]
   businessLogo BusinessProfile[] @relation("BusinessLogo")
+  businessCover BusinessProfile[] @relation("BusinessCover")
   experienceLogo CreatorExperience[] @relation("ExperienceLogo")
   trainingCertificate CreatorTraining[] @relation("TrainingCertificate")
   sampleThumbnail CreatorSample[]   @relation("SampleThumbnail")
@@ -194,7 +196,8 @@ model Category {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  profiles CreatorProfileCategory[]
+  profiles   CreatorProfileCategory[]
+  businesses BusinessProfile[]        @relation("BusinessCategory")
 
   @@map("categories")
 }
@@ -220,32 +223,114 @@ model City {
 
 // ---------- business ----------
 
+enum BusinessAccountType {
+  BUSINESS
+  AGENCY
+
+  @@map("business_account_type")
+}
+
+enum BusinessStatus {
+  DRAFT
+  ACTIVE
+  SUSPENDED
+
+  @@map("business_status")
+}
+
+/// Shown as a label on the public profile; ranges keep it anonymous-friendly.
+enum TeamSize {
+  SOLO
+  T2_10
+  T11_50
+  T51_200
+  T200_PLUS
+
+  @@map("team_size")
+}
+
 model BusinessProfile {
-  id             String   @id @default(cuid())
-  userId         String   @unique @map("user_id")
-  businessName   String?  @map("business_name")
-  /// Free-text industry label (e.g. "Restaurant", "Salon"). Not a lookup table: the business
-  /// side of this build is intentionally minimal (see creator-dashboard-audit.md section I).
-  category       String?
-  cityId         String?  @map("city_id")
-  logoMediaId    String?  @map("logo_media_id")
+  id           String              @id @default(cuid())
+  userId       String              @unique @map("user_id")
+  /// Lowercase, 3-40 chars of a-z 0-9 -, generated from the name; editable once per 30 days.
+  slug         String?             @unique
+  slugChangedAt DateTime?          @map("slug_changed_at") @db.Timestamptz(3)
+  businessName String?             @map("business_name")
+  /// Business vs agency is a label only: one flow, one role (see docs/business-audit.md).
+  accountType  BusinessAccountType @default(BUSINESS) @map("account_type")
+  /// Legacy free-text industry label, superseded by categoryId; kept for old rows.
+  category     String?
+  categoryId   String?             @map("category_id")
+  cityId       String?             @map("city_id")
+  /// Used for the GST CGST/SGST vs IGST split and invoices; falls back to the city's state.
+  state        String?
+  /// Private: printed on invoices only, never returned on public routes.
+  addressLine  String?             @map("address_line") @db.VarChar(200)
+  logoMediaId  String?             @map("logo_media_id")
+  coverMediaId String?             @map("cover_media_id")
+  tagline      String?             @db.VarChar(80)
+  about        String?             @db.VarChar(1000)
+  website      String?
+  /// { instagram?, youtube?, facebook?, linkedin?, x? } - handles or URLs.
+  socials      Json?
+  foundedYear  Int?                @map("founded_year")
+  teamSize     TeamSize?           @map("team_size")
+  /// ISO 639 codes, e.g. ["hi", "en"].
+  languages    String[]            @default([])
+  /// Optional public sections the owner hides: { openJobs?, collaborations?, connections?, stats? } (missing = shown).
+  publicVisibility Json              @default("{}") @map("public_visibility")
+
+  verificationStatus VerificationStatus @default(NONE) @map("verification_status")
+  status             BusinessStatus     @default(DRAFT)
+  /// Set by admins when suspending or re-activating.
+  statusReason       String?            @map("status_reason")
+  /// Lifetime public profile views (coarse counter; per-day analytics are creator-only).
+  profileViews       Int                @default(0) @map("profile_views")
+  /// Wizard progress 0-5.
+  onboardingStep        Int       @default(0) @map("onboarding_step")
+  onboardingCompletedAt DateTime? @map("onboarding_completed_at") @db.Timestamptz(3)
+  completionPercent     Int       @default(0) @map("completion_percent")
+
+  /// Denormalised from BusinessReview (creator -> business).
+  ratingAvg   Float @default(0) @map("rating_avg")
+  ratingCount Int   @default(0) @map("rating_count")
+
+  // Billing (private; invoices only).
+  legalName      String? @map("legal_name")
   gstin          String?
-  billingAddress String?  @map("billing_address")
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /// { line1, line2?, city, state, pincode } - replaces the old free-text column.
+  billingAddress Json?   @map("billing_address_json")
+  invoiceEmail   String? @map("invoice_email")
+
+  /// Soft delete: filter `deletedAt: null` in queries; 30-day restore window, then anonymised.
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deleteReason String?   @map("delete_reason")
+  anonymizedAt DateTime? @map("anonymized_at") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   city          City?          @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  categoryRef   Category?      @relation("BusinessCategory", fields: [categoryId], references: [id], onDelete: SetNull)
   logo          MediaFile?     @relation("BusinessLogo", fields: [logoMediaId], references: [id], onDelete: SetNull)
+  cover         MediaFile?     @relation("BusinessCover", fields: [coverMediaId], references: [id], onDelete: SetNull)
   jobs          Job[]
   contracts     Contract[]
-  reviewsGiven  ContractReview[]
+  reviewsGiven     ContractReview[]
+  reviewsReceived  BusinessReview[]
   conversations Conversation[]
   payments      Payment[]
   invoices      Invoice[]
+  verificationRequests BusinessVerificationRequest[]
+  shortlists    Shortlist[]
+  offers        Offer[]
 
   @@index([cityId])
+  @@index([categoryId])
   @@index([logoMediaId])
+  @@index([coverMediaId])
+  @@index([status, deletedAt])
   @@map("business_profiles")
 }
 
@@ -316,6 +401,8 @@ model Job {
   categoryIds    String[]      @map("category_ids")
   /// Null = remote/any city.
   cityId         String?       @map("city_id")
+  /// Brief/moodboard media (SAMPLE purpose), shown on the job detail.
+  referenceMediaIds String[]   @default([]) @map("reference_media_ids")
   budgetMinPaise Int           @map("budget_min_paise")
   budgetMaxPaise Int           @map("budget_max_paise")
   creatorsNeeded Int           @default(1) @map("creators_needed")
@@ -331,6 +418,8 @@ model Job {
   invites       JobInvite[]
   contracts     Contract[]
   conversations Conversation[]
+  savedBy       SavedJob[]
+  views         JobView[]
 
   @@index([businessId])
   @@index([cityId])
@@ -381,7 +470,9 @@ model JobInvite {
 /// One per hire. `creatorsNeeded` on the job may be >1, so a Job can have several Contracts.
 model Contract {
   id            String         @id @default(cuid())
-  jobId         String         @map("job_id")
+  /// Null when the contract came from a direct offer instead of a job.
+  jobId         String?        @map("job_id")
+  offerId       String?        @unique @map("offer_id")
   creatorId     String         @map("creator_id")
   businessId    String         @map("business_id")
   agreedPaise   Int            @map("agreed_paise")
@@ -392,7 +483,8 @@ model Contract {
   createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  job           Job             @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  job           Job?            @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  offer         Offer?          @relation(fields: [offerId], references: [id], onDelete: SetNull)
   creator       CreatorProfile  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
   business      BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
   deliveries    Delivery[]
@@ -400,6 +492,9 @@ model Contract {
   payments      Payment[]
   workItems     CreatorSample[]
   review        ContractReview?
+  businessReview BusinessReview?
+  disputes      ContractDispute[]
+  updates       ContractUpdate[]
   payouts       Payout[]
   invoices      Invoice[]
 
@@ -428,6 +523,26 @@ model ContractReview {
 
   @@index([creatorId, createdAt])
   @@map("contract_reviews")
+}
+
+/// T10: creator -> business review, one per approved contract.
+model BusinessReview {
+  id         String   @id @default(cuid())
+  contractId String   @unique @map("contract_id")
+  creatorId  String   @map("creator_id")
+  businessId String   @map("business_id")
+  /// 1–5
+  rating     Int
+  text       String?  @db.VarChar(500)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  contract Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  creator  CreatorProfile  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  business BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, createdAt])
+  @@map("business_reviews")
 }
 
 model Delivery {
@@ -547,7 +662,8 @@ model Payment {
   gstPaise          Int           @map("gst_paise")
   platformFeePaise  Int           @map("platform_fee_paise")
   totalPaise        Int           @map("total_paise")
-  utr               String
+  utr               String   @unique
+  rejectionReason   String?        @map("rejection_reason")
   screenshotMediaId String?       @map("screenshot_media_id")
   status            PaymentStatus @default(SUBMITTED)
   verifiedById      String?       @map("verified_by_id")
@@ -623,6 +739,22 @@ enum NotificationType {
   VERIFICATION_APPROVED
   VERIFICATION_REJECTED
   NEW_MESSAGE
+  NEW_APPLICATION
+  INVITE_ACCEPTED
+  INVITE_DECLINED
+  OFFER_RECEIVED
+  OFFER_ACCEPTED
+  OFFER_DECLINED
+  WORK_UPDATE
+  DELIVERY_SUBMITTED
+  PAYMENT_VERIFIED
+  PAYMENT_REJECTED
+  CONTRACT_AUTO_APPROVED
+  DISPUTE_UPDATE
+  BUSINESS_VERIFICATION_RESULT
+  CONNECTION_REQUEST
+  CONNECTION_ACCEPTED
+  JOB_MATCH
 
   @@map("notification_type")
 }
@@ -799,6 +931,9 @@ model CreatorProfile {
   completionPercent     Int                @default(0) @map("completion_percent")
   /// Denormalised sum of CreatorPlatform.followers.
   totalFollowers        Int                @default(0) @map("total_followers")
+  /// Denormalised from ContractReview (business -> creator).
+  ratingAvg             Float              @default(0) @map("rating_avg")
+  ratingCount           Int                @default(0) @map("rating_count")
   /// Set by admins when suspending or re-activating.
   statusReason          String?            @map("status_reason")
   createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -816,6 +951,8 @@ model CreatorProfile {
   experiences          CreatorExperience[]
   trainings            CreatorTraining[]
   reviews              ContractReview[]
+  businessReviewsGiven BusinessReview[]
+  savedJobs            SavedJob[]
   payout               CreatorPayoutDetails?
   verificationRequests VerificationRequest[]
   portfolio            PortfolioSettings?
@@ -825,6 +962,8 @@ model CreatorProfile {
   conversations        Conversation[]
   payouts              Payout[]
   profileViews         ProfileView[]
+  shortlistItems       ShortlistItem[]
+  offers               Offer[]
 
   @@index([cityId])
   @@index([verificationStatus])
@@ -1051,4 +1190,164 @@ model PortfolioSettings {
   creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
 
   @@map("portfolio_settings")
+}
+
+model BusinessVerificationRequest {
+  id           String                    @id @default(cuid())
+  businessId   String                    @map("business_id")
+  /// GST certificate or website/registration proof; private, never served publicly.
+  proofMediaIds String[]                 @map("proof_media_ids")
+  note         String?
+  status       VerificationRequestStatus @default(PENDING)
+  reviewedById String?                   @map("reviewed_by_id")
+  reviewReason String?                   @map("review_reason")
+  reviewedAt   DateTime?                 @map("reviewed_at") @db.Timestamptz(3)
+  createdAt    DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  business   BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  reviewedBy User?           @relation("BusinessVerificationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([businessId, status])
+  @@index([status])
+  @@index([reviewedById])
+  @@map("business_verification_requests")
+}
+
+model Shortlist {
+  id         String   @id @default(cuid())
+  businessId String   @map("business_id")
+  name       String   @db.VarChar(60)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  business BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  items    ShortlistItem[]
+
+  @@unique([businessId, name])
+  @@index([businessId])
+  @@map("shortlists")
+}
+
+model ShortlistItem {
+  shortlistId String   @map("shortlist_id")
+  creatorId   String   @map("creator_id")
+  note        String?  @db.VarChar(300)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  shortlist Shortlist      @relation(fields: [shortlistId], references: [id], onDelete: Cascade)
+  creator   CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@id([shortlistId, creatorId])
+  @@index([creatorId])
+  @@map("shortlist_items")
+}
+
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+  EXPIRED
+
+  @@map("offer_status")
+}
+
+/// Direct hire: a business offers work to one creator with no job post.
+model Offer {
+  id           String        @id @default(cuid())
+  businessId   String        @map("business_id")
+  creatorId    String        @map("creator_id")
+  title        String        @db.VarChar(120)
+  brief        String        @db.VarChar(2000)
+  deliverables Deliverable[]
+  amountPaise  Int           @map("amount_paise")
+  deliverBy    DateTime      @map("deliver_by") @db.Timestamptz(3)
+  message      String?       @db.VarChar(1000)
+  status       OfferStatus   @default(PENDING)
+  /// PENDING offers expire 7 days after creation (swept by a repeatable job).
+  expiresAt    DateTime      @map("expires_at") @db.Timestamptz(3)
+  respondedAt  DateTime?     @map("responded_at") @db.Timestamptz(3)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  business BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  creator  CreatorProfile  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  contract Contract?
+
+  @@index([businessId, status])
+  @@index([creatorId, status])
+  @@index([status, expiresAt])
+  @@map("offers")
+}
+
+enum DisputeStatus {
+  OPEN
+  RESOLVED
+
+  @@map("dispute_status")
+}
+
+/// TODO(admin): disputes are stored OPEN only; resolution comes with the super-admin screens.
+/// Progress note the creator posts while working (T24); shown on both sides of the contract.
+model ContractUpdate {
+  id         String   @id @default(cuid())
+  contractId String   @map("contract_id")
+  note       String   @db.VarChar(1000)
+  /// SAMPLE-purpose images (public CDN), max 4.
+  mediaIds   String[] @map("media_ids")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId, createdAt])
+  @@map("contract_updates")
+}
+
+model ContractDispute {
+  id         String        @id @default(cuid())
+  contractId String        @map("contract_id")
+  /// User id of whoever raised it (business or creator).
+  raisedById String        @map("raised_by_id")
+  reason     String        @db.VarChar(1000)
+  mediaIds   String[]      @map("media_ids")
+  status     DisputeStatus @default(OPEN)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId])
+  @@index([status])
+  @@map("contract_disputes")
+}
+
+/// T16b: a creator bookmarks a job.
+model SavedJob {
+  creatorId String   @map("creator_id")
+  jobId     String   @map("job_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  job     Job            @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@id([creatorId, jobId])
+  @@index([creatorId, createdAt])
+  @@map("saved_jobs")
+}
+
+/// T16c: one row per viewer per day on a job page (viewer = user id when logged in, else an
+/// HMAC of IP + user agent; the raw IP is never stored).
+model JobView {
+  id         String   @id @default(cuid())
+  jobId      String   @map("job_id")
+  viewerHash String   @map("viewer_hash")
+  day        DateTime @db.Date
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, viewerHash, day])
+  @@index([jobId])
+  @@map("job_views")
 }

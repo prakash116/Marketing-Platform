@@ -27,7 +27,8 @@
     "db:seed:dev": "tsx prisma/seed-dev.ts",
     "db:import:creators": "tsx prisma/import-creators.ts",
     "db:seed:activity": "tsx prisma/seed-activity.ts",
-    "db:seed:portfolios": "tsx prisma/seed-portfolios.ts"
+    "db:seed:portfolios": "tsx prisma/seed-portfolios.ts",
+    "admin:dev": "tsx scripts/admin-dev.ts"
   },
   "dependencies": {
     "@aurevia/shared": "workspace:*",
@@ -53,6 +54,7 @@
     "ioredis": "5.11.1",
     "nestjs-pino": "5.3.2",
     "nodemailer": "10.6.1",
+    "pdf-lib": "^1.17.1",
     "pino": "10.4.0",
     "pino-http": "11.0.0",
     "prisma": "6.19.3",

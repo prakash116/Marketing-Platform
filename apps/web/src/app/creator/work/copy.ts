@@ -6,6 +6,12 @@ export const workListCopy = {
 };
 
 export const workDetailCopy = {
+  viewBusiness: (name: string) => `View ${name}'s public profile`,
+  messageBusiness: (name: string) => `Message ${name}`,
+  reviewTitle: "Review",
+  reviewDone: "The work is approved. Tell other creators what working with this business was like.",
+  yourReview: "Your review",
+  theirReview: "Their review of you",
   agreed: "Agreed amount",
   revisions: "Revisions",
   deliverBy: "Deliver by",

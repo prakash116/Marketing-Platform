@@ -380,7 +380,7 @@ export class PortfolioService {
     const done = new Set(imported.map((s) => s.contractId));
     return contracts.map((c) => ({
       contractId: c.id,
-      jobTitle: c.job.title,
+      jobTitle: c.job?.title ?? "Direct offer",
       clientName: c.business.businessName ?? "Client",
       clientLogoUrl: this.media.publicUrl(c.business.logo),
       completedAt: c.updatedAt.toISOString(),

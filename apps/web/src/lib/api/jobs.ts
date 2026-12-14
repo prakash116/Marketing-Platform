@@ -13,22 +13,12 @@ import type {
   ContractView,
   InviteView,
   JobDetail,
-  JobListItem,
-  JobListQuery,
   MyApplicationView,
   PaginatedResponse,
   SubmitDeliveryInput,
 } from "@aurevia/shared";
 
 /** Creator-side job browsing, applications, invites and active work. */
-
-export function useOpenJobs(filters: Partial<JobListQuery>) {
-  return useQuery({
-    queryKey: queryKeys.jobs.open(filters),
-    queryFn: () =>
-      api<PaginatedResponse<JobListItem>>(`/jobs${toQueryString(filters)}`, { auth: true }),
-  });
-}
 
 export function useJobDetail(id: string) {
   return useQuery({

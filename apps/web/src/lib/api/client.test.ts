@@ -93,4 +93,28 @@ describe("api()", () => {
     expect(refreshAccessToken).not.toHaveBeenCalled();
     expect(fetch).toHaveBeenCalledTimes(1);
   });
+
+  it("surfaces the code and message from the API's error envelope", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      jsonResponse(
+        { success: false, error: { code: "CONFLICT", message: "A request is already pending" } },
+        409,
+      ),
+    );
+
+    await expect(api("/connections", { method: "POST", body: {} })).rejects.toMatchObject({
+      status: 409,
+      code: "CONFLICT",
+      message: "A request is already pending",
+    });
+  });
+
+  it("falls back to a status message when the body has none", async () => {
+    vi.mocked(fetch).mockResolvedValue(jsonResponse({}, 500));
+
+    await expect(api("/x")).rejects.toMatchObject({
+      status: 500,
+      message: "Request failed with status 500",
+    });
+  });
 });

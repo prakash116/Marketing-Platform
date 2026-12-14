@@ -2,18 +2,32 @@ import {
   type ApplicantActionInput,
   type BusinessJobListQuery,
   type CreateJobInput,
-  type CursorQuery,
+  type UpdateJobInput,
+  type ApplicantListQuery,
+  type BulkInviteInput,
   type InviteCreatorInput,
   type ReviewDeliveryInput,
   UserRole,
   applicantActionSchema,
   businessJobListQuerySchema,
   createJobSchema,
-  cursorQuerySchema,
+  updateJobSchema,
+  applicantListQuerySchema,
+  bulkInviteSchema,
   inviteCreatorSchema,
   reviewDeliverySchema,
 } from "@aurevia/shared";
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser, Roles } from "../../common/decorators";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
@@ -30,7 +44,7 @@ export class BusinessJobsController {
 
   @Post("jobs")
   @ApiZodBody(createJobSchema)
-  @ApiOperation({ summary: "Post a new job (OPEN immediately)" })
+  @ApiOperation({ summary: "Post a new job (OPEN, or DRAFT with saveAsDraft)" })
   create(
     @CurrentUser("id") userId: string,
     @Body(new ZodValidationPipe(createJobSchema)) body: CreateJobInput,
@@ -48,6 +62,44 @@ export class BusinessJobsController {
     return this.businessJobs.listMine(userId, query);
   }
 
+  @Get("jobs/counts")
+  @ApiOperation({ summary: "How many of my jobs are in each tab (open / draft / closed)" })
+  counts(@CurrentUser("id") userId: string) {
+    return this.businessJobs.counts(userId);
+  }
+
+  @Patch("jobs/:id")
+  @ApiZodBody(updateJobSchema)
+  @ApiOperation({ summary: "Edit a job (only while nobody is hired)" })
+  update(
+    @CurrentUser("id") userId: string,
+    @Param("id", idParam) id: string,
+    @Body(new ZodValidationPipe(updateJobSchema)) body: UpdateJobInput,
+  ) {
+    return this.businessJobs.update(userId, id, body);
+  }
+
+  @Post("jobs/:id/publish")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Publish a draft job" })
+  publish(@CurrentUser("id") userId: string, @Param("id", idParam) id: string) {
+    return this.businessJobs.publish(userId, id);
+  }
+
+  @Post("jobs/:id/duplicate")
+  @ApiOperation({ summary: "Duplicate a job as a new draft" })
+  duplicate(@CurrentUser("id") userId: string, @Param("id", idParam) id: string) {
+    return this.businessJobs.duplicate(userId, id);
+  }
+
+  @Post("jobs/:id/cancel")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Cancel a job nobody was hired for" })
+  async cancel(@CurrentUser("id") userId: string, @Param("id", idParam) id: string) {
+    await this.businessJobs.cancel(userId, id);
+    return { success: true };
+  }
+
   @Get("jobs/:id")
   @ApiOperation({ summary: "One of my jobs, full detail (ownership-scoped)" })
   getDetail(@CurrentUser("id") userId: string, @Param("id", idParam) id: string) {
@@ -63,12 +115,12 @@ export class BusinessJobsController {
   }
 
   @Get("jobs/:id/applicants")
-  @ApiZodQuery(cursorQuerySchema)
-  @ApiOperation({ summary: "Applicants for one of my jobs" })
+  @ApiZodQuery(applicantListQuerySchema)
+  @ApiOperation({ summary: "Applicants for one of my jobs (sortable)" })
   applicants(
     @CurrentUser("id") userId: string,
     @Param("id", idParam) id: string,
-    @Query(new ZodValidationPipe(cursorQuerySchema)) query: CursorQuery,
+    @Query(new ZodValidationPipe(applicantListQuerySchema)) query: ApplicantListQuery,
   ) {
     return this.businessJobs.applicants(userId, id, query);
   }
@@ -85,6 +137,21 @@ export class BusinessJobsController {
   ) {
     await this.businessJobs.actOnApplicant(userId, jobId, applicationId, body);
     return { success: true };
+  }
+
+  @Post("jobs/:id/invites/bulk")
+  @HttpCode(HttpStatus.OK)
+  @ApiZodBody(bulkInviteSchema)
+  @ApiOperation({
+    summary: "Invite many creators to an open job (e.g. a shortlist)",
+    description: "Skips creators who already applied or hold a pending invite; reports each id.",
+  })
+  inviteMany(
+    @CurrentUser("id") userId: string,
+    @Param("id", idParam) id: string,
+    @Body(new ZodValidationPipe(bulkInviteSchema)) body: BulkInviteInput,
+  ) {
+    return this.businessJobs.inviteMany(userId, id, body);
   }
 
   @Post("jobs/:id/invites")

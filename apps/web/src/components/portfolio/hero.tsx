@@ -2,22 +2,17 @@
 
 import { formatFollowers, type PublicCreatorProfile } from "@aurevia/shared";
 import { format } from "date-fns";
-import {
-  BadgeCheck,
-  CalendarClock,
-  CircleDot,
-  MapPin,
-  MessageCircle,
-  Pencil,
-  UserPlus,
-} from "lucide-react";
+import { BadgeCheck, CalendarClock, CircleDot, MapPin, Pencil, UserPlus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
+import { MessageButton } from "@/components/chat/message-button";
+import { ConnectButton } from "@/components/connections/connect-button";
 import { Button } from "@/components/ui/button";
 import { env } from "@/config/env";
 import { useSession } from "@/hooks/use-session";
+import { usePublicViewer } from "@/lib/api/public";
 import { cn } from "@/lib/utils";
 
 import { heroCopy, shareCopy } from "./copy";
@@ -44,6 +39,7 @@ export interface PortfolioHeroProps {
  */
 export function PortfolioHero({ profile, roleHint }: PortfolioHeroProps) {
   const { user, hydrated } = useSession();
+  const viewer = usePublicViewer("creator", profile.username, profile.viewer, hydrated && !!user);
   const [hireOpen, setHireOpen] = useState(false);
 
   // Before the session settles, trust the cookie hint so a signed-in viewer never sees "Log in".
@@ -51,7 +47,7 @@ export function PortfolioHero({ profile, roleHint }: PortfolioHeroProps) {
   // The server fetch has no bearer token, so the API's isSelf is only true for client-side
   // refetches; match the signed-in creator's username as well so the owner sees "Edit".
   const isSelf =
-    profile.viewer.isSelf || (hydrated && user?.profiles.creator?.username === profile.username);
+    viewer.isSelf || (hydrated && user?.profiles.creator?.username === profile.username);
   const loginNext = `/login?next=${encodeURIComponent(`/c/${profile.username}`)}` as Route;
 
   const availability = availabilityPill(profile);
@@ -129,16 +125,20 @@ export function PortfolioHero({ profile, roleHint }: PortfolioHeroProps) {
               </>
             ) : (
               <>
-                <ConnectButton status={profile.viewer.connectionStatus} />
-                {profile.viewer.canMessage ? (
-                  <Button variant="secondary" asChild>
-                    <Link href={"/creator/messages"}>
-                      <MessageCircle aria-hidden="true" /> {heroCopy.message}
-                    </Link>
-                  </Button>
-                ) : null}
+                <ConnectButton
+                  target={{ creatorId: profile.inviteId }}
+                  status={viewer.connectionStatus}
+                  name={profile.displayName}
+                />
                 {role === "BUSINESS" ? (
-                  <Button onClick={() => setHireOpen(true)}>{heroCopy.hireMe}</Button>
+                  <>
+                    <MessageButton
+                      target={{ creatorId: profile.inviteId }}
+                      canMessage={viewer.canMessage}
+                      ariaLabel={heroCopy.messageNamed(profile.displayName)}
+                    />
+                    <Button onClick={() => setHireOpen(true)}>{heroCopy.hireMe}</Button>
+                  </>
                 ) : null}
               </>
             )}
@@ -217,33 +217,6 @@ export function PortfolioHero({ profile, roleHint }: PortfolioHeroProps) {
         />
       ) : null}
     </header>
-  );
-}
-
-function ConnectButton({ status }: { status: PublicCreatorProfile["viewer"]["connectionStatus"] }) {
-  if (status === "accepted") {
-    return (
-      <Button variant="secondary" disabled>
-        <BadgeCheck aria-hidden="true" /> {heroCopy.connected}
-      </Button>
-    );
-  }
-  if (status === "pending") {
-    return (
-      <Button variant="secondary" disabled>
-        {heroCopy.requestSent}
-      </Button>
-    );
-  }
-  if (status === "blocked") return null;
-  // The request flow itself ships with the connections feature; until then the button is
-  // a plain link into the dashboard so the affordance is in place.
-  return (
-    <Button variant="secondary" asChild>
-      <Link href={"/creator/connections"} prefetch={false}>
-        <UserPlus aria-hidden="true" /> {heroCopy.connect}
-      </Link>
-    </Button>
   );
 }
 

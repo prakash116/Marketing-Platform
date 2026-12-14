@@ -16,6 +16,11 @@ import { AppException } from "../../common/exceptions/app.exception";
 import { type RequestMeta } from "../../common/utils/request-meta";
 import { type Paginated, paginatePage, toPrismaPage } from "../../common/utils/pagination";
 import { PrismaService } from "../../infra/prisma/prisma.service";
+import {
+  businessIdForUser,
+  publicBusinessSlug,
+  relatedCreatorIds,
+} from "../../common/utils/relations";
 import { RedisService } from "../../infra/redis/redis.service";
 import { ProfileViewsService } from "../profile-views/profile-views.service";
 import { type PublicPortfolioExtras, creatorInclude } from "./creator.include";
@@ -140,8 +145,31 @@ export class PublicCreatorsService {
     }
 
     await this.profileViews.record(cached.creatorId, meta, viewerUserId);
-    const { creatorId: _c, userId: ownerUserId, ...body } = cached;
-    return { ...body, viewer: await this.viewerState(ownerUserId, viewerUserId) };
+    const { creatorId, userId: ownerUserId, ...body } = cached;
+    return { ...body, viewer: await this.viewerState(ownerUserId, creatorId, viewerUserId) };
+  }
+
+  /**
+   * Just the viewer state for a public portfolio (no view recorded). The page is
+   * server-rendered anonymously, so signed-in visitors hydrate their buttons from this.
+   */
+  async viewerFor(rawUsername: string, viewerUserId?: string): Promise<PublicViewerState> {
+    const profile = await this.prisma.creatorProfile.findFirst({
+      where: {
+        username: normalizeUsername(rawUsername),
+        status: "ACTIVE",
+        user: { deletedAt: null, status: "ACTIVE" },
+      },
+      select: { id: true, userId: true },
+    });
+    if (!profile) {
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        ErrorCode.PROFILE_NOT_FOUND,
+        "Creator not found",
+      );
+    }
+    return this.viewerState(profile.userId, profile.id, viewerUserId);
   }
 
   /** Reviews, stats and connection counts: everything `creatorInclude` does not carry. */
@@ -150,7 +178,9 @@ export class PublicCreatorsService {
       this.prisma.contractReview.findMany({
         where: { creatorId },
         include: {
-          business: { select: { businessName: true, logo: true } },
+          business: {
+            select: { businessName: true, logo: true, slug: true, status: true, deletedAt: true },
+          },
           contract: { select: { job: { select: { title: true } } } },
         },
         orderBy: { createdAt: "desc" },
@@ -219,12 +249,14 @@ export class PublicCreatorsService {
             name: creator.displayName ?? creator.username,
             avatarUrl: this.media.publicUrl(creator.avatar),
             username: creator.username,
+            businessSlug: null,
           };
         }
         return {
           name: other.businessProfile?.businessName ?? other.name ?? "Member",
           avatarUrl: this.media.publicUrl(other.businessProfile?.logo),
           username: null,
+          businessSlug: publicBusinessSlug(other.businessProfile),
         };
       }),
       clientNames,
@@ -234,6 +266,7 @@ export class PublicCreatorsService {
   /** How the viewer relates to the creator. Never cached: it differs per viewer. */
   private async viewerState(
     ownerUserId: string,
+    creatorId: string,
     viewerUserId?: string,
   ): Promise<PublicViewerState> {
     if (!viewerUserId) return ANONYMOUS;
@@ -266,10 +299,15 @@ export class PublicCreatorsService {
           : connection?.status === "BLOCKED"
             ? "blocked"
             : "none";
-    // Businesses can always start a conversation (the chat module opens one on a job/invite);
-    // creators can message once connected.
-    const canMessage =
-      connectionStatus !== "blocked" && (role === "business" || connectionStatus === "accepted");
+    // A business can message once there is any relation the chat module accepts (application,
+    // invite, offer, contract, accepted connection); creator-to-creator chat does not exist.
+    let canMessage = false;
+    if (role === "business" && connectionStatus !== "blocked") {
+      const businessId = await businessIdForUser(this.prisma, viewerUserId);
+      canMessage = businessId
+        ? (await relatedCreatorIds(this.prisma, businessId, [creatorId])).has(creatorId)
+        : false;
+    }
     return { isSelf: false, role, connectionStatus, canMessage };
   }
 

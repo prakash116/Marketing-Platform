@@ -1,4 +1,5 @@
 import {
+  splitGst,
   type PaymentRates,
   buildUpiLink,
   computePaymentBreakdown,
@@ -98,5 +99,30 @@ describe("buildUpiLink", () => {
   it("always formats the amount with exactly 2 decimal places", () => {
     const link = buildUpiLink({ payeeVpa: "a@b", payeeName: "A", amountPaise: 100, note: "x" });
     expect(link).toContain("am=1.00");
+  });
+});
+
+describe("splitGst", () => {
+  it("splits intra-state GST into CGST + SGST with exact paise", () => {
+    expect(splitGst(1801, "Karnataka", "Karnataka")).toEqual({
+      mode: "INTRA",
+      cgstPaise: 900,
+      sgstPaise: 901,
+      igstPaise: 0,
+    });
+  });
+
+  it("is case/whitespace tolerant", () => {
+    expect(splitGst(1000, " karnataka ", "Karnataka").mode).toBe("INTRA");
+  });
+
+  it("uses IGST for another or unknown state", () => {
+    expect(splitGst(1000, "Maharashtra", "Karnataka")).toEqual({
+      mode: "INTER",
+      cgstPaise: 0,
+      sgstPaise: 0,
+      igstPaise: 1000,
+    });
+    expect(splitGst(1000, null, "Karnataka").mode).toBe("INTER");
   });
 });

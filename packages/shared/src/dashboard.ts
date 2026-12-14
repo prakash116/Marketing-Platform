@@ -1,6 +1,7 @@
 import type { ConversationListItem } from "./chat";
 import type { CreatorDashboardCore } from "./creator";
-import type { JobListItem } from "./jobs";
+import type { CreatorSearchCard } from "./creator-search";
+import type { PublicJobCard } from "./jobs";
 import type { NotificationView } from "./notifications";
 
 export interface DashboardStats {
@@ -60,6 +61,93 @@ export interface PendingAction {
   link: string;
 }
 
+// ---------------------------------------------------------------------------------------------
+// T11 (business side): business dashboard
+// ---------------------------------------------------------------------------------------------
+
+export interface BusinessDashboardStats {
+  openJobs: number;
+  activeContracts: number;
+  /** Distinct creators with at least one contract. */
+  creatorsHired: number;
+  spendThisMonthPaise: number;
+  lifetimeSpendPaise: number;
+  /** Contracts awaiting a payment (to submit or resubmit). */
+  pendingPayments: number;
+  applicationsToReview: number;
+  connections: number;
+  unreadMessages: number;
+  unreadNotifications: number;
+}
+
+/** A count over the last 30 days next to the 30 days before it. */
+export interface BusinessTrend {
+  current: number;
+  previous: number;
+}
+
+/** 30-day trends behind the dashboard's stat tiles. */
+export interface BusinessDashboardTrends {
+  jobsPosted: BusinessTrend;
+  applicationsReceived: BusinessTrend;
+  contractsStarted: BusinessTrend;
+  /** Verified payments, in paise. */
+  spendPaise: BusinessTrend;
+}
+
+/** Percent change from `previous` to `current`; null when there is no previous base. */
+export function trendPercent(trend: BusinessTrend): number | null {
+  if (trend.previous === 0) return null;
+  return Math.round(((trend.current - trend.previous) / trend.previous) * 100);
+}
+
+/** One calendar month (Asia/Kolkata), oldest first. */
+export interface SpendMonth {
+  /** `YYYY-MM`. */
+  month: string;
+  spendPaise: number;
+}
+
+export const BusinessPendingActionKind = {
+  APPLICATIONS_TO_REVIEW: "APPLICATIONS_TO_REVIEW",
+  PAYMENT_TO_SUBMIT: "PAYMENT_TO_SUBMIT",
+  PAYMENT_REJECTED: "PAYMENT_REJECTED",
+  DELIVERY_TO_REVIEW: "DELIVERY_TO_REVIEW",
+  OFFER_AWAITING_REPLY: "OFFER_AWAITING_REPLY",
+  CONNECTION_REQUEST: "CONNECTION_REQUEST",
+} as const;
+export type BusinessPendingActionKind =
+  (typeof BusinessPendingActionKind)[keyof typeof BusinessPendingActionKind];
+
+export interface BusinessPendingAction {
+  kind: BusinessPendingActionKind;
+  /** Job/offer title or counterpart name the card shows. */
+  title: string;
+  dueAt: string | null;
+  /** App-relative path the dashboard card links to. */
+  link: string;
+}
+
+export interface BusinessDashboard {
+  businessName: string | null;
+  slug: string | null;
+  accountType: string;
+  completionPercent: number;
+  verificationStatus: string;
+  status: string;
+  stats: BusinessDashboardStats;
+  trends: BusinessDashboardTrends;
+  /** Last 12 months, oldest first. */
+  spendByMonth: SpendMonth[];
+  pendingActions: BusinessPendingAction[];
+  /** Up to 3. */
+  recentMessages: ConversationListItem[];
+  /** Up to 5. */
+  recentNotifications: NotificationView[];
+  /** Up to 6, matched on the business's city and category. */
+  recommendedCreators: CreatorSearchCard[];
+}
+
 export interface CreatorDashboard extends CreatorDashboardCore {
   stats: DashboardStats;
   hero: DashboardHero;
@@ -67,7 +155,7 @@ export interface CreatorDashboard extends CreatorDashboardCore {
   earningsByMonth: EarningsMonth[];
   viewsSeries: ViewsSeries;
   /** Up to 5 open jobs matching the creator's city/category/type and rate. */
-  jobsForYou: JobListItem[];
+  jobsForYou: PublicJobCard[];
   pendingActions: PendingAction[];
   /** Up to 3. */
   recentMessages: ConversationListItem[];

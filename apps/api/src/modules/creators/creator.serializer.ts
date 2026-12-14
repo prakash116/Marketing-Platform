@@ -16,6 +16,7 @@ import {
   workMetricsSchema,
 } from "@aurevia/shared";
 import { Injectable } from "@nestjs/common";
+import { publicBusinessSlug } from "../../common/utils/relations";
 import { type MediaFile, type VerificationRequest } from "@prisma/client";
 import { ConfigService } from "../../config/config.service";
 import { FieldEncryptionService, maskPan } from "../../infra/crypto/field-encryption.service";
@@ -330,7 +331,8 @@ export class CreatorSerializer {
         text: r.text,
         clientName: r.business.businessName ?? "Client",
         clientLogoUrl: this.media.publicUrl(r.business.logo),
-        jobTitle: r.contract.job.title,
+        clientSlug: publicBusinessSlug(r.business),
+        jobTitle: r.contract.job?.title ?? "Direct offer",
         createdAt: r.createdAt.toISOString(),
       })),
       connectionsPreview: extras.connectionsPreview,

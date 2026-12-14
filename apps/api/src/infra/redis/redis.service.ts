@@ -50,6 +50,17 @@ export class RedisService implements OnApplicationShutdown {
     return this.client.del(...keys.map((k) => CACHE_PREFIX + k));
   }
 
+  /** Current value of a cache-generation counter (0 when never bumped). */
+  async cacheVersion(key: string): Promise<number> {
+    const raw = await this.client.get(CACHE_PREFIX + key);
+    return raw === null ? 0 : Number(raw);
+  }
+
+  /** Bump a cache-generation counter; keys built from the old value stop being read. */
+  async bumpCacheVersion(key: string): Promise<number> {
+    return this.client.incr(CACHE_PREFIX + key);
+  }
+
   /** Read-through cache: return cached value or compute, store and return it. */
   async cacheWrap<T>(key: string, ttlSeconds: number, compute: () => Promise<T>): Promise<T> {
     const cached = await this.cacheGet<T>(key);

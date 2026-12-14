@@ -1,4 +1,5 @@
 import { ApiError, api } from "@/lib/api/client";
+import { getQueryClient } from "@/lib/query-client";
 import { disconnectRealtimeSocket } from "@/lib/realtime/socket";
 import { useAuthStore } from "@/stores/auth-store";
 
@@ -60,6 +61,8 @@ export async function logout(): Promise<void> {
   const accessToken = useAuthStore.getState().session?.accessToken;
   useAuthStore.getState().clearSession();
   disconnectRealtimeSocket();
+  // Drop every cached response: the next account in this tab must never see this one's data.
+  getQueryClient().clear();
   try {
     await callAuthRoute<{ loggedOut: true }>("/api/auth/logout", { accessToken });
   } catch {

@@ -3,33 +3,42 @@ import {
   type ApplicationListQuery,
   ApplicationStatus,
   type ContractListQuery,
+  type ContractMediaView,
   type ContractTimelineEntry,
+  type ContractUpdateView,
   type ContractView,
   ContractStatus,
   type CursorMeta,
   type CursorQuery,
   type DeliveryView,
   ErrorCode,
+  NotificationType,
   type InviteView,
   type JobDetail,
   type JobListItem,
+  type PublicJobCard,
   type JobListQuery,
   InviteStatus,
   JobStatus,
   type MyApplicationView,
+  type PostContractUpdateInput,
   type SubmitDeliveryInput,
 } from "@aurevia/shared";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { type AuditLog, type Prisma } from "@prisma/client";
 import { AppException } from "../../common/exceptions/app.exception";
+import { publicBusinessSlug } from "../../common/utils/relations";
 import { assertOwnedCount, ownedWhere } from "../../common/utils/ownership";
 import { type Paginated, paginateCursor, toPrismaCursor } from "../../common/utils/pagination";
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
+import { NotificationsService } from "../notifications/notifications.service";
 import { CreatorsService } from "../creators/creators.service";
 import { MediaService } from "../media/media.service";
 import { assertTransition } from "./contract-state";
 import { ensureConversation } from "./ensure-conversation";
+import { jobsMatchingCreator } from "./job-matching";
+import { publicJobInclude, PublicJobsService } from "./public-jobs.service";
 import {
   type ContractWithRelations,
   type JobWithRelations,
@@ -53,6 +62,8 @@ export class JobsService {
     private readonly media: MediaService,
     private readonly creators: CreatorsService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
+    private readonly publicJobs: PublicJobsService,
   ) {}
 
   // ------------------------------------------------------------------ find jobs (creator)
@@ -98,12 +109,20 @@ export class JobsService {
       }
     }
 
+    const referenceMedia = job.referenceMediaIds.length
+      ? await this.prisma.mediaFile.findMany({ where: { id: { in: job.referenceMediaIds } } })
+      : [];
     return {
       ...this.toListItem(job),
       description: job.description,
       creatorsNeeded: job.creatorsNeeded,
       deliverBy: job.deliverBy.toISOString(),
       status: job.status,
+      referenceFiles: referenceMedia.map((m) => ({
+        id: m.id,
+        url: this.media.publicUrl(m),
+        thumbUrl: this.media.publicUrl(m, "thumb"),
+      })),
       myApplication,
     };
   }
@@ -113,7 +132,7 @@ export class JobsService {
    * the creator's types/categories, whose top budget covers the creator's lowest rate. Used by
    * the dedicated listing's default view and by the dashboard's 5-item preview.
    */
-  async jobsForYou(creatorUserId: string, take = 5): Promise<JobListItem[]> {
+  async jobsForYou(creatorUserId: string, take = 5): Promise<PublicJobCard[]> {
     const creator = await this.prisma.creatorProfile.findUnique({
       where: { userId: creatorUserId },
       include: {
@@ -129,31 +148,18 @@ export class JobsService {
     const lowestRate = creator.rates[0]?.pricePaise ?? 0;
 
     const rows = await this.prisma.job.findMany({
-      where: {
-        status: JobStatus.OPEN,
-        applyBy: { gt: new Date() },
-        budgetMaxPaise: { gte: lowestRate },
-        // Two separate OR groups (city, niche) must both hold, so they go under AND —
-        // spreading two `OR` keys into one object would silently drop the first.
-        AND: [
-          ...(creator.cityId ? [{ OR: [{ cityId: creator.cityId }, { cityId: null }] }] : []),
-          ...(typeIds.length || categoryIds.length
-            ? [
-                {
-                  OR: [
-                    ...(typeIds.length ? [{ creatorTypeIds: { hasSome: typeIds } }] : []),
-                    ...(categoryIds.length ? [{ categoryIds: { hasSome: categoryIds } }] : []),
-                  ],
-                },
-              ]
-            : []),
-        ],
-      },
-      include: jobListInclude,
+      where: jobsMatchingCreator({
+        cityId: creator.cityId,
+        typeIds,
+        categoryIds,
+        lowestRatePaise: lowestRate,
+      }),
+      include: publicJobInclude,
       orderBy: { createdAt: "desc" },
       take,
     });
-    return rows.map((r) => this.toListItem(r));
+    // The same card as the public board, so every job list looks and links the same.
+    return this.publicJobs.toCards(rows);
   }
 
   // ------------------------------------------------------------------ apply / withdraw
@@ -164,7 +170,10 @@ export class JobsService {
     input: ApplyToJobInput,
   ): Promise<MyApplicationView> {
     const creator = await this.creators.findProfile(creatorUserId);
-    const job = await this.prisma.job.findUnique({ where: { id: jobId } });
+    const job = await this.prisma.job.findUnique({
+      where: { id: jobId },
+      include: { business: { select: { userId: true } } },
+    });
     if (!job) throw jobNotFound();
     if (job.status !== JobStatus.OPEN || job.applyBy.getTime() <= Date.now()) {
       throw new AppException(
@@ -193,6 +202,13 @@ export class JobsService {
         });
         await ensureConversation(tx, { creatorId: creator.id, businessId: job.businessId, jobId });
         return created;
+      });
+      await this.notifications.notify({
+        userId: job.business.userId,
+        type: NotificationType.NEW_APPLICATION,
+        title: "New application",
+        body: `${creator.displayName ?? "A creator"} applied to "${job.title}".`,
+        link: `/business/jobs/${jobId}/applicants`,
       });
       return this.toApplicationView(application);
     } catch (err) {
@@ -243,7 +259,7 @@ export class JobsService {
       ...toPrismaCursor(query),
     });
     return paginateCursor(
-      rows.map((r) => ({ ...this.toApplicationView(r), jobTitle: r.job.title })),
+      rows.map((r) => ({ ...this.toApplicationView(r), jobTitle: r.job?.title ?? "Direct offer" })),
       query,
     );
   }
@@ -264,7 +280,11 @@ export class JobsService {
     return paginateCursor(
       rows.map((r) => ({
         id: r.id,
-        job: { id: r.job.id, title: r.job.title, business: this.toListItem(r.job).business },
+        job: {
+          id: r.job.id,
+          title: r.job?.title ?? "Direct offer",
+          business: this.toListItem(r.job).business,
+        },
         message: r.message,
         status: r.status,
         createdAt: r.createdAt.toISOString(),
@@ -281,7 +301,7 @@ export class JobsService {
     // JobInvite, so this must be findFirst (findUnique requires an exact unique-index match).
     const invite = await this.prisma.jobInvite.findFirst({
       where: ownedWhere(inviteId, { ownerField: "creatorId", ownerId: creator.id }),
-      include: { job: true },
+      include: { job: { include: { business: { select: { userId: true } } } } },
     });
     if (!invite) throw inviteNotFound();
     if (invite.status !== InviteStatus.PENDING) {
@@ -309,10 +329,21 @@ export class JobsService {
         update: { status: ApplicationStatus.SHORTLISTED },
       });
     });
+    await this.notifications.notify({
+      userId: invite.job.business.userId,
+      type: NotificationType.INVITE_ACCEPTED,
+      title: "Invite accepted",
+      body: `${creator.displayName ?? "A creator"} accepted your invite to "${invite.job.title}".`,
+      link: `/business/jobs/${invite.jobId}/applicants`,
+    });
   }
 
   async declineInvite(creatorUserId: string, inviteId: string): Promise<void> {
     const creator = await this.creators.findProfile(creatorUserId);
+    const invite = await this.prisma.jobInvite.findFirst({
+      where: ownedWhere(inviteId, { ownerField: "creatorId", ownerId: creator.id }),
+      include: { job: { include: { business: { select: { userId: true } } } } },
+    });
     const result = await this.prisma.jobInvite.updateMany({
       where: {
         ...ownedWhere(inviteId, { ownerField: "creatorId", ownerId: creator.id }),
@@ -321,6 +352,15 @@ export class JobsService {
       data: { status: InviteStatus.DECLINED },
     });
     assertOwnedCount(result, "Invite");
+    if (invite) {
+      await this.notifications.notify({
+        userId: invite.job.business.userId,
+        type: NotificationType.INVITE_DECLINED,
+        title: "Invite declined",
+        body: `${creator.displayName ?? "A creator"} declined your invite to "${invite.job.title}".`,
+        link: `/business/jobs/${invite.jobId}`,
+      });
+    }
   }
 
   // ------------------------------------------------------------------ contracts (creator)
@@ -358,6 +398,11 @@ export class JobsService {
     const creator = await this.creators.findProfile(creatorUserId);
     const contract = await this.prisma.contract.findFirst({
       where: ownedWhere(contractId, { ownerField: "creatorId", ownerId: creator.id }),
+      include: {
+        business: { select: { userId: true } },
+        job: { select: { title: true } },
+        offer: { select: { title: true } },
+      },
     });
     if (!contract) throw contractNotFound();
     if (
@@ -390,7 +435,63 @@ export class JobsService {
       contract.status,
       ContractStatus.DELIVERED,
     );
+    await this.notifications.notify({
+      userId: contract.business.userId,
+      type: NotificationType.DELIVERY_SUBMITTED,
+      title: "Work delivered",
+      body: `${creator.displayName ?? "The creator"} delivered "${contract.job?.title ?? contract.offer?.title ?? "Direct offer"}". Review it or request a revision.`,
+      link: `/business/contracts/${contractId}`,
+    });
     return this.toDeliveryView(delivery);
+  }
+
+  /** A progress note while working; the business is notified (T24). */
+  async postUpdate(
+    creatorUserId: string,
+    contractId: string,
+    input: PostContractUpdateInput,
+  ): Promise<ContractUpdateView> {
+    const creator = await this.creators.findProfile(creatorUserId);
+    const contract = await this.prisma.contract.findFirst({
+      where: ownedWhere(contractId, { ownerField: "creatorId", ownerId: creator.id }),
+      include: {
+        business: { select: { userId: true } },
+        job: { select: { title: true } },
+        offer: { select: { title: true } },
+      },
+    });
+    if (!contract) throw contractNotFound();
+    if (
+      contract.status !== ContractStatus.ACTIVE &&
+      contract.status !== ContractStatus.REVISION_REQUESTED
+    ) {
+      throw new AppException(
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        ErrorCode.CONTRACT_INVALID_STATUS,
+        "Updates can only be posted while the work is in progress",
+      );
+    }
+    if (input.mediaIds.length)
+      await this.media.assertUsable(creatorUserId, input.mediaIds, "SAMPLE");
+    const update = await this.prisma.contractUpdate.create({
+      data: { contractId, note: input.note, mediaIds: input.mediaIds },
+    });
+    await this.notifications.notify({
+      userId: contract.business.userId,
+      type: NotificationType.WORK_UPDATE,
+      title: "Progress update",
+      body: `${creator.displayName ?? "The creator"} posted an update on "${contract.job?.title ?? contract.offer?.title ?? "Direct offer"}".`,
+      link: `/business/contracts/${contractId}`,
+    });
+    const media = await this.contractMedia(update.mediaIds);
+    return {
+      id: update.id,
+      note: update.note,
+      media: update.mediaIds
+        .map((id) => media.get(id))
+        .filter((m): m is ContractMediaView => Boolean(m)),
+      createdAt: update.createdAt.toISOString(),
+    };
   }
 
   // ------------------------------------------------------------------ shared helpers
@@ -417,28 +518,77 @@ export class JobsService {
   }
 
   async toContractView(c: ContractWithRelations): Promise<ContractView> {
-    const timeline = await this.timeline(c.id, c.createdAt);
+    const [timeline, media, conversationId] = await Promise.all([
+      this.timeline(c.id, c.createdAt),
+      this.contractMedia([...c.deliveries, ...c.updates].flatMap((x) => x.mediaIds)),
+      c.conversations[0]?.id
+        ? Promise.resolve(c.conversations[0].id)
+        : this.prisma.conversation
+            .findFirst({
+              where: { creatorId: c.creatorId, businessId: c.businessId, jobId: c.jobId ?? null },
+              select: { id: true },
+            })
+            .then((row) => row?.id ?? null),
+    ]);
+    const pick = (ids: string[]) =>
+      ids.map((id) => media.get(id)).filter((m): m is ContractMediaView => Boolean(m));
+    const dispute = c.disputes[0];
     return {
       id: c.id,
-      job: { id: c.job.id, title: c.job.title },
+      job: c.job ? { id: c.job.id, title: c.job.title } : null,
+      offerId: c.offerId,
+      title: c.job?.title ?? c.offer?.title ?? "Direct offer",
       creator: {
         id: c.creator.id,
         username: c.creator.username,
         displayName: c.creator.displayName,
+        avatarUrl: this.media.publicUrl(c.creator.avatar),
+        isVerified: c.creator.verificationStatus === "VERIFIED",
       },
       business: {
         id: c.business.id,
         businessName: c.business.businessName,
         logoUrl: this.media.publicUrl(c.business.logo),
+        slug: publicBusinessSlug(c.business),
       },
+      brief: c.job?.description ?? c.offer?.brief ?? null,
+      deliverables: c.job?.deliverables ?? c.offer?.deliverables ?? [],
       agreedPaise: c.agreedPaise,
       status: c.status,
       deliverBy: c.deliverBy.toISOString(),
       revisionCount: c.revisionCount,
       timeline,
-      deliveries: c.deliveries.map((d) => this.toDeliveryView(d)),
+      deliveries: c.deliveries.map((d) => this.toDeliveryView(d, pick(d.mediaIds))),
+      updates: c.updates.map((u): ContractUpdateView => ({
+        id: u.id,
+        note: u.note,
+        media: pick(u.mediaIds),
+        createdAt: u.createdAt.toISOString(),
+      })),
+      dispute: dispute
+        ? {
+            reason: dispute.reason,
+            status: dispute.status,
+            raisedBy: dispute.raisedById === c.business.userId ? "BUSINESS" : "CREATOR",
+            createdAt: dispute.createdAt.toISOString(),
+          }
+        : null,
+      conversationId,
       createdAt: c.createdAt.toISOString(),
     };
+  }
+
+  /** One query for every image a contract shows (deliveries + updates). */
+  private async contractMedia(ids: string[]): Promise<Map<string, ContractMediaView>> {
+    const unique = [...new Set(ids)];
+    if (!unique.length) return new Map();
+    const rows = await this.prisma.mediaFile.findMany({ where: { id: { in: unique } } });
+    return new Map(
+      rows.map((m) => [
+        m.id,
+        { id: m.id, url: this.media.publicUrl(m), thumbUrl: this.media.publicUrl(m, "thumb") },
+      ]),
+    );
   }
 
   private async timeline(contractId: string, createdAt: Date): Promise<ContractTimelineEntry[]> {
@@ -465,6 +615,7 @@ export class JobsService {
         id: job.business.id,
         businessName: job.business.businessName,
         logoUrl: this.media.publicUrl(job.business.logo),
+        slug: publicBusinessSlug(job.business),
       },
       city: job.city ? { id: job.city.id, name: job.city.name, state: job.city.state } : null,
       deliverables: job.deliverables,
@@ -493,21 +644,25 @@ export class JobsService {
     };
   }
 
-  private toDeliveryView(d: {
-    id: string;
-    contractId: string;
-    links: string[];
-    mediaIds: string[];
-    note: string | null;
-    status: string;
-    feedback: string | null;
-    createdAt: Date;
-  }): DeliveryView {
+  private toDeliveryView(
+    d: {
+      id: string;
+      contractId: string;
+      links: string[];
+      mediaIds: string[];
+      note: string | null;
+      status: string;
+      feedback: string | null;
+      createdAt: Date;
+    },
+    media: ContractMediaView[] = [],
+  ): DeliveryView {
     return {
       id: d.id,
       contractId: d.contractId,
       links: d.links,
       mediaIds: d.mediaIds,
+      media,
       note: d.note,
       status: d.status as DeliveryView["status"],
       feedback: d.feedback,

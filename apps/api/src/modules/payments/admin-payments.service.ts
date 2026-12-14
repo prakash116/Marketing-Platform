@@ -10,12 +10,16 @@ import {
   type PayoutTransactionView,
   type RecordPayoutInput,
   type RejectPaymentInput,
+  splitGst,
 } from "@aurevia/shared";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { type Prisma } from "@prisma/client";
 import { AppException } from "../../common/exceptions/app.exception";
+import { CacheKeys } from "../../common/cache-keys";
+import { ConfigService } from "../../config/config.service";
 import { Paginated, paginateCursor, toPrismaCursor } from "../../common/utils/pagination";
 import { PrismaService } from "../../infra/prisma/prisma.service";
+import { RedisService } from "../../infra/redis/redis.service";
 import { SettingsService } from "../../infra/settings/settings.service";
 import { AuditService } from "../audit/audit.service";
 import { JobsService } from "../jobs/jobs.service";
@@ -35,6 +39,8 @@ export class AdminPaymentsService {
     private readonly jobs: JobsService,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
+    private readonly config: ConfigService,
+    private readonly redis: RedisService,
   ) {}
 
   // ------------------------------------------------------------------ payments to verify
@@ -54,7 +60,15 @@ export class AdminPaymentsService {
   async verifyPayment(adminId: string, paymentId: string): Promise<void> {
     const payment = await this.prisma.payment.findUnique({
       where: { id: paymentId },
-      include: { contract: { include: { job: true, business: true } } },
+      include: {
+        contract: {
+          include: {
+            job: true,
+            offer: { select: { title: true } },
+            business: { include: { city: { select: { state: true } } } },
+          },
+        },
+      },
     });
     if (!payment) throw paymentNotFound();
     if (payment.status !== "SUBMITTED") {
@@ -67,6 +81,17 @@ export class AdminPaymentsService {
     assertTransition(payment.contract.status, ContractStatus.ACTIVE);
 
     const invoiceNumber = await this.nextInvoiceNumber();
+    const contractTitle =
+      payment.contract.job?.title ?? payment.contract.offer?.title ?? "Direct offer";
+    const businessState = payment.contract.business.state ?? payment.contract.business.city?.state;
+    const gst = splitGst(payment.gstPaise, businessState, this.config.get("COMPANY_STATE"));
+    const gstLines =
+      gst.mode === "INTRA"
+        ? [
+            { label: "CGST", amountPaise: gst.cgstPaise },
+            { label: "SGST", amountPaise: gst.sgstPaise },
+          ]
+        : [{ label: "IGST", amountPaise: gst.igstPaise }];
     await this.prisma.$transaction([
       this.prisma.payment.update({
         where: { id: paymentId },
@@ -82,11 +107,15 @@ export class AdminPaymentsService {
           contractId: payment.contractId,
           businessId: payment.payerBusinessId,
           lines: [
-            { label: payment.contract.job.title, amountPaise: payment.amountPaise },
+            { label: contractTitle, amountPaise: payment.amountPaise },
             { label: "Platform fee", amountPaise: payment.platformFeePaise },
-            { label: "GST", amountPaise: payment.gstPaise },
+            ...gstLines,
           ] satisfies Prisma.InputJsonValue,
-          totals: { totalPaise: payment.totalPaise } satisfies Prisma.InputJsonValue,
+          totals: {
+            subtotalPaise: payment.amountPaise + payment.platformFeePaise,
+            gstPaise: payment.gstPaise,
+            totalPaise: payment.totalPaise,
+          } satisfies Prisma.InputJsonValue,
         },
       }),
     ]);
@@ -98,11 +127,12 @@ export class AdminPaymentsService {
     );
     await this.notifications.notify({
       userId: payment.contract.business.userId,
-      type: NotificationType.PAYMENT_CONFIRMED,
-      title: "Payment confirmed",
-      body: `Your payment for "${payment.contract.job.title}" is verified. The creator can now start work.`,
-      link: `/business/jobs/${payment.contract.jobId}`,
+      type: NotificationType.PAYMENT_VERIFIED,
+      title: "Payment verified",
+      body: `Your payment for "${contractTitle}" is verified. The creator can now start work.`,
+      link: `/business/contracts/${payment.contractId}`,
     });
+    void this.redis.cacheDel(CacheKeys.businessDashboard(payment.payerBusinessId));
   }
 
   async rejectPayment(
@@ -112,7 +142,15 @@ export class AdminPaymentsService {
   ): Promise<void> {
     const payment = await this.prisma.payment.findUnique({
       where: { id: paymentId },
-      include: { contract: true },
+      include: {
+        contract: {
+          include: {
+            job: { select: { title: true } },
+            offer: { select: { title: true } },
+            business: { select: { userId: true } },
+          },
+        },
+      },
     });
     if (!payment) throw paymentNotFound();
     if (payment.status !== "SUBMITTED") {
@@ -127,7 +165,7 @@ export class AdminPaymentsService {
     await this.prisma.$transaction([
       this.prisma.payment.update({
         where: { id: paymentId },
-        data: { status: "REJECTED", verifiedById: adminId },
+        data: { status: "REJECTED", verifiedById: adminId, rejectionReason: input.reason },
       }),
       this.prisma.contract.update({
         where: { id: payment.contractId },
@@ -147,6 +185,14 @@ export class AdminPaymentsService {
       entityId: paymentId,
       data: { reason: input.reason },
     });
+    await this.notifications.notify({
+      userId: payment.contract.business.userId,
+      type: NotificationType.PAYMENT_REJECTED,
+      title: "Payment rejected",
+      body: `Your payment for "${payment.contract.job?.title ?? payment.contract.offer?.title ?? "Direct offer"}" was rejected: ${input.reason}. Please submit it again with the correct UTR and screenshot.`,
+      link: `/business/contracts/${payment.contractId}/payment`,
+    });
+    void this.redis.cacheDel(CacheKeys.businessDashboard(payment.payerBusinessId));
   }
 
   // ------------------------------------------------------------------ payouts due
@@ -166,7 +212,7 @@ export class AdminPaymentsService {
     const page = paginateCursor(rows, query);
     const items: PayoutDueItem[] = page.items.map((c) => ({
       contractId: c.id,
-      jobTitle: c.job.title,
+      jobTitle: c.job?.title ?? "Direct offer",
       creatorName: c.creator.displayName || c.creator.username,
       businessName: c.business.businessName,
       breakdown: computePayoutBreakdown(c.agreedPaise, rates),
@@ -238,14 +284,14 @@ export class AdminPaymentsService {
       userId: contract.creator.userId,
       type: NotificationType.PAYOUT_SENT,
       title: "You've been paid!",
-      body: `₹${(breakdown.netPaise / 100).toFixed(2)} for "${contract.job.title}" is on its way.`,
+      body: `₹${(breakdown.netPaise / 100).toFixed(2)} for "${contract.job?.title ?? "Direct offer"}" is on its way.`,
       link: "/creator/earnings",
     });
 
     return {
       id: payout.id,
       contractId: payout.contractId,
-      jobTitle: contract.job.title,
+      jobTitle: contract.job?.title ?? "Direct offer",
       grossPaise: payout.grossPaise,
       commissionPaise: payout.commissionPaise,
       tdsPaise: payout.tdsPaise,

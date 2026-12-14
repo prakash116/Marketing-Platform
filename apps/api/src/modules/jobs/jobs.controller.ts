@@ -12,6 +12,8 @@ import {
   cursorQuerySchema,
   jobListQuerySchema,
   submitDeliverySchema,
+  postContractUpdateSchema,
+  type PostContractUpdateInput,
 } from "@aurevia/shared";
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
@@ -20,6 +22,8 @@ import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import { ApiZodBody, ApiZodQuery } from "../../common/swagger/zod-openapi";
 import { idParam } from "../media/media.controller";
 import { BusinessJobsService } from "./business-jobs.service";
+import { Meta, type RequestMeta } from "../../common/utils/request-meta";
+import { JobStatsService } from "./job-stats.service";
 import { JobsService } from "./jobs.service";
 
 @ApiTags("Jobs")
@@ -30,6 +34,7 @@ export class JobsController {
   constructor(
     private readonly jobs: JobsService,
     private readonly businessJobs: BusinessJobsService,
+    private readonly stats: JobStatsService,
   ) {}
 
   @Get("jobs")
@@ -41,8 +46,14 @@ export class JobsController {
 
   @Get("jobs/:id")
   @ApiOperation({ summary: "Job detail, with myApplication if one exists" })
-  detail(@CurrentUser("id") userId: string, @Param("id", idParam) id: string) {
-    return this.jobs.getDetail(id, userId);
+  async detail(
+    @CurrentUser("id") userId: string,
+    @Param("id", idParam) id: string,
+    @Meta() meta: RequestMeta,
+  ) {
+    const job = await this.jobs.getDetail(id, userId);
+    await this.stats.recordView(id, meta, userId);
+    return job;
   }
 
   @Post("jobs/:id/apply")
@@ -123,6 +134,17 @@ export class JobsController {
     return user.activeRole === UserRole.BUSINESS
       ? this.businessJobs.getContractForBusiness(user.id, id)
       : this.jobs.getContractForCreator(user.id, id);
+  }
+
+  @Post("contracts/:id/updates")
+  @ApiZodBody(postContractUpdateSchema)
+  @ApiOperation({ summary: "Post a progress update while the work is in progress" })
+  postUpdate(
+    @CurrentUser("id") userId: string,
+    @Param("id", idParam) id: string,
+    @Body(new ZodValidationPipe(postContractUpdateSchema)) body: PostContractUpdateInput,
+  ) {
+    return this.jobs.postUpdate(userId, id, body);
   }
 
   @Post("contracts/:id/deliveries")

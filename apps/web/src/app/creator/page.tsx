@@ -1,6 +1,6 @@
 "use client";
 
-import { type CreatorDashboard, formatFollowers, formatINR } from "@aurevia/shared";
+import { type CreatorDashboard, formatFollowers, formatINR, isNewJob } from "@aurevia/shared";
 import { format, formatDistanceToNowStrict } from "date-fns";
 import {
   ArrowRight,
@@ -10,16 +10,15 @@ import {
   Eye,
   MapPin,
   MessageCircle,
-  TrendingDown,
-  TrendingUp,
   UsersRound,
   Wallet,
-  type LucideIcon,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
-import { JobCard } from "@/components/jobs/job-card";
+import { SaveJobButton } from "@/components/creator-jobs/save-job-button";
+import { StatTile } from "@/components/dashboard/stat-tile";
+import { PublicJobCardView } from "@/components/jobs-board/public-job-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,6 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { env } from "@/config/env";
 import { useCreatorDashboard } from "@/lib/api/dashboard";
 import { usePortfolioScore } from "@/lib/api/portfolio";
+import { useSavedJobIds } from "@/lib/api/public-jobs";
 import { cn } from "@/lib/utils";
 
 import { homeCopy, pendingActionLabel } from "./copy";
@@ -119,11 +119,7 @@ export default function CreatorHomePage() {
           {data.jobsForYou.length === 0 ? (
             <p className="text-[13px] text-muted-foreground">{homeCopy.jobsForYouEmpty}</p>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {data.jobsForYou.map((job) => (
-                <JobCard key={job.id} job={job} />
-              ))}
-            </div>
+            <JobsForYou jobs={data.jobsForYou} />
           )}
         </CardContent>
       </Card>
@@ -360,99 +356,6 @@ function CompletionRing({ percent }: { percent: number }) {
   );
 }
 
-const TONES = {
-  primary: "bg-primary-soft text-primary-soft-foreground",
-  success: "bg-success-soft text-success-soft-foreground",
-  accent: "bg-accent-soft text-accent-soft-foreground",
-} as const;
-
-function StatTile({
-  href,
-  icon: Icon,
-  tone,
-  label,
-  value,
-  detail,
-  change,
-  changeLabel,
-  sparkline,
-  className,
-}: {
-  href: Route;
-  icon: LucideIcon;
-  tone: keyof typeof TONES;
-  label: string;
-  value: string;
-  detail?: string;
-  change?: number | null;
-  changeLabel?: string;
-  sparkline?: number[];
-  className?: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        "group flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-card p-4 transition duration-200 hover:-translate-y-0.5 hover:border-primary-border hover:shadow-lg hover:shadow-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0",
-        className,
-      )}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className={cn("flex size-9 items-center justify-center rounded-xl", TONES[tone])}>
-          <Icon className="size-4.5" aria-hidden="true" />
-        </span>
-        <ArrowRight
-          className="size-4 text-muted-foreground opacity-0 transition group-hover:opacity-100"
-          aria-hidden="true"
-        />
-      </div>
-      <p className="text-[12px] font-medium text-muted-foreground">{label}</p>
-      <p className="truncate font-display text-[24px] leading-7 font-bold text-foreground tabular-nums">
-        {value}
-      </p>
-      {sparkline ? <Sparkline values={sparkline} /> : null}
-      {change !== undefined && change !== null ? (
-        <p
-          className={cn(
-            "flex items-center gap-1 text-[12px] font-medium",
-            change >= 0 ? "text-success" : "text-destructive",
-          )}
-        >
-          {change >= 0 ? (
-            <TrendingUp className="size-3.5" aria-hidden="true" />
-          ) : (
-            <TrendingDown className="size-3.5" aria-hidden="true" />
-          )}
-          {change >= 0 ? "+" : "−"}
-          {Math.abs(change)}%
-          <span className="font-normal text-muted-foreground">{changeLabel}</span>
-        </p>
-      ) : detail ? (
-        <p className="truncate text-[12px] text-muted-foreground">{detail}</p>
-      ) : null}
-    </Link>
-  );
-}
-
-function Sparkline({ values }: { values: number[] }) {
-  const max = Math.max(1, ...values);
-  const step = 100 / Math.max(1, values.length - 1);
-  const points = values.map(
-    (v, i) => `${(i * step).toFixed(2)},${(28 - (v / max) * 26).toFixed(2)}`,
-  );
-  return (
-    <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="h-7 w-full" aria-hidden="true">
-      <polyline
-        points={points.join(" ")}
-        className="fill-none stroke-accent"
-        strokeWidth="2"
-        vectorEffect="non-scaling-stroke"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 function EarningsChart({ data }: { data: CreatorDashboard }) {
   const months = data.earningsByMonth;
   const max = Math.max(1, ...months.map((m) => m.paidPaise + m.pendingPaise));
@@ -574,5 +477,30 @@ function HomeSkeleton() {
       </div>
       <Skeleton className="h-64 w-full" />
     </div>
+  );
+}
+
+/** Matched jobs on the same card as the jobs board, with "New" badges and a Save bookmark. */
+function JobsForYou({ jobs }: { jobs: CreatorDashboard["jobsForYou"] }) {
+  const savedIds = useSavedJobIds(true);
+  return (
+    <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {jobs.map((job) => (
+        <li key={job.id}>
+          <PublicJobCardView
+            job={job}
+            href={`/creator/jobs/${job.id}`}
+            isNew={isNewJob(job.createdAt)}
+            action={
+              <SaveJobButton
+                jobId={job.id}
+                title={job.title}
+                saved={savedIds?.has(job.id) ?? false}
+              />
+            }
+          />
+        </li>
+      ))}
+    </ul>
   );
 }

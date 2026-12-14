@@ -26,6 +26,19 @@ export class PublicCreatorsController {
     return this.publicCreators.list(query);
   }
 
+  @Get("public/creators/:username/viewer")
+  @ApiOperation({
+    summary: "How the signed-in viewer relates to this creator (no view recorded)",
+    description:
+      "isSelf, role, connection status and canMessage. Anonymous callers get the logged-out state.",
+  })
+  viewer(
+    @Param("username", usernameParam) username: string,
+    @CurrentUser("id") viewerUserId?: string,
+  ) {
+    return this.publicCreators.viewerFor(username, viewerUserId);
+  }
+
   @Get("public/creators/:username")
   @ApiOperation({
     summary: "Public creator profile",

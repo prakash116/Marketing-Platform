@@ -17,9 +17,12 @@ export function WizardShell({
   steps,
   current,
   onJump,
+  title = onboardingCopy.title,
   children,
 }: {
   steps: WizardStep[];
+  /** Defaults to the creator wizard title. */
+  title?: string;
   current: number;
   onJump: (index: number) => void;
   children: ReactNode;
@@ -27,9 +30,7 @@ export function WizardShell({
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
       <div>
-        <h1 className="font-display text-[22px] leading-7 font-bold text-foreground">
-          {onboardingCopy.title}
-        </h1>
+        <h1 className="font-display text-[22px] leading-7 font-bold text-foreground">{title}</h1>
         <p className="mt-1 text-[13px] text-muted-foreground">
           {onboardingCopy.stepLabel(current + 1, steps.length)}
         </p>

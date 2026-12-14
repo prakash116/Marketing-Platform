@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-import type { ComponentPropsWithoutRef } from "react";
+import type { ComponentProps, ComponentPropsWithoutRef } from "react";
 
 /** Field box shared by inputs and composite fields (e.g. the phone input). */
 export const fieldClass = cn(
@@ -9,7 +9,8 @@ export const fieldClass = cn(
   "focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/15",
 );
 
-export function Input({ className, ...props }: ComponentPropsWithoutRef<"input">) {
+/** Accepts `ref` (React 19 passes it as a prop). */
+export function Input({ className, ...props }: ComponentProps<"input">) {
   return (
     <input
       className={cn(
@@ -23,7 +24,8 @@ export function Input({ className, ...props }: ComponentPropsWithoutRef<"input">
   );
 }
 
-export function Textarea({ className, ...props }: ComponentPropsWithoutRef<"textarea">) {
+/** Accepts `ref` (React 19 passes it as a prop). */
+export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
   return (
     <textarea
       className={cn(

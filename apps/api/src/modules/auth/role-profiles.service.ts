@@ -32,8 +32,16 @@ export class RoleProfilesService {
         where: { userId },
         select: { id: true, username: true, onboardingStep: true, status: true },
       }),
-      this.prisma.businessProfile.findUnique({ where: { userId }, select: { id: true } }),
+      this.prisma.businessProfile.findUnique({
+        where: { userId },
+        select: { id: true, deletedAt: true },
+      }),
     ]);
-    return { creator, business };
+    return {
+      creator,
+      business: business
+        ? { id: business.id, deletedAt: business.deletedAt?.toISOString() ?? null }
+        : null,
+    };
   }
 }

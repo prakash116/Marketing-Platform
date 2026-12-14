@@ -55,9 +55,6 @@ describe("MarketplacePreview", () => {
       "href",
       "/creators",
     );
-    expect(screen.getByRole("link", { name: "See open briefs" })).toHaveAttribute(
-      "href",
-      "/briefs",
-    );
+    expect(screen.getByRole("link", { name: "See open briefs" })).toHaveAttribute("href", "/jobs");
   });
 });

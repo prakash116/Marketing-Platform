@@ -88,7 +88,7 @@ export class EarningsService {
       const payout = c.payouts[0];
       return {
         contractId: c.id,
-        jobTitle: c.job.title,
+        jobTitle: c.job?.title ?? "Direct offer",
         grossPaise: payout?.grossPaise ?? c.agreedPaise,
         commissionPaise: payout?.commissionPaise ?? 0,
         tdsPaise: payout?.tdsPaise ?? 0,
@@ -116,7 +116,7 @@ export class EarningsService {
       rows.map((p) => ({
         id: p.id,
         contractId: p.contractId,
-        jobTitle: p.contract.job.title,
+        jobTitle: p.contract.job?.title ?? "Direct offer",
         grossPaise: p.grossPaise,
         commissionPaise: p.commissionPaise,
         tdsPaise: p.tdsPaise,
@@ -148,7 +148,7 @@ export class EarningsService {
     }
     return {
       payoutId: payout.id,
-      jobTitle: payout.contract.job.title,
+      jobTitle: payout.contract.job?.title ?? "Direct offer",
       businessName: payout.contract.business.businessName,
       grossPaise: payout.grossPaise,
       commissionPaise: payout.commissionPaise,

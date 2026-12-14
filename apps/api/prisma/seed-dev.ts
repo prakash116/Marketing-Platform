@@ -12,17 +12,21 @@
 import {
   computePaymentBreakdown,
   computePayoutBreakdown,
+  jobSlug,
   maskContactDetails,
   NotificationType,
+  slugifyBusinessName,
 } from "@aurevia/shared";
 import {
   type ApplicationStatus,
+  type BusinessAccountType,
   type ContractStatus,
   type Deliverable,
   type JobStatus,
   type Platform,
-  type Prisma,
+  Prisma,
   PrismaClient,
+  type VerificationStatus,
 } from "@prisma/client";
 import { ensureConversation } from "../src/modules/jobs/ensure-conversation";
 import { seed, seedAdmin, SETTINGS } from "./seed";
@@ -180,6 +184,178 @@ async function main(): Promise<void> {
 type City = { id: string; name: string };
 type Category = { id: string; name: string };
 
+type BusinessSpec = {
+  phone: string;
+  name: string;
+  accountType: BusinessAccountType;
+  categoryName: string;
+  cityIndex: number;
+  verification: VerificationStatus;
+  tagline: string;
+  about: string;
+  /** Left half-way through the wizard: DRAFT, no slug, no public page. */
+  incomplete?: boolean;
+  /** Deleted 5 days ago: still inside the 30-day restore window. */
+  softDeleted?: boolean;
+};
+
+type SeededBusiness = {
+  id: string;
+  userId: string;
+  businessName: string | null;
+  slug: string | null;
+  spec: BusinessSpec;
+};
+
+/** 6 businesses: 2 agencies, mixed verification, one mid-onboarding, one soft-deleted. */
+const BUSINESS_SPECS: BusinessSpec[] = [
+  {
+    phone: BUSINESS_1_PHONE,
+    name: "Spice Route Kitchen",
+    accountType: "BUSINESS",
+    categoryName: "Food & Restaurants",
+    cityIndex: 0,
+    verification: "VERIFIED",
+    tagline: "Regional Indian plates, slow-cooked",
+    about:
+      "A 60-cover restaurant serving regional Indian food from six states. We work with food creators on menu launches and festival specials.",
+  },
+  {
+    phone: BUSINESS_2_PHONE,
+    name: "Glow Beauty Studio",
+    accountType: "BUSINESS",
+    categoryName: "Beauty & Salon",
+    cityIndex: 1,
+    verification: "PENDING",
+    tagline: "Bridal, skin and spa under one roof",
+    about:
+      "A family-run salon and spa known for bridal makeovers. We hire beauty creators for reels, tutorials and studio visits.",
+  },
+  {
+    phone: "+919900000003",
+    name: "Pixel & Pepper Media",
+    accountType: "AGENCY",
+    categoryName: "Fashion",
+    cityIndex: 6,
+    verification: "VERIFIED",
+    tagline: "Creator campaigns for D2C brands",
+    about:
+      "An influencer agency running creator campaigns for fashion and lifestyle brands across India.",
+  },
+  {
+    phone: "+919900000004",
+    name: "Northstar Influence Co",
+    accountType: "AGENCY",
+    categoryName: "Fitness & Gym",
+    cityIndex: 7,
+    verification: "NONE",
+    tagline: "Fitness and wellness creator collabs",
+    about: "A boutique agency pairing gyms and wellness brands with local fitness creators.",
+  },
+  {
+    phone: "+919900000005",
+    name: "Chai Corner Cafe",
+    accountType: "BUSINESS",
+    categoryName: "Food & Restaurants",
+    cityIndex: 2,
+    verification: "NONE",
+    tagline: "",
+    about: "",
+    incomplete: true,
+  },
+  {
+    phone: "+919900000006",
+    name: "Urban Threads Boutique",
+    accountType: "BUSINESS",
+    categoryName: "Fashion",
+    cityIndex: 3,
+    verification: "REJECTED",
+    tagline: "Handloom, made modern",
+    about: "A small boutique selling handloom-based everyday wear.",
+    softDeleted: true,
+  },
+];
+
+async function upsertBusiness(
+  prisma: PrismaClient,
+  spec: BusinessSpec,
+  ctx: { cityId: string; categoryId: string | null; deletedAt: Date | null; index: number },
+): Promise<SeededBusiness> {
+  const user = await prisma.user.upsert({
+    where: { phone: spec.phone },
+    create: { phone: spec.phone, name: spec.name, roles: ["BUSINESS"], activeRole: "BUSINESS" },
+    update: {},
+  });
+  const city = await prisma.city.findUniqueOrThrow({ where: { id: ctx.cityId } });
+  const slug = spec.incomplete ? null : slugifyBusinessName(spec.name);
+  const complete: Prisma.BusinessProfileUncheckedUpdateInput = spec.incomplete
+    ? {
+        slug: null,
+        status: "DRAFT",
+        onboardingStep: 2,
+        onboardingCompletedAt: null,
+        completionPercent: 30,
+        tagline: null,
+        about: null,
+        website: null,
+        socials: Prisma.DbNull,
+        legalName: null,
+        gstin: null,
+        billingAddress: Prisma.DbNull,
+        invoiceEmail: null,
+        addressLine: null,
+      }
+    : {
+        slug,
+        status: "ACTIVE",
+        onboardingStep: 5,
+        onboardingCompletedAt: new Date(),
+        completionPercent: 100,
+        tagline: spec.tagline,
+        about: spec.about,
+        website: `https://${slug}.example.in`,
+        socials: { instagram: slug!.replace(/-/g, "") } satisfies Prisma.InputJsonValue,
+        foundedYear: 2012 + ctx.index,
+        teamSize: spec.accountType === "AGENCY" ? "T11_50" : "T2_10",
+        languages: ["en", "hi"],
+        // Private billing fields: invoices only, never on public routes.
+        legalName: `${spec.name} Pvt Ltd`,
+        gstin: `07AABCS${String(1000 + ctx.index)}Q1Z${ctx.index}`,
+        billingAddress: {
+          line1: `${12 + ctx.index}, Market Road`,
+          city: city.name,
+          state: city.state,
+          pincode: String(110001 + ctx.index),
+        } satisfies Prisma.InputJsonValue,
+        invoiceEmail: `accounts@${slug}.example.in`,
+        addressLine: `${12 + ctx.index}, Market Road, ${city.name}`,
+      };
+  const shared = {
+    businessName: spec.name,
+    accountType: spec.accountType,
+    categoryId: ctx.categoryId,
+    cityId: ctx.cityId,
+    state: city.state,
+    verificationStatus: spec.verification,
+    deletedAt: ctx.deletedAt,
+    deleteReason: ctx.deletedAt ? "Pausing marketing for now" : null,
+    anonymizedAt: null,
+    ...complete,
+  };
+  const profile = await prisma.businessProfile.upsert({
+    where: { userId: user.id },
+    create: { ...(shared as Prisma.BusinessProfileUncheckedCreateInput), userId: user.id },
+    update: shared,
+  });
+  return {
+    id: profile.id,
+    userId: user.id,
+    businessName: profile.businessName,
+    slug: profile.slug,
+    spec,
+  };
+}
+
 /**
  * 2 businesses, 6 open jobs between them, applications/invites in every status, a
  * conversation with a couple of messages for every one of those, and one contract per
@@ -199,63 +375,47 @@ async function seedBusinessesAndJobs(
   const { creators, cities, categories, adminId } = deps;
   const city = (i: number) => pick(cities, i).id;
 
-  const business1User = await prisma.user.upsert({
-    where: { phone: BUSINESS_1_PHONE },
-    create: {
-      phone: BUSINESS_1_PHONE,
-      name: "Spice Route Kitchen",
-      roles: ["BUSINESS"],
-      activeRole: "BUSINESS",
-    },
-    update: {},
-  });
-  const business1 = await prisma.businessProfile.upsert({
-    where: { userId: business1User.id },
-    create: {
-      userId: business1User.id,
-      businessName: "Spice Route Kitchen",
-      category: "Restaurant",
-      cityId: city(0),
-    },
-    update: { businessName: "Spice Route Kitchen", category: "Restaurant", cityId: city(0) },
-  });
-
-  const business2User = await prisma.user.upsert({
-    where: { phone: BUSINESS_2_PHONE },
-    create: {
-      phone: BUSINESS_2_PHONE,
-      name: "Glow Beauty Studio",
-      roles: ["BUSINESS"],
-      activeRole: "BUSINESS",
-    },
-    update: {},
-  });
-  const business2 = await prisma.businessProfile.upsert({
-    where: { userId: business2User.id },
-    create: {
-      userId: business2User.id,
-      businessName: "Glow Beauty Studio",
-      category: "Salon",
-      cityId: city(1),
-    },
-    update: { businessName: "Glow Beauty Studio", category: "Salon", cityId: city(1) },
-  });
-
-  // Rebuild from scratch: Conversation->Job is onDelete:SetNull (not cascade), so it has to be
-  // cleared explicitly or old rows would pile up, null-jobId, on every re-seed.
-  await prisma.conversation.deleteMany({
-    where: { businessId: { in: [business1.id, business2.id] } },
-  });
-  await prisma.job.deleteMany({ where: { businessId: { in: [business1.id, business2.id] } } });
-  await prisma.notification.deleteMany({
-    where: {
-      userId: { in: [business1User.id, business2User.id, ...creators.map((c) => c.userId)] },
-    },
-  });
-
   const now = Date.now();
   const days = (n: number) => new Date(now + n * 86_400_000);
   const categoryId = (name: string) => categories.find((c) => c.name === name)?.id;
+
+  const businesses: SeededBusiness[] = [];
+  for (const [i, spec] of BUSINESS_SPECS.entries()) {
+    businesses.push(
+      await upsertBusiness(prisma, spec, {
+        cityId: city(spec.cityIndex),
+        categoryId: categoryId(spec.categoryName) ?? null,
+        deletedAt: spec.softDeleted ? days(-5) : null,
+        index: i,
+      }),
+    );
+  }
+  const [business1, business2, agency1, agency2] = businesses as [
+    SeededBusiness,
+    SeededBusiness,
+    SeededBusiness,
+    SeededBusiness,
+    ...SeededBusiness[],
+  ];
+  const businessIds = businesses.map((b) => b.id);
+  const businessUserIds = businesses.map((b) => b.userId);
+
+  // Rebuild from scratch: Conversation->Job is onDelete:SetNull (not cascade), so it has to be
+  // cleared explicitly or old rows would pile up, null-jobId, on every re-seed. Offer contracts
+  // have no job, so contracts and offers are cleared by business too.
+  await prisma.conversation.deleteMany({ where: { businessId: { in: businessIds } } });
+  await prisma.contract.deleteMany({ where: { businessId: { in: businessIds } } });
+  await prisma.offer.deleteMany({ where: { businessId: { in: businessIds } } });
+  await prisma.shortlist.deleteMany({ where: { businessId: { in: businessIds } } });
+  await prisma.job.deleteMany({ where: { businessId: { in: businessIds } } });
+  await prisma.connection.deleteMany({
+    where: {
+      OR: [{ requesterId: { in: businessUserIds } }, { addresseeId: { in: businessUserIds } }],
+    },
+  });
+  await prisma.notification.deleteMany({
+    where: { userId: { in: [...businessUserIds, ...creators.map((c) => c.userId)] } },
+  });
 
   const job = (input: {
     businessId: string;
@@ -281,7 +441,7 @@ async function seedBusinessesAndJobs(
         categoryIds: input.categoryName
           ? ([categoryId(input.categoryName)].filter(Boolean) as string[])
           : [],
-        cityId: input.cityId ?? city(0),
+        cityId: input.cityId === undefined ? city(0) : input.cityId,
         budgetMinPaise: input.budgetMinPaise,
         budgetMaxPaise: input.budgetMaxPaise,
         creatorsNeeded: input.creatorsNeeded ?? 1,
@@ -465,28 +625,295 @@ async function seedBusinessesAndJobs(
     await seedContract(prisma, { ...plan, adminId });
   }
 
+  // ---- agency jobs: the remaining JobStatus values (DRAFT, CLOSED) + an open remote brief ----
+  const [a1, , a3] = await Promise.all([
+    job({
+      businessId: agency1.id,
+      title: "Festive lookbook reels for a D2C label",
+      description: "Three styling reels for a client's festive collection. Remote, ship-to-home.",
+      deliverables: ["INSTA_REEL", "INSTA_POST"],
+      status: "OPEN",
+      budgetMinPaise: 250_000,
+      budgetMaxPaise: 500_000,
+      creatorsNeeded: 3,
+      categoryName: "Fashion",
+      cityId: null,
+    }),
+    job({
+      businessId: agency1.id,
+      title: "Sneaker drop unboxing (draft)",
+      description: "Unboxing shorts for a sneaker drop; waiting on client sign-off.",
+      deliverables: ["YT_SHORT"],
+      status: "DRAFT",
+      budgetMinPaise: 150_000,
+      budgetMaxPaise: 300_000,
+      categoryName: "Fashion",
+    }),
+    job({
+      businessId: agency2.id,
+      title: "Gym opening week story takeover",
+      description: "Story takeover during a client's gym launch week.",
+      deliverables: ["INSTA_STORY"],
+      status: "CLOSED",
+      budgetMinPaise: 80_000,
+      budgetMaxPaise: 150_000,
+      categoryName: "Fitness & Gym",
+      cityId: city(7),
+      applyBy: days(-3),
+      deliverBy: days(10),
+    }),
+  ]);
+  await prisma.jobApplication.createMany({
+    data: [
+      { jobId: a1.id, creatorId: c(10).id, message: "Fashion is my niche!", quotePaise: 300_000 },
+      {
+        jobId: a1.id,
+        creatorId: c(16).id,
+        message: "Can turn this around in a week.",
+        quotePaise: 280_000,
+        status: "SHORTLISTED",
+      },
+      { jobId: a3.id, creatorId: c(17).id, message: "I train at that gym!", quotePaise: 90_000 },
+    ] satisfies Prisma.JobApplicationCreateManyInput[],
+  });
+  for (const creatorId of [c(10).id, c(16).id]) {
+    await ensureConversation(prisma, { jobId: a1.id, creatorId, businessId: agency1.id });
+  }
+  await prisma.savedJob.createMany({
+    data: [
+      { creatorId: hero.id, jobId: a1.id },
+      { creatorId: hero.id, jobId: j4.id },
+    ],
+    skipDuplicates: true,
+  });
+
+  // ---- direct offers: pending / accepted (→ contract with a rejected payment) / declined ----
+  const offer = (input: {
+    businessId: string;
+    creatorId: string;
+    title: string;
+    amountPaise: number;
+    status: "PENDING" | "ACCEPTED" | "DECLINED";
+  }) =>
+    prisma.offer.create({
+      data: {
+        businessId: input.businessId,
+        creatorId: input.creatorId,
+        title: input.title,
+        brief: `${input.title}. Shoot at your own pace; we share the product brief on accept.`,
+        deliverables: ["INSTA_REEL"],
+        amountPaise: input.amountPaise,
+        deliverBy: days(21),
+        message: "Loved your recent work, would be great to collaborate!",
+        status: input.status,
+        expiresAt: days(input.status === "PENDING" ? 6 : 2),
+        respondedAt: input.status === "PENDING" ? null : days(-1),
+      },
+    });
+  await offer({
+    businessId: business1.id,
+    creatorId: hero.id,
+    title: "Weekend brunch reel",
+    amountPaise: 180_000,
+    status: "PENDING",
+  });
+  await offer({
+    businessId: agency2.id,
+    creatorId: c(6).id,
+    title: "Protein bar taste-test reel",
+    amountPaise: 120_000,
+    status: "DECLINED",
+  });
+  const accepted = await offer({
+    businessId: agency1.id,
+    creatorId: c(10).id,
+    title: "Monsoon capsule styling reel",
+    amountPaise: 260_000,
+    status: "ACCEPTED",
+  });
+  const offerContract = await prisma.contract.create({
+    data: {
+      offerId: accepted.id,
+      creatorId: c(10).id,
+      businessId: agency1.id,
+      agreedPaise: accepted.amountPaise,
+      deliverBy: accepted.deliverBy,
+      status: "AWAITING_PAYMENT",
+    },
+  });
+  const rejectedBreakdown = computePaymentBreakdown(accepted.amountPaise, RATES);
+  await prisma.payment.create({
+    data: {
+      contractId: offerContract.id,
+      payerBusinessId: agency1.id,
+      amountPaise: rejectedBreakdown.amountPaise,
+      gstPaise: rejectedBreakdown.gstPaise,
+      platformFeePaise: rejectedBreakdown.platformFeePaise,
+      totalPaise: rejectedBreakdown.totalPaise,
+      utr: `SEEDREJ${offerContract.id.slice(-8).toUpperCase()}`,
+      status: "REJECTED",
+      rejectionReason: "UTR not found in our bank statement. Please re-check and resubmit.",
+      verifiedById: adminId,
+    },
+  });
+  await prisma.notification.create({
+    data: {
+      userId: agency1.userId,
+      type: NotificationType.PAYMENT_REJECTED,
+      title: "Payment could not be verified",
+      body: "UTR not found in our bank statement. Please re-check and resubmit.",
+      link: `/business/contracts/${offerContract.id}`,
+    },
+  });
+  await prisma.conversation.create({
+    data: { creatorId: c(10).id, businessId: agency1.id, contractId: offerContract.id },
+  });
+
+  // ---- reviews both ways on the finished contracts ----
+  const finished = await prisma.contract.findMany({
+    where: { businessId: { in: businessIds }, status: { in: ["APPROVED", "PAID_OUT"] } },
+  });
+  for (const [i, done] of finished.entries()) {
+    await prisma.contractReview.create({
+      data: {
+        contractId: done.id,
+        creatorId: done.creatorId,
+        businessId: done.businessId,
+        rating: 5 - (i % 2),
+        text: "On time, great energy on camera and easy to brief.",
+      },
+    });
+    await prisma.businessReview.create({
+      data: {
+        contractId: done.id,
+        creatorId: done.creatorId,
+        businessId: done.businessId,
+        rating: 4 + (i % 2),
+        text: "Clear brief, quick feedback and paid without chasing.",
+      },
+    });
+  }
+  await refreshRatings(prisma, {
+    creatorIds: finished.map((f) => f.creatorId),
+    businessIds: finished.map((f) => f.businessId),
+  });
+
+  // ---- shortlists ----
+  await prisma.shortlist.create({
+    data: {
+      businessId: business1.id,
+      name: "Winter menu shortlist",
+      items: {
+        create: [
+          { creatorId: c(2).id, note: "Great food close-ups" },
+          { creatorId: c(3).id },
+          { creatorId: hero.id, note: "Worked with us before" },
+        ],
+      },
+    },
+  });
+  await prisma.shortlist.create({
+    data: {
+      businessId: agency1.id,
+      name: "Festive roster",
+      items: { create: [{ creatorId: c(10).id }, { creatorId: c(16).id }] },
+    },
+  });
+
+  // ---- connections (user ↔ user): accepted / pending both directions / declined ----
+  await prisma.connection.createMany({
+    data: [
+      {
+        requesterId: business1.userId,
+        addresseeId: hero.userId,
+        status: "ACCEPTED",
+        message: "Let's stay in touch for future launches.",
+        respondedAt: days(-10),
+      },
+      {
+        requesterId: agency1.userId,
+        addresseeId: c(2).userId,
+        status: "PENDING",
+        message: "We run fashion campaigns, would love to connect.",
+      },
+      {
+        requesterId: c(4).userId,
+        addresseeId: business2.userId,
+        status: "PENDING",
+        message: "Big fan of the studio!",
+      },
+      {
+        requesterId: agency2.userId,
+        addresseeId: c(6).userId,
+        status: "DECLINED",
+        respondedAt: days(-2),
+      },
+    ],
+  });
+
+  const webUrl = process.env.WEB_URL ?? "http://localhost:3000";
+  const openJobs = await prisma.job.findMany({
+    where: { businessId: { in: businessIds }, status: "OPEN" },
+    select: { id: true, title: true },
+  });
+  const describe = (b: SeededBusiness): string => {
+    const tags = [
+      b.spec.accountType === "AGENCY" ? "agency" : "business",
+      b.spec.verification.toLowerCase(),
+      b.spec.incomplete ? "onboarding incomplete" : null,
+      b.spec.softDeleted ? "soft-deleted, restorable" : null,
+    ].filter(Boolean);
+    const page = b.slug && !b.spec.softDeleted ? ` ${webUrl}/b/${b.slug}` : "";
+    return `${b.businessName} (${tags.join(", ")})${page}`;
+  };
+
   return [
     {
       role: "ADMIN",
       phone: process.env.SEED_ADMIN_PHONE ?? "+919999999993",
-      note: "verify payments, pay out",
+      note: "verify payments, pay out (pnpm --filter @aurevia/api admin:dev)",
     },
-    {
-      role: "BUSINESS",
-      phone: BUSINESS_1_PHONE,
-      note: `${business1.businessName} — owns jobs/contracts on the restaurant side`,
-    },
-    {
-      role: "BUSINESS",
-      phone: BUSINESS_2_PHONE,
-      note: `${business2.businessName} — owns jobs/contracts on the salon side`,
-    },
+    ...businesses.map((b) => ({ role: "BUSINESS", phone: b.spec.phone, note: describe(b) })),
     {
       role: "CREATOR",
       phone: HERO_CREATOR_PHONE,
-      note: `${hero.name} — has an active contract, chat and earnings history`,
+      note: `${hero.name} — active contract, pending offer, connection, saved jobs`,
     },
+    ...openJobs.map((j) => ({
+      role: "JOB",
+      phone: "(public)",
+      note: `${webUrl}/jobs/${jobSlug(j.id, j.title)}`,
+    })),
   ];
+}
+
+/** Recompute the denormalised rating caches the review service keeps up to date. */
+async function refreshRatings(
+  prisma: PrismaClient,
+  ids: { creatorIds: string[]; businessIds: string[] },
+): Promise<void> {
+  for (const creatorId of new Set(ids.creatorIds)) {
+    const agg = await prisma.contractReview.aggregate({
+      where: { creatorId },
+      _avg: { rating: true },
+      _count: true,
+    });
+    await prisma.creatorProfile.update({
+      where: { id: creatorId },
+      data: { ratingAvg: agg._avg.rating ?? 0, ratingCount: agg._count },
+    });
+  }
+  for (const businessId of new Set(ids.businessIds)) {
+    const agg = await prisma.businessReview.aggregate({
+      where: { businessId },
+      _avg: { rating: true },
+      _count: true,
+    });
+    await prisma.businessProfile.update({
+      where: { id: businessId },
+      data: { ratingAvg: agg._avg.rating ?? 0, ratingCount: agg._count },
+    });
+  }
 }
 
 /**

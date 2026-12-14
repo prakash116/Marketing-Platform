@@ -1,0 +1,102 @@
+import type { PublicBusinessProfile } from "@aurevia/shared";
+
+/** A fully populated public business profile for component tests. */
+export const fullProfile: PublicBusinessProfile = {
+  id: "b1",
+  slug: "spice-route",
+  businessName: "Spice Route",
+  accountType: "BUSINESS",
+  accountTypeLabel: "Business",
+  logoUrl: "https://cdn.example/logo.png",
+  coverUrl: "https://cdn.example/cover.png",
+  tagline: "Jaipur's favourite thali",
+  about: "We cook.\nWe cater.",
+  category: "Food",
+  city: { name: "Jaipur", state: "Rajasthan" },
+  website: "https://www.spiceroute.in/menu/",
+  socials: { instagram: "spiceroute", youtube: "", x: "https://x.com/spiceroute" },
+  foundedYear: 2015,
+  teamSize: "T2_10",
+  teamSizeLabel: "2–10",
+  languages: ["hi", "en", "zz"],
+  isVerified: true,
+  stats: { jobsPosted: 12, creatorsHired: 7, rating: { average: 4.6, count: 3 } },
+  openJobs: [
+    {
+      id: "j1",
+      title: "Diwali reel",
+      budgetMinPaise: 500_000,
+      budgetMaxPaise: 500_000,
+      deliverables: ["INSTA_REEL"],
+      applyBy: "2026-12-30T18:29:59.000Z",
+      cityName: "Jaipur",
+    },
+    {
+      id: "j2",
+      title: "Menu shoot",
+      budgetMinPaise: 200_000,
+      budgetMaxPaise: 400_000,
+      deliverables: [],
+      applyBy: "2027-01-10T18:29:59.000Z",
+      cityName: null,
+    },
+  ],
+  collaborations: [
+    {
+      creator: { name: "Riya", username: "riya", avatarUrl: "https://cdn.example/r.png" },
+      title: "Holi campaign",
+      completedAt: "2026-03-20T00:00:00.000Z",
+    },
+    {
+      creator: { name: "Anon", username: null, avatarUrl: null },
+      title: "Teaser",
+      completedAt: "2026-05-01T00:00:00.000Z",
+    },
+  ],
+  reviews: [
+    {
+      rating: 5,
+      text: "Paid on time.",
+      createdAt: "2026-06-01T00:00:00.000Z",
+      creator: { name: "Riya", username: "riya", avatarUrl: null },
+    },
+    {
+      rating: 3,
+      text: null,
+      createdAt: "2026-07-01T00:00:00.000Z",
+      creator: { name: "Anon", username: null, avatarUrl: null },
+    },
+  ],
+  connections: 5,
+  connectionsPreview: [
+    { name: "Riya", username: "riya", avatarUrl: null },
+    { name: "Anon", username: null, avatarUrl: "https://cdn.example/a.png" },
+  ],
+  sections: { openJobs: true, collaborations: true, connections: true, stats: true },
+  viewer: { isSelf: false, role: "anonymous", connectionStatus: "none", canMessage: false },
+};
+
+/** The same business with every optional field empty and every section hidden. */
+export const bareProfile: PublicBusinessProfile = {
+  ...fullProfile,
+  logoUrl: null,
+  coverUrl: null,
+  tagline: null,
+  about: null,
+  category: null,
+  city: null,
+  website: null,
+  socials: {},
+  foundedYear: null,
+  teamSize: null,
+  teamSizeLabel: null,
+  languages: [],
+  isVerified: false,
+  stats: { jobsPosted: 0, creatorsHired: 0, rating: null },
+  openJobs: [],
+  collaborations: [],
+  reviews: [],
+  connections: 0,
+  connectionsPreview: [],
+  sections: { openJobs: false, collaborations: false, connections: false, stats: false },
+};

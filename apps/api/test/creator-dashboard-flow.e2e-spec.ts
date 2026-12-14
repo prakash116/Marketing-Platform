@@ -299,7 +299,7 @@ describe("Creator dashboard: full flow (e2e)", () => {
       .get("/api/v1/notifications")
       .set(bearer(businessToken))
       .expect(200);
-    expect(confirmed.body.data.map((n: { type: string }) => n.type)).toContain("PAYMENT_CONFIRMED");
+    expect(confirmed.body.data.map((n: { type: string }) => n.type)).toContain("PAYMENT_VERIFIED");
   });
 
   it("an already-verified payment cannot be verified again", async () => {

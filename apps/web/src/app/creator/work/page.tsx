@@ -36,7 +36,7 @@ export default function MyWorkPage() {
                 <CardContent className="flex items-center justify-between gap-3 p-4">
                   <div className="min-w-0">
                     <p className="truncate text-[14px] font-semibold text-foreground">
-                      {contract.job.title}
+                      {contract.title}
                     </p>
                     <p className="truncate text-[12px] text-muted-foreground">
                       {contract.business.businessName} · {formatINR(contract.agreedPaise)} ·{" "}

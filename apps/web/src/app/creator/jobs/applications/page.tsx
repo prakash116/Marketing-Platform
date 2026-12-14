@@ -1,16 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { toast } from "sonner";
 
+import { CreatorJobsTabs } from "@/components/creator-jobs/jobs-tabs";
 import { StatusBadge } from "@/components/jobs/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMyApplications, useWithdrawApplication } from "@/lib/api/jobs";
 
-import { applicationsCopy, jobsPageCopy } from "../copy";
+import { applicationsCopy } from "../copy";
 
 export default function MyApplicationsPage() {
   const { data, isLoading } = useMyApplications();
@@ -22,19 +21,7 @@ export default function MyApplicationsPage() {
         {applicationsCopy.title}
       </h1>
 
-      <Tabs value="applications">
-        <TabsList>
-          <TabsTrigger value="browse" asChild>
-            <Link href="/creator/jobs">{jobsPageCopy.tabBrowse}</Link>
-          </TabsTrigger>
-          <TabsTrigger value="applications" asChild>
-            <Link href="/creator/jobs/applications">{jobsPageCopy.tabApplications}</Link>
-          </TabsTrigger>
-          <TabsTrigger value="invites" asChild>
-            <Link href="/creator/jobs/invites">{jobsPageCopy.tabInvites}</Link>
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <CreatorJobsTabs value="applications" />
 
       {isLoading ? (
         <div className="flex flex-col gap-2">

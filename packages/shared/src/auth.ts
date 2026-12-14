@@ -32,6 +32,38 @@ export type AddRoleInput = z.infer<typeof addRoleSchema>;
 export const activeRoleSchema = z.object({ role: anyRole });
 export type ActiveRoleInput = z.infer<typeof activeRoleSchema>;
 
+// ---------- account (settings) ----------
+
+export const ACCOUNT_LIMITS = { nameMax: 80, emailMax: 254 } as const;
+
+/** Changing the sign-in email: a 6-digit code is mailed to the new address and must be typed back. */
+export const EMAIL_CHANGE = {
+  codeTtlSeconds: 10 * 60,
+  resendSeconds: 60,
+  perHour: 5,
+  maxWrongAttempts: 5,
+} as const;
+
+export const updateAccountSchema = z
+  .object({ name: z.string().trim().min(1).max(ACCOUNT_LIMITS.nameMax) })
+  .strip();
+export type UpdateAccountInput = z.infer<typeof updateAccountSchema>;
+
+export const requestEmailChangeSchema = z
+  .object({ email: z.email().trim().toLowerCase().max(ACCOUNT_LIMITS.emailMax) })
+  .strip();
+export type RequestEmailChangeInput = z.infer<typeof requestEmailChangeSchema>;
+
+export const verifyEmailChangeSchema = z.object({ code: otpCodeSchema }).strip();
+export type VerifyEmailChangeInput = z.infer<typeof verifyEmailChangeSchema>;
+
+export interface EmailChangeRequested {
+  /** The new address the code was sent to (not saved until verified). */
+  email: string;
+  expiresInSeconds: number;
+  resendInSeconds: number;
+}
+
 // ---------- responses ----------
 
 export interface SendOtpResponse {
@@ -47,7 +79,8 @@ export interface MeProfiles {
     onboardingStep: number;
     status: string;
   } | null;
-  business: { id: string } | null;
+  /** `deletedAt` is set once the business is soft-deleted (restorable for 30 days). */
+  business: { id: string; deletedAt: string | null } | null;
 }
 
 export interface MeResponse {

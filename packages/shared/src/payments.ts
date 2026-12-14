@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { type ContractStatus } from "./jobs";
 import { cuidSchema, cursorQuerySchema, enumValues } from "./schemas";
 
 export const PaymentStatus = {
@@ -231,12 +232,131 @@ export function buildUpiLink(input: {
 }
 
 /** What a business sees on the "pay for this contract" page. */
+/** One UTR submission for a contract (a rejected one can be followed by a fresh attempt). */
+export interface PaymentAttemptView {
+  id: string;
+  utr: string;
+  status: PaymentStatus;
+  rejectionReason: string | null;
+  createdAt: string;
+}
+
 export interface PaymentPageView {
   contractId: string;
+  /** Job or offer title. */
   jobTitle: string;
+  creatorName: string;
+  contractStatus: ContractStatus;
+  /** Most recent UTR submission, if any: drives the status banner and resubmit flow. */
+  latestPayment: PaymentAttemptView | null;
+  /** GST invoice, once the payment is verified. */
+  invoice: { id: string; number: string } | null;
   breakdown: PaymentBreakdown;
   companyUpiId: string;
   companyUpiName: string;
   /** `upi://pay?...` deep link a UPI app can open directly. */
   upiLink: string;
+  /** Same string, for rendering as a QR code. */
+  qrData: string;
+  /** CGST/SGST vs IGST, from the business state vs the platform state. */
+  gstSplit: GstSplit;
+}
+
+// ---------------------------------------------------------------------------------------------
+// T9: GST split + business payment/invoice lists
+// ---------------------------------------------------------------------------------------------
+
+export interface GstSplit {
+  /** INTRA = same state (CGST + SGST), INTER = different or unknown state (IGST). */
+  mode: "INTRA" | "INTER";
+  cgstPaise: number;
+  sgstPaise: number;
+  igstPaise: number;
+}
+
+/**
+ * Split the GST between CGST/SGST (same state as the platform) or IGST (everything else).
+ * Paise stay exact: CGST takes the floor half, SGST the remainder.
+ */
+export function splitGst(
+  gstPaise: number,
+  buyerState: string | null | undefined,
+  companyState: string,
+): GstSplit {
+  const intra =
+    !!buyerState && buyerState.trim().toLowerCase() === companyState.trim().toLowerCase();
+  if (!intra) return { mode: "INTER", cgstPaise: 0, sgstPaise: 0, igstPaise: gstPaise };
+  const cgstPaise = Math.floor(gstPaise / 2);
+  return { mode: "INTRA", cgstPaise, sgstPaise: gstPaise - cgstPaise, igstPaise: 0 };
+}
+
+export const businessPaymentListQuerySchema = cursorQuerySchema.extend({
+  status: z.enum(["SUBMITTED", "VERIFIED", "REJECTED"]).optional(),
+});
+export type BusinessPaymentListQuery = z.infer<typeof businessPaymentListQuerySchema>;
+
+export interface BusinessPaymentView {
+  id: string;
+  contractId: string;
+  title: string;
+  creatorName: string;
+  totalPaise: number;
+  utr: string;
+  status: "SUBMITTED" | "VERIFIED" | "REJECTED";
+  /** The GST invoice raised when this payment was verified. */
+  invoiceId: string | null;
+  rejectionReason: string | null;
+  /** True when this payment was rejected and the contract is back awaiting payment. */
+  canResubmit: boolean;
+  createdAt: string;
+}
+
+export const invoiceListQuerySchema = cursorQuerySchema;
+export type InvoiceListQuery = z.infer<typeof invoiceListQuerySchema>;
+
+export interface BusinessInvoiceView {
+  id: string;
+  number: string;
+  contractId: string;
+  title: string;
+  creatorName: string;
+  totalPaise: number;
+  createdAt: string;
+}
+
+// ---------------------------------------------------------------------------------------------
+// T12: spend report
+// ---------------------------------------------------------------------------------------------
+
+export const SPEND_GROUP_BYS = ["month", "creator", "job"] as const;
+export type SpendGroupBy = (typeof SPEND_GROUP_BYS)[number];
+
+export const spendReportQuerySchema = z
+  .object({
+    from: z.coerce.date().optional(),
+    to: z.coerce.date().optional(),
+    groupBy: z.enum(SPEND_GROUP_BYS).default("month"),
+  })
+  .strip()
+  .refine((q) => !q.from || !q.to || q.from.getTime() <= q.to.getTime(), {
+    message: "from must be before to",
+    path: ["to"],
+  });
+export type SpendReportQuery = z.infer<typeof spendReportQuerySchema>;
+
+export interface SpendReportRow {
+  /** Month `YYYY-MM`, creator id or job/offer id, depending on groupBy. */
+  key: string;
+  /** Month, creator display name or job title. */
+  label: string;
+  payments: number;
+  spendPaise: number;
+}
+
+export interface SpendReport {
+  groupBy: SpendGroupBy;
+  from: string | null;
+  to: string | null;
+  rows: SpendReportRow[];
+  totalPaise: number;
 }

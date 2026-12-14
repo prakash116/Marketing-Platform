@@ -1,17 +1,27 @@
-/** User-facing strings for `/creator/jobs`, `/creator/jobs/applications`, `/creator/jobs/invites`
- *  and `/creator/jobs/[id]`. */
+/** User-facing strings for `/creator/jobs`, `/creator/jobs/applications`, `/creator/jobs/invites`,
+ *  `/creator/jobs/saved` and `/creator/jobs/[id]`. */
 export const jobsPageCopy = {
   title: "Find jobs",
-  searchPlaceholder: "Search jobs…",
-  anyCity: "Any city",
-  anyCategory: "Any category",
-  sortNewest: "Newest",
-  sortBudget: "Highest budget",
   tabBrowse: "Browse",
+  tabSaved: "Saved",
   tabApplications: "My applications",
   tabInvites: "Invites",
-  empty: "No jobs match your filters right now.",
+  tabOffers: "Offers",
+  tabOffersPending: (n: number) => `Offers, ${n} waiting for your answer`,
+};
+
+export const savedJobsCopy = {
+  save: (title: string) => `Save “${title}”`,
+  unsave: (title: string) => `Remove “${title}” from saved jobs`,
+  saveFailed: "Couldn't update your saved jobs. Try again.",
+  emptyTitle: "No saved jobs yet",
+  emptyBody: "Tap the bookmark on any job to keep it here for later.",
+  browse: "Browse jobs",
+  closed: "No longer open",
+  savedAgo: (ago: string) => `Saved ${ago}`,
   loadMore: "Load more",
+  error: "Couldn't load your saved jobs.",
+  retry: "Try again",
 };
 
 export const applicationsCopy = {

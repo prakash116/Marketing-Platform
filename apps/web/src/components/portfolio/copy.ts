@@ -10,7 +10,10 @@ export const heroCopy = {
   connect: "Connect",
   requestSent: "Request sent",
   connected: "Connected",
+  connectFailed: "Couldn't send the request. Try again.",
+  connectSent: (name: string) => `Request sent to ${name}.`,
   message: "Message",
+  messageNamed: (name: string) => `Message ${name}`,
   loginToHire: "Log in to hire",
   stats: {
     followers: "Followers",

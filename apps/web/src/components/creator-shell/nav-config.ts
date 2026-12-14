@@ -1,24 +1,22 @@
 import {
   Bell,
-  LayoutPanelLeft,
   Briefcase,
   ClipboardList,
+  Handshake,
   Home,
+  LayoutPanelLeft,
   MessageCircle,
   Settings,
   ShieldCheck,
+  Star,
   User,
   Wallet,
-  type LucideIcon,
 } from "lucide-react";
 
-import type { Route } from "next";
+import { type NavItem } from "@/lib/nav";
 
-export interface CreatorNavItem {
-  label: string;
-  href: Route;
-  icon: LucideIcon;
-}
+export { isNavActive } from "@/lib/nav";
+export type CreatorNavItem = NavItem;
 
 /** Full list for the sidebar (≥1024px). */
 export const creatorNavItems: CreatorNavItem[] = [
@@ -26,7 +24,9 @@ export const creatorNavItems: CreatorNavItem[] = [
   { label: "My work", href: "/creator/work", icon: ClipboardList },
   { label: "Jobs", href: "/creator/jobs", icon: Briefcase },
   { label: "Messages", href: "/creator/messages", icon: MessageCircle },
+  { label: "Connections", href: "/creator/connections", icon: Handshake },
   { label: "Earnings", href: "/creator/earnings", icon: Wallet },
+  { label: "Reviews", href: "/creator/reviews", icon: Star },
   { label: "Notifications", href: "/creator/notifications", icon: Bell },
   { label: "Profile", href: "/creator/profile", icon: User },
   { label: "Portfolio", href: "/creator/portfolio", icon: LayoutPanelLeft },
@@ -42,9 +42,3 @@ export const creatorBottomNavItems: CreatorNavItem[] = [
   { label: "Earnings", href: "/creator/earnings", icon: Wallet },
   { label: "Profile", href: "/creator/profile", icon: User },
 ];
-
-/** Home (`/creator`) is active only on an exact match; every other item by prefix. */
-export function isNavActive(pathname: string, href: string): boolean {
-  if (href === "/creator") return pathname === href;
-  return pathname === href || pathname.startsWith(`${href}/`);
-}

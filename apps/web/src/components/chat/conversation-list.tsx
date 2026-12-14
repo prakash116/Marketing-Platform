@@ -14,11 +14,15 @@ export function ConversationList({
   isLoading,
   activeId,
   onSelect,
+  emptyTitle = chatCopy.noConversations,
+  emptyHint = chatCopy.noConversationsHint,
 }: {
   conversations: ConversationListItem[];
   isLoading: boolean;
   activeId: string | null;
   onSelect: (id: string) => void;
+  emptyTitle?: string;
+  emptyHint?: string;
 }) {
   if (isLoading) {
     return (
@@ -33,8 +37,8 @@ export function ConversationList({
   if (conversations.length === 0) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-1 p-6 text-center">
-        <p className="text-[14px] font-semibold text-foreground">{chatCopy.noConversations}</p>
-        <p className="text-[12.5px] text-muted-foreground">{chatCopy.noConversationsHint}</p>
+        <p className="text-[14px] font-semibold text-foreground">{emptyTitle}</p>
+        <p className="text-[12.5px] text-muted-foreground">{emptyHint}</p>
       </div>
     );
   }

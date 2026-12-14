@@ -1,5 +1,7 @@
 import { Module } from "@nestjs/common";
 import { ConfigService } from "../../config/config.service";
+import { AccountController } from "./account.controller";
+import { AccountService } from "./account.service";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
 import { Msg91OtpProvider } from "./otp/msg91-otp.provider";
@@ -11,7 +13,7 @@ import { RoleProfilesService } from "./role-profiles.service";
 import { TokenService } from "./token.service";
 
 @Module({
-  controllers: [AuthController],
+  controllers: [AuthController, AccountController],
   providers: [
     OtpStore,
     StaticOtpProvider,
@@ -29,6 +31,7 @@ import { TokenService } from "./token.service";
     TokenService,
     RoleProfilesService,
     AuthService,
+    AccountService,
   ],
   exports: [TokenService, RoleProfilesService],
 })

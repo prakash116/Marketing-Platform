@@ -82,6 +82,14 @@ export class AuthController {
     return this.auth.logout(user, meta);
   }
 
+  @Post("logout-all")
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Revoke every session of the current user (all devices)" })
+  logoutAll(@CurrentUser() user: AuthUser, @Meta() meta: RequestMeta) {
+    return this.auth.logoutAll(user, meta);
+  }
+
   @Get("me")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Current user with roles, activeRole and existing profiles" })

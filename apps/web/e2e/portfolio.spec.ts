@@ -265,7 +265,8 @@ test("a business invites the creator from a rate-card row", async ({ browser, re
 
   await page.getByRole("button", { name: "Hire for Instagram Reel" }).click();
   await expect(page.getByText("Hire Pia Portfolio")).toBeVisible();
-  await page.getByRole("radio").first().check();
+  // The dialog opens on "Invite to a job"; pick the job inside the "Which job?" group.
+  await page.getByRole("group", { name: "Which job?" }).getByRole("radio").first().check();
   await page.getByRole("button", { name: "Send invite" }).click();
   await expect(page.getByText("Invite sent")).toBeVisible();
   await context.close();

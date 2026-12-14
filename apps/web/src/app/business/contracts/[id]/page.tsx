@@ -1,258 +1,485 @@
 "use client";
 
-import { formatINR } from "@aurevia/shared";
+import {
+  CONTRACT_TRANSITIONS,
+  JOB_LIMITS,
+  deliverableLabel,
+  formatINRCompact,
+  formatISTDate,
+  type ContractView,
+  type DeliveryView,
+} from "@aurevia/shared";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  BadgeCheck,
+  Ban,
+  ExternalLink,
+  MessageSquare,
+  MoreHorizontal,
+} from "lucide-react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { toast } from "sonner";
 
+import { MessageButton } from "@/components/chat/message-button";
+import {
+  ContractActionDialog,
+  type ContractDialogKind,
+} from "@/components/contracts/contract-dialogs";
+import { contractDetailCopy as copy, contractStatusLabel } from "@/components/contracts/copy";
+import { MediaGrid } from "@/components/contracts/media-grid";
+import { PaymentSection } from "@/components/contracts/payment-section";
+import { ReviewForm, StarsReadOnly } from "@/components/contracts/review-form";
+import { UpdatesList } from "@/components/contracts/updates-list";
 import { ContractTimeline } from "@/components/jobs/contract-timeline";
-import { DeliveryCard } from "@/components/jobs/delivery-card";
 import { StatusBadge } from "@/components/jobs/status-badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { FieldError, FieldLabel, Input, Textarea } from "@/components/ui/input";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useReviewDelivery } from "@/lib/api/business";
+import { useContractReviews } from "@/lib/api/contracts";
 import { useContract } from "@/lib/api/jobs";
-import { useImageUpload } from "@/lib/api/media";
-import { usePaymentPage, useSubmitPayment } from "@/lib/api/payments";
+import { cn, initials } from "@/lib/utils";
 
-import { contractDetailCopy, paymentCopy, reviewCopy } from "../../copy";
+import type { Route } from "next";
+import type { ReactNode } from "react";
 
-import type { DeliveryView, ReviewDeliveryInput } from "@aurevia/shared";
+const BRIEF_PREVIEW = 320;
+const REVIEWABLE = new Set(["APPROVED", "PAYOUT_PENDING", "PAID_OUT"]);
 
-export default function BusinessContractDetailPage() {
-  const { id } = useParams<{ id: string }>();
-  const { data: contract, isLoading } = useContract(id);
-
-  if (isLoading || !contract) {
-    return (
-      <div className="mx-auto flex max-w-2xl flex-col gap-4">
-        <Skeleton className="h-8 w-2/3" />
-        <Skeleton className="h-40 w-full" />
-      </div>
-    );
-  }
-
+function Section({
+  id,
+  title,
+  children,
+  className,
+}: {
+  id: string;
+  title: string;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-5">
-      <div className="flex items-start justify-between gap-3">
+    <section
+      aria-labelledby={id}
+      className={cn("rounded-2xl border border-border bg-card p-4 sm:p-5", className)}
+    >
+      <h2 id={id} className="mb-3 text-[15px] font-semibold text-foreground">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function Delivery({ delivery, showFeedback }: { delivery: DeliveryView; showFeedback: boolean }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-[12px] text-muted-foreground">
+        {copy.deliveredOn(formatISTDate(delivery.createdAt))}
+      </p>
+      {delivery.note ? (
         <div>
-          <p className="text-[13px] font-medium text-muted-foreground">
-            {contract.creator.displayName ?? contract.creator.username}
+          <p className="sr-only">{copy.note}</p>
+          <p className="text-[14px] leading-5 whitespace-pre-line text-foreground">
+            {delivery.note}
           </p>
-          <h1 className="font-display text-[20px] leading-7 font-bold text-foreground">
-            {contract.job.title}
-          </h1>
         </div>
-        <StatusBadge status={contract.status} />
-      </div>
-
-      {contract.status === "AWAITING_PAYMENT" ? (
-        <PaymentSection contractId={id} />
-      ) : contract.status === "DELIVERED" ? (
-        <ReviewSection contractId={id} delivery={contract.deliveries[0]} />
-      ) : (
-        <Card>
-          <CardContent className="p-5">
-            <h2 className="mb-3 text-[15px] font-semibold text-foreground">
-              {contractDetailCopy.status}
-            </h2>
-            <ContractTimeline timeline={contract.timeline} currentStatus={contract.status} />
-          </CardContent>
-        </Card>
-      )}
-
-      {contract.deliveries.length > 0 && contract.status !== "DELIVERED" ? (
-        <div>
-          <h2 className="mb-2 text-[15px] font-semibold text-foreground">
-            {contractDetailCopy.deliveryHistory}
-          </h2>
-          <div className="flex flex-col gap-2">
-            {contract.deliveries.map((delivery) => (
-              <DeliveryCard key={delivery.id} delivery={delivery} />
-            ))}
-          </div>
+      ) : null}
+      {delivery.links.length ? (
+        <ul className="flex flex-col gap-1" aria-label={copy.links}>
+          {delivery.links.map((link) => (
+            <li key={link}>
+              <a
+                href={link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex max-w-full items-center gap-1.5 text-[13px] font-medium text-primary hover:underline"
+              >
+                <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{link}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <MediaGrid media={delivery.media} alt={copy.imageAlt} processing={copy.processing} />
+      {showFeedback && delivery.feedback ? (
+        <div className="rounded-xl bg-warning-soft p-3">
+          <p className="text-[12px] font-semibold text-warning-soft-foreground">{copy.feedback}</p>
+          <p className="mt-0.5 text-[13px] whitespace-pre-line text-warning-soft-foreground">
+            {delivery.feedback}
+          </p>
         </div>
       ) : null}
     </div>
   );
 }
 
-function PaymentSection({ contractId }: { contractId: string }) {
-  const { data: page, isLoading } = usePaymentPage(contractId);
-  const submit = useSubmitPayment(contractId);
-  const upload = useImageUpload();
-  const [utr, setUtr] = useState("");
-  const [screenshotMediaId, setScreenshotMediaId] = useState<string | undefined>(undefined);
-  const [utrError, setUtrError] = useState<string | null>(null);
+/** What the business should do (or know) right now, by status. */
+function NextStep({
+  contract,
+  onAction,
+}: {
+  contract: ContractView;
+  onAction: (kind: ContractDialogKind) => void;
+}) {
+  const name = contract.creator.displayName ?? contract.creator.username ?? "";
+  const reviews = useContractReviews(contract.id, REVIEWABLE.has(contract.status));
+  const info = (text: string) => <p className="text-[14px] text-text-secondary">{text}</p>;
 
-  if (isLoading || !page) return <Skeleton className="h-40 w-full" />;
-
-  const onSubmit = () => {
-    if (!/^[A-Za-z0-9]{6,30}$/.test(utr.trim())) {
-      setUtrError(paymentCopy.utrLabel);
-      return;
+  switch (contract.status) {
+    case "AWAITING_PAYMENT":
+      return <PaymentSection contractId={contract.id} />;
+    case "PAYMENT_SUBMITTED":
+      return (
+        <Section id="next-step" title={copy.nextStep}>
+          {info(copy.paymentSubmitted)}
+          <Button asChild variant="secondary" size="sm" className="mt-3">
+            <Link href={`/business/contracts/${contract.id}/payment` as Route}>
+              {copy.viewPayment}
+            </Link>
+          </Button>
+        </Section>
+      );
+    case "ACTIVE":
+      return (
+        <Section id="next-step" title={copy.nextStep}>
+          {info(copy.inProgress(formatISTDate(contract.deliverBy)))}
+        </Section>
+      );
+    case "REVISION_REQUESTED":
+      return (
+        <Section id="next-step" title={copy.nextStep}>
+          {info(copy.revisionInProgress)}
+        </Section>
+      );
+    case "DELIVERED": {
+      const latest = contract.deliveries[0];
+      const left = JOB_LIMITS.maxRevisions - contract.revisionCount;
+      return (
+        <Section
+          id="next-step"
+          title={copy.latestDelivery}
+          className="border-primary-border ring-1 ring-primary-border"
+        >
+          {latest ? <Delivery delivery={latest} showFeedback={false} /> : null}
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+            <Button onClick={() => onAction("approve")}>{copy.approve}</Button>
+            <Button
+              variant="secondary"
+              disabled={left <= 0}
+              onClick={() => onAction("request-revision")}
+            >
+              {copy.requestRevision}
+            </Button>
+            <p className="text-[12px] text-muted-foreground">{copy.revisionsLeft(left)}</p>
+          </div>
+        </Section>
+      );
     }
-    setUtrError(null);
-    submit.mutate(
-      { utr: utr.trim(), screenshotMediaId },
-      {
-        onSuccess: () => {
-          toast.success(paymentCopy.success);
-        },
-        onError: () => {
-          toast.error(paymentCopy.error);
-        },
-      },
+    case "CANCELLED":
+      return (
+        <Section id="next-step" title={copy.nextStep}>
+          {info(copy.cancelled)}
+        </Section>
+      );
+    case "DISPUTED":
+      return (
+        <Section id="next-step" title={contractStatusLabel.DISPUTED}>
+          {info(copy.disputed)}
+          {contract.dispute ? (
+            <dl className="mt-3 rounded-xl bg-muted p-3 text-[13px]">
+              <dt className="text-[12px] text-muted-foreground">
+                {copy.disputeBy[contract.dispute.raisedBy]} ·{" "}
+                {formatISTDate(contract.dispute.createdAt)}
+              </dt>
+              <dd className="mt-1 whitespace-pre-line text-foreground">
+                {contract.dispute.reason}
+              </dd>
+            </dl>
+          ) : null}
+        </Section>
+      );
+    default: {
+      // APPROVED / PAYOUT_PENDING / PAID_OUT: done; leave (or show) the review.
+      const mine = reviews.data?.ofCreator;
+      const theirs = reviews.data?.ofBusiness;
+      return (
+        <Section id="next-step" title={contractStatusLabel[contract.status]}>
+          {info(copy.approved)}
+          <div className="mt-4 border-t border-border pt-4">
+            {reviews.isLoading ? (
+              <Skeleton className="h-24 w-full" />
+            ) : mine ? (
+              <div className="flex flex-col gap-1">
+                <p className="text-[13px] font-semibold text-foreground">{copy.yourReview}</p>
+                <StarsReadOnly rating={mine.rating} />
+                {mine.text ? (
+                  <p className="text-[14px] whitespace-pre-line text-text-secondary">{mine.text}</p>
+                ) : null}
+              </div>
+            ) : (
+              <ReviewForm contractId={contract.id} side="creator" name={name} />
+            )}
+            {theirs ? (
+              <div className="mt-4 flex flex-col gap-1 border-t border-border pt-4">
+                <p className="text-[13px] font-semibold text-foreground">{copy.theirReview}</p>
+                <StarsReadOnly rating={theirs.rating} />
+                {theirs.text ? (
+                  <p className="text-[14px] whitespace-pre-line text-text-secondary">
+                    {theirs.text}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        </Section>
+      );
+    }
+  }
+}
+
+/**
+ * /business/contracts/[id] — status, the next step (pay / review the delivery / review the
+ * creator), progress updates, delivery history, facts, brief and timeline. Cancel (before
+ * payment) and dispute live in the "…" menu; Message opens the chat.
+ */
+export default function BusinessContractDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const { data: contract, isLoading, isError } = useContract(id);
+  const [dialog, setDialog] = useState<ContractDialogKind | null>(null);
+  const [briefOpen, setBriefOpen] = useState(false);
+
+  const back = (
+    <Link
+      href="/business/contracts"
+      className="inline-flex items-center gap-1.5 self-start text-[13px] font-medium text-muted-foreground hover:text-foreground"
+    >
+      <ArrowLeft className="size-4" aria-hidden="true" />
+      {copy.back}
+    </Link>
+  );
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5" aria-busy="true">
+        {back}
+        <span className="sr-only">{copy.loading}</span>
+        <Skeleton className="h-10 w-2/3" />
+        <Skeleton className="h-48 w-full rounded-2xl" />
+      </div>
     );
-  };
+  }
+  if (isError || !contract) {
+    return (
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+        {back}
+        <p className="rounded-2xl border border-border bg-card p-6 text-[14px] text-muted-foreground">
+          {copy.notFound}
+        </p>
+      </div>
+    );
+  }
+
+  const name = contract.creator.displayName ?? contract.creator.username ?? "";
+  const next = CONTRACT_TRANSITIONS[contract.status];
+  const canCancel = contract.status === "AWAITING_PAYMENT";
+  const canDispute = next.includes("DISPUTED");
+  const brief = contract.brief ?? "";
+  const longBrief = brief.length > BRIEF_PREVIEW;
+  const shownBrief =
+    longBrief && !briefOpen ? `${brief.slice(0, BRIEF_PREVIEW).trimEnd()}…` : brief;
+  // The latest delivery shows in "Next step" while it awaits review; the rest is history.
+  const history =
+    contract.status === "DELIVERED" ? contract.deliveries.slice(1) : contract.deliveries;
+
+  const facts: [string, ReactNode][] = [
+    [copy.amount, formatINRCompact(contract.agreedPaise)],
+    [copy.due, formatISTDate(contract.deliverBy)],
+    [copy.revisions, copy.revisionsUsed(contract.revisionCount, JOB_LIMITS.maxRevisions)],
+    [
+      copy.source,
+      contract.job ? (
+        <Link
+          href={`/business/jobs/${contract.job.id}` as Route}
+          className="text-primary hover:underline"
+        >
+          {copy.sourceJob}
+        </Link>
+      ) : (
+        copy.sourceOffer
+      ),
+    ],
+  ];
 
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-4 p-5">
-        <h2 className="text-[15px] font-semibold text-foreground">{paymentCopy.title}</h2>
-        <dl className="flex flex-col gap-1.5 text-[13px]">
-          <Row label={paymentCopy.amount} value={formatINR(page.breakdown.amountPaise)} />
-          <Row label={paymentCopy.platformFee} value={formatINR(page.breakdown.platformFeePaise)} />
-          <Row label={paymentCopy.gst} value={formatINR(page.breakdown.gstPaise)} />
-          <Row label={paymentCopy.total} value={formatINR(page.breakdown.totalPaise)} bold />
-        </dl>
-        <a
-          href={page.upiLink}
-          className="inline-flex h-11 items-center justify-center rounded-lg bg-primary text-[14px] font-semibold text-primary-foreground"
-        >
-          {paymentCopy.payWith}
-        </a>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+      {back}
 
-        <div>
-          <FieldLabel htmlFor="utr">{paymentCopy.utrLabel}</FieldLabel>
-          <Input
-            id="utr"
-            value={utr}
-            onChange={(e) => {
-              setUtr(e.target.value);
-            }}
-            aria-invalid={utrError ? true : undefined}
-          />
-          {utrError ? <FieldError>{utrError}</FieldError> : null}
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-display text-[24px] leading-8 font-bold text-foreground">
+              {contract.title}
+            </h1>
+            <StatusBadge status={contract.status} label={contractStatusLabel[contract.status]} />
+          </div>
+          <div className="mt-2 flex items-center gap-2">
+            <Avatar className="size-7">
+              <AvatarImage src={contract.creator.avatarUrl ?? undefined} alt="" />
+              <AvatarFallback className="text-[11px]">{initials(name || "?")}</AvatarFallback>
+            </Avatar>
+            {contract.creator.username ? (
+              <Link
+                href={`/c/${contract.creator.username}` as Route}
+                className="text-[14px] font-medium text-foreground hover:underline"
+              >
+                {name}
+              </Link>
+            ) : (
+              <span className="text-[14px] font-medium text-foreground">{name}</span>
+            )}
+            {contract.creator.isVerified ? (
+              <BadgeCheck className="size-4 text-primary" aria-label={copy.verified} />
+            ) : null}
+          </div>
         </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {contract.conversationId ? (
+            <Button variant="secondary" asChild>
+              <Link href={`/business/messages?c=${contract.conversationId}` as Route}>
+                <MessageSquare aria-hidden="true" />
+                {copy.message}
+              </Link>
+            </Button>
+          ) : (
+            // A contract always allows chat: this opens (creates) the conversation.
+            <MessageButton
+              target={{ creatorId: contract.creator.id }}
+              context={{ contractId: contract.id }}
+              label={copy.message}
+            />
+          )}
+          {canCancel || canDispute ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="secondary" size="icon" aria-label={copy.more}>
+                  <MoreHorizontal aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {canCancel ? (
+                  <DropdownMenuItem variant="destructive" onSelect={() => setDialog("cancel")}>
+                    <Ban aria-hidden="true" />
+                    {copy.cancel}
+                  </DropdownMenuItem>
+                ) : null}
+                {canDispute ? (
+                  <DropdownMenuItem variant="destructive" onSelect={() => setDialog("dispute")}>
+                    <AlertTriangle aria-hidden="true" />
+                    {copy.dispute}
+                  </DropdownMenuItem>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+        </div>
+      </header>
 
-        <div>
-          <FieldLabel htmlFor="screenshot">{paymentCopy.screenshotLabel}</FieldLabel>
-          <input
-            id="screenshot"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (!file) return;
-              upload.mutate(
-                { file, purpose: "VERIFICATION" },
-                { onSuccess: (media) => setScreenshotMediaId(media.id) },
-              );
-            }}
-          />
-          {upload.isPending ? (
-            <p className="mt-1 text-[12px] text-muted-foreground">{paymentCopy.uploading}</p>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <NextStep contract={contract} onAction={setDialog} />
+
+          <Section id="updates" title={copy.updates}>
+            <UpdatesList
+              updates={contract.updates}
+              empty={copy.noUpdates}
+              imageAlt={copy.updateImageAlt}
+              processing={copy.processing}
+            />
+          </Section>
+
+          {history.length ? (
+            <Section id="history" title={copy.history}>
+              <ol className="flex flex-col divide-y divide-border">
+                {history.map((d) => (
+                  <li key={d.id} className="py-4 first:pt-0 last:pb-0">
+                    <Delivery delivery={d} showFeedback />
+                  </li>
+                ))}
+              </ol>
+            </Section>
           ) : null}
         </div>
 
-        <Button onClick={onSubmit} loading={submit.isPending} className="self-start">
-          {paymentCopy.submit}
-        </Button>
-      </CardContent>
-    </Card>
-  );
-}
+        <aside className="flex flex-col gap-5">
+          <Section id="facts" title={copy.facts}>
+            <dl className="grid grid-cols-2 gap-3 text-[13px] lg:grid-cols-1">
+              {facts.map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-[12px] text-muted-foreground">{label}</dt>
+                  <dd className="font-medium text-foreground">{value}</dd>
+                </div>
+              ))}
+              {contract.deliverables.length ? (
+                <div className="col-span-2 lg:col-span-1">
+                  <dt className="text-[12px] text-muted-foreground">{copy.deliverables}</dt>
+                  <dd className="mt-1 flex flex-wrap gap-1.5">
+                    {contract.deliverables.map((d) => (
+                      <span
+                        key={d}
+                        className="rounded-md bg-muted px-2 py-0.5 text-[12px] font-medium text-text-secondary"
+                      >
+                        {deliverableLabel(d)}
+                      </span>
+                    ))}
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+          </Section>
 
-function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
-  return (
-    <div className="flex items-center justify-between">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className={bold ? "font-semibold text-foreground" : "text-foreground"}>{value}</dd>
+          {brief ? (
+            <Section id="brief" title={copy.brief}>
+              <p
+                id="contract-brief"
+                className="text-[13px] leading-5 whitespace-pre-line text-text-secondary"
+              >
+                {shownBrief}
+              </p>
+              {longBrief ? (
+                <button
+                  type="button"
+                  className="mt-2 text-[13px] font-medium text-primary hover:underline"
+                  aria-expanded={briefOpen}
+                  aria-controls="contract-brief"
+                  onClick={() => setBriefOpen((v) => !v)}
+                >
+                  {briefOpen ? copy.showLess : copy.showMore}
+                </button>
+              ) : null}
+            </Section>
+          ) : null}
+
+          <Section id="timeline" title={copy.timeline}>
+            <ContractTimeline timeline={contract.timeline} currentStatus={contract.status} />
+          </Section>
+        </aside>
+      </div>
+
+      {dialog ? (
+        <ContractActionDialog
+          contractId={contract.id}
+          kind={dialog}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
     </div>
-  );
-}
-
-function ReviewSection({
-  contractId,
-  delivery,
-}: {
-  contractId: string;
-  delivery: DeliveryView | undefined;
-}) {
-  const review = useReviewDelivery(contractId);
-  const [requestingRevision, setRequestingRevision] = useState(false);
-  const [feedback, setFeedback] = useState("");
-  const [feedbackError, setFeedbackError] = useState<string | null>(null);
-
-  const submit = (action: ReviewDeliveryInput["action"]) => {
-    if (action === "REQUEST_REVISION" && !feedback.trim()) {
-      setFeedbackError(reviewCopy.feedbackLabel);
-      return;
-    }
-    setFeedbackError(null);
-    review.mutate(
-      { action, feedback: feedback.trim() || undefined },
-      {
-        onSuccess: () => {
-          toast.success(
-            action === "APPROVE" ? reviewCopy.approveSuccess : reviewCopy.revisionSuccess,
-          );
-        },
-        onError: () => {
-          toast.error(reviewCopy.reviewError);
-        },
-      },
-    );
-  };
-
-  return (
-    <Card>
-      <CardContent className="flex flex-col gap-4 p-5">
-        <h2 className="text-[15px] font-semibold text-foreground">{reviewCopy.latestDelivery}</h2>
-        {delivery ? <DeliveryCard delivery={delivery} /> : null}
-
-        {requestingRevision ? (
-          <div>
-            <FieldLabel htmlFor="feedback">{reviewCopy.feedbackLabel}</FieldLabel>
-            <Textarea
-              id="feedback"
-              value={feedback}
-              onChange={(e) => {
-                setFeedback(e.target.value);
-              }}
-              placeholder={reviewCopy.feedbackPlaceholder}
-              aria-invalid={feedbackError ? true : undefined}
-            />
-            {feedbackError ? <FieldError>{feedbackError}</FieldError> : null}
-          </div>
-        ) : null}
-
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            loading={review.isPending && requestingRevision}
-            onClick={() => {
-              if (requestingRevision) submit("REQUEST_REVISION");
-              else setRequestingRevision(true);
-            }}
-          >
-            {reviewCopy.requestRevision}
-          </Button>
-          <Button
-            type="button"
-            loading={review.isPending && !requestingRevision}
-            onClick={() => {
-              submit("APPROVE");
-            }}
-          >
-            {reviewCopy.approve}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
   );
 }

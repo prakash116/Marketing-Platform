@@ -19,7 +19,13 @@ export type SendMessageInput = z.infer<typeof sendMessageSchema>;
 export const messageListQuerySchema = cursorQuerySchema;
 export type MessageListQuery = z.infer<typeof messageListQuerySchema>;
 
-export const conversationListQuerySchema = cursorQuerySchema;
+export const CONVERSATION_FILTERS = ["all", "unread"] as const;
+export type ConversationFilter = (typeof CONVERSATION_FILTERS)[number];
+
+export const conversationListQuerySchema = cursorQuerySchema.extend({
+  /** `unread`: only conversations with messages I have not read. */
+  filter: z.enum(CONVERSATION_FILTERS).default("all"),
+});
 export type ConversationListQuery = z.infer<typeof conversationListQuerySchema>;
 
 // ---------------------------------------------------------------------------------------------
@@ -42,7 +48,9 @@ export const ContactDetailKind = {
 export type ContactDetailKind = (typeof ContactDetailKind)[keyof typeof ContactDetailKind];
 
 const WHATSAPP_LINK = /(https?:\/\/)?(wa\.me|api\.whatsapp\.com|chat\.whatsapp\.com)\/\S+/gi;
-const EMAIL = /[\w.+-]+@[\w-]+\.[a-zA-Z]{2,}/g;
+// The lookbehinds keep matching linear: a run of local-part characters is tried once from its
+// start, not again from every position inside it (CodeQL js/polynomial-redos).
+const EMAIL = /(?<![\w.+-])[\w.+-]+@[\w-]+\.[a-zA-Z]{2,}/g;
 /**
  * 10 digits starting 6-9, with an optional +91/91/0 prefix. A separator (space/dot/dash) is
  * allowed before *any* digit rather than at fixed positions, because people write these in
@@ -56,7 +64,7 @@ const PHONE = /(?<!\d)(?:\+?91[\s.-]?|0)?[6-9](?:[\s.-]?\d){9}(?!\d)/g;
  * EMAIL has already masked real email addresses (those have a dotted domain), or every email
  * would also match here.
  */
-const UPI_ID = /\b[\w.-]{2,256}@[a-zA-Z]{2,20}\b/g;
+const UPI_ID = /(?<![\w.-])[\w.-]{2,256}@[a-zA-Z]{2,20}\b/g;
 
 export interface ContactMaskResult {
   masked: string;
@@ -67,7 +75,8 @@ export interface ContactMaskResult {
 /** Pure and side-effect free: logging the attempt is the caller's job, not this function's. */
 export function maskContactDetails(text: string): ContactMaskResult {
   const detected = new Set<ContactDetailKind>();
-  let masked = text;
+  // Bound the work regardless of caller: anything past the message limit is never stored.
+  let masked = text.slice(0, CHAT_LIMITS.bodyMax);
 
   const apply = (pattern: RegExp, kind: ContactDetailKind, placeholder: string) => {
     masked = masked.replace(pattern, () => {
@@ -91,9 +100,24 @@ export function maskContactDetails(text: string): ContactMaskResult {
 export interface ChatParticipant {
   /** The participant's User id (not the CreatorProfile/BusinessProfile id). */
   userId: string;
+  /** CreatorProfile or BusinessProfile id. */
+  profileId: string;
+  kind: "creator" | "business";
   name: string;
   avatarUrl: string | null;
+  /** Creator username (`/c/[username]`) or business slug (`/b/[slug]`); null when unset. */
+  handle: string | null;
 }
+
+/** Business side: may I message this creator yet, and is there a conversation already? */
+export interface ChatPermissionView {
+  creatorId: string;
+  canMessage: boolean;
+  conversationId: string | null;
+}
+
+export const chatPermissionQuerySchema = z.object({ creatorId: cuidSchema });
+export type ChatPermissionQuery = z.infer<typeof chatPermissionQuerySchema>;
 
 export interface ConversationListItem {
   id: string;
@@ -120,3 +144,32 @@ export interface ConversationDetail {
   contractId: string | null;
   counterpart: ChatParticipant;
 }
+
+// ---------------------------------------------------------------------------------------------
+// T13a: starting a conversation
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * A business passes `creatorId`, a creator passes `businessId`. The server only opens the
+ * conversation when a relation exists between the pair (application, invite, offer, contract
+ * or accepted connection) and reuses the pair's existing conversation when there is one.
+ */
+export const startConversationSchema = z
+  .object({
+    creatorId: cuidSchema.optional(),
+    businessId: cuidSchema.optional(),
+    context: z
+      .object({
+        jobId: cuidSchema.optional(),
+        offerId: cuidSchema.optional(),
+        contractId: cuidSchema.optional(),
+      })
+      .strip()
+      .optional(),
+  })
+  .strip()
+  .refine((v) => (v.creatorId ? !v.businessId : !!v.businessId), {
+    message: "Pass exactly one of creatorId or businessId",
+    path: ["creatorId"],
+  });
+export type StartConversationInput = z.infer<typeof startConversationSchema>;

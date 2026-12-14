@@ -32,6 +32,9 @@ import { CreatorsModule } from "./modules/creators/creators.module";
 import { DashboardModule } from "./modules/dashboard/dashboard.module";
 import { HealthModule } from "./modules/health/health.module";
 import { JobsModule } from "./modules/jobs/jobs.module";
+import { OffersModule } from "./modules/offers/offers.module";
+import { ReviewsModule } from "./modules/reviews/reviews.module";
+import { ConnectionsModule } from "./modules/connections/connections.module";
 import { MediaModule } from "./modules/media/media.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
 import { PaymentsModule } from "./modules/payments/payments.module";
@@ -82,6 +85,9 @@ import { ProfileViewsModule } from "./modules/profile-views/profile-views.module
     CreatorsModule,
     BusinessModule,
     JobsModule,
+    OffersModule,
+    ReviewsModule,
+    ConnectionsModule,
     ChatModule,
     PaymentsModule,
     ProfileViewsModule,

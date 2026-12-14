@@ -1,5 +1,6 @@
 import {
   type ChatParticipant,
+  type ChatPermissionView,
   type ConversationListItem,
   type ConversationListQuery,
   type CursorMeta,
@@ -8,13 +9,15 @@ import {
   type MessageView,
   NotificationType,
   type SendMessageInput,
+  type StartConversationInput,
   maskContactDetails,
 } from "@aurevia/shared";
 import { HttpStatus, Injectable } from "@nestjs/common";
-import { type Message, type Prisma } from "@prisma/client";
+import { type Message, Prisma } from "@prisma/client";
 import { AppException } from "../../common/exceptions/app.exception";
 import { type Paginated, paginateCursor, toPrismaCursor } from "../../common/utils/pagination";
 import { PrismaService } from "../../infra/prisma/prisma.service";
+import { businessIdForUser, relatedCreatorIds } from "../../common/utils/relations";
 import { AuditService } from "../audit/audit.service";
 import { MediaService } from "../media/media.service";
 import { NotificationsService } from "../notifications/notifications.service";
@@ -22,10 +25,15 @@ import { RealtimeGateway } from "../../infra/realtime/realtime.gateway";
 
 const include = {
   creator: { select: { id: true, userId: true, displayName: true, username: true, avatar: true } },
-  business: { select: { id: true, userId: true, businessName: true, logo: true } },
+  business: { select: { id: true, userId: true, businessName: true, logo: true, slug: true } },
 } satisfies Prisma.ConversationInclude;
 
 type ConversationWithRelations = Prisma.ConversationGetPayload<{ include: typeof include }>;
+
+const forbiddenStart = () =>
+  new AppException(HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN, "No profile for this role");
+const counterpartNotFound = () =>
+  new AppException(HttpStatus.NOT_FOUND, ErrorCode.PROFILE_NOT_FOUND, "Profile not found");
 
 @Injectable()
 export class ChatService {
@@ -61,7 +69,12 @@ export class ChatService {
     query: ConversationListQuery,
   ): Promise<Paginated<ConversationListItem, CursorMeta>> {
     const rows = await this.prisma.conversation.findMany({
-      where: { OR: [{ creator: { userId } }, { business: { userId } }] },
+      where: {
+        OR: [{ creator: { userId } }, { business: { userId } }],
+        ...(query.filter === "unread"
+          ? { messages: { some: { senderId: { not: userId }, readAt: null } } }
+          : {}),
+      },
       include,
       orderBy: [{ lastMessageAt: "desc" }, { createdAt: "desc" }],
       ...toPrismaCursor(query),
@@ -69,6 +82,135 @@ export class ChatService {
 
     const items = await Promise.all(rows.map((c) => this.toListItem(c, userId)));
     return paginateCursor(items, query);
+  }
+
+  /**
+   * T13a: start (or reuse) the one conversation between a business and a creator. Allowed only
+   * when a relation already exists: an application, an invite, an offer, a contract, or an
+   * accepted connection. The optional context (job/offer/contract) is attached when the pair's
+   * conversation is created, and ignored when one already exists.
+   */
+  async start(userId: string, input: StartConversationInput): Promise<ConversationListItem> {
+    let creatorId: string;
+    let businessId: string;
+    if (input.creatorId) {
+      const business = await this.prisma.businessProfile.findFirst({
+        where: { userId, deletedAt: null },
+        select: { id: true },
+      });
+      if (!business) throw forbiddenStart();
+      const creator = await this.prisma.creatorProfile.findFirst({
+        where: { id: input.creatorId, status: "ACTIVE", user: { deletedAt: null } },
+        select: { id: true },
+      });
+      if (!creator) throw counterpartNotFound();
+      creatorId = creator.id;
+      businessId = business.id;
+    } else {
+      const creator = await this.prisma.creatorProfile.findUnique({
+        where: { userId },
+        select: { id: true },
+      });
+      if (!creator) throw forbiddenStart();
+      const business = await this.prisma.businessProfile.findFirst({
+        where: { id: input.businessId, deletedAt: null, user: { deletedAt: null } },
+        select: { id: true },
+      });
+      if (!business) throw counterpartNotFound();
+      creatorId = creator.id;
+      businessId = business.id;
+    }
+
+    await this.assertRelated(creatorId, businessId);
+
+    const existing = await this.prisma.conversation.findFirst({
+      where: { creatorId, businessId },
+      include,
+      orderBy: [{ lastMessageAt: "desc" }, { createdAt: "desc" }],
+    });
+    if (existing) return this.toListItem(existing, userId);
+
+    const context = await this.resolveContext(creatorId, businessId, input.context);
+    try {
+      const created = await this.prisma.conversation.create({
+        data: { creatorId, businessId, ...context },
+        include,
+      });
+      return this.toListItem(created, userId);
+    } catch (err) {
+      // Two concurrent starts: fall back to the row the other request created.
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+        const row = await this.prisma.conversation.findFirstOrThrow({
+          where: { creatorId, businessId },
+          include,
+        });
+        return this.toListItem(row, userId);
+      }
+      throw err;
+    }
+  }
+
+  /** Any application, invite, offer, contract or accepted connection between the pair. */
+  private async assertRelated(creatorId: string, businessId: string): Promise<void> {
+    const related = await relatedCreatorIds(this.prisma, businessId, [creatorId]);
+    if (!related.has(creatorId)) {
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        ErrorCode.FORBIDDEN,
+        "You can message once there is an application, invite, offer, contract or connection between you",
+      );
+    }
+  }
+
+  /** Business side: whether a Message button should be live for this creator. */
+  async permission(userId: string, creatorId: string): Promise<ChatPermissionView> {
+    const businessId = await businessIdForUser(this.prisma, userId);
+    if (!businessId) throw forbiddenStart();
+    const [related, conversation] = await Promise.all([
+      relatedCreatorIds(this.prisma, businessId, [creatorId]),
+      this.prisma.conversation.findFirst({
+        where: { creatorId, businessId },
+        select: { id: true },
+        orderBy: [{ lastMessageAt: "desc" }, { createdAt: "desc" }],
+      }),
+    ]);
+    return {
+      creatorId,
+      canMessage: related.has(creatorId) || Boolean(conversation),
+      conversationId: conversation?.id ?? null,
+    };
+  }
+
+  /** Validate the context belongs to this pair; silently drop anything that does not. */
+  private async resolveContext(
+    creatorId: string,
+    businessId: string,
+    context?: StartConversationInput["context"],
+  ): Promise<{ jobId?: string; contractId?: string }> {
+    if (!context) return {};
+    if (context.contractId) {
+      const contract = await this.prisma.contract.findFirst({
+        where: { id: context.contractId, creatorId, businessId },
+        select: { id: true, jobId: true },
+      });
+      if (contract) return { contractId: contract.id, jobId: contract.jobId ?? undefined };
+    }
+    if (context.offerId) {
+      const offer = await this.prisma.offer.findFirst({
+        where: { id: context.offerId, creatorId, businessId },
+        select: { contract: { select: { id: true } } },
+      });
+      if (offer?.contract) return { contractId: offer.contract.id };
+      return {};
+    }
+    if (context.jobId) {
+      const job = await this.prisma.job.findFirst({
+        where: { id: context.jobId, businessId },
+        select: { id: true },
+      });
+      if (job) return { jobId: job.id };
+    }
+    return {};
   }
 
   async getMessages(
@@ -118,10 +260,10 @@ export class ChatService {
     ]);
 
     const view = this.toMessageView(message);
-    const recipientUserId =
-      conversation.creator.userId === userId
-        ? conversation.business.userId
-        : conversation.creator.userId;
+    const recipientIsBusiness = conversation.creator.userId === userId;
+    const recipientUserId = recipientIsBusiness
+      ? conversation.business.userId
+      : conversation.creator.userId;
 
     this.realtime.server.to(`conversation:${conversationId}`).emit("message:new", view);
     this.realtime.server.to(`user:${recipientUserId}`).emit("message:new", view);
@@ -131,7 +273,7 @@ export class ChatService {
       type: NotificationType.NEW_MESSAGE,
       title: this.senderName(conversation, userId),
       body: masked.length > 140 ? `${masked.slice(0, 140)}…` : masked,
-      link: `/creator/messages/${conversationId}`,
+      link: `/${recipientIsBusiness ? "business" : "creator"}/messages?c=${conversationId}`,
     });
 
     return view;
@@ -174,13 +316,19 @@ export class ChatService {
     const counterpart: ChatParticipant = isCreatorSide
       ? {
           userId: c.business.userId,
+          profileId: c.business.id,
+          kind: "business",
           name: c.business.businessName || "Business",
           avatarUrl: this.media.publicUrl(c.business.logo),
+          handle: c.business.slug,
         }
       : {
           userId: c.creator.userId,
+          profileId: c.creator.id,
+          kind: "creator",
           name: c.creator.displayName || c.creator.username || "Creator",
           avatarUrl: this.media.publicUrl(c.creator.avatar),
+          handle: c.creator.username,
         };
 
     const [lastMessage, unreadCount, job] = await Promise.all([
