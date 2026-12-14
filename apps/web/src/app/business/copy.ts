@@ -1,17 +1,4 @@
 /** User-facing strings for the business side (`/business/**`). */
-export const businessSettingsCopy = {
-  title: "Business settings",
-  nameLabel: "Business name",
-  categoryLabel: "Category",
-  categoryPlaceholder: "e.g. Restaurant, Salon, Retail",
-  cityLabel: "City",
-  anyCity: "No city set",
-  gstinLabel: "GSTIN (optional)",
-  save: "Save",
-  success: "Saved.",
-  error: "Could not save your business details.",
-};
-
 export const businessDashboardCopy = {
   greeting: (name: string | null) => (name ? `Welcome back, ${name}` : "Welcome back"),
   agency: "Agency",

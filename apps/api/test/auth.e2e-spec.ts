@@ -88,7 +88,10 @@ describe("Auth (e2e)", () => {
       roles: ["CREATOR", "BUSINESS"],
       activeRole: "BUSINESS",
     });
-    expect(business.body.data.user.profiles.business).toEqual({ id: expect.any(String) });
+    expect(business.body.data.user.profiles.business).toEqual({
+      id: expect.any(String),
+      deletedAt: null,
+    });
     const switched = await api()
       .post("/api/v1/auth/active-role")
       .set(bearer(business.body.data.accessToken))

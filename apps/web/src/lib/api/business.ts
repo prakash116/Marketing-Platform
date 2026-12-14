@@ -27,7 +27,6 @@ import type {
   JobListItem,
   JobStatus,
   PaginatedResponse,
-  UpdateBusinessInput,
 } from "@aurevia/shared";
 
 /** Business-side job posting, applicant review and delivery review. */
@@ -39,17 +38,6 @@ export function useBusinessMe() {
     queryKey: queryKeys.business.me,
     queryFn: () => api<ApiSuccess<BusinessMe>>("/business/me", { auth: true }),
     select: (response) => response.data,
-  });
-}
-
-export function useUpdateBusiness() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (body: UpdateBusinessInput) =>
-      api<ApiSuccess<BusinessMe>>("/business/me", { method: "PUT", auth: true, body }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.business.me });
-    },
   });
 }
 

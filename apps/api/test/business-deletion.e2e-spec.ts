@@ -131,12 +131,17 @@ describe("Business settings + soft delete (e2e)", () => {
     await api().get("/api/v1/public/businesses/goodbye-co").expect(404);
     await api().get("/api/v1/businesses/me").set(bearer(businessToken)).expect(404);
     await api().get("/api/v1/businesses/me/dashboard").set(bearer(businessToken)).expect(404);
+    // The web app sends a deleted business to its restore screen from this flag.
+    const me = await api().get("/api/v1/auth/me").set(bearer(businessToken)).expect(200);
+    expect(me.body.data.profiles.business.deletedAt).toEqual(expect.any(String));
   });
 
   it("restores within 30 days", async () => {
     await api().post("/api/v1/businesses/me/restore").set(bearer(businessToken)).expect(200);
     await api().get("/api/v1/businesses/me").set(bearer(businessToken)).expect(200);
     await api().get("/api/v1/public/businesses/goodbye-co").expect(200);
+    const me = await api().get("/api/v1/auth/me").set(bearer(businessToken)).expect(200);
+    expect(me.body.data.profiles.business.deletedAt).toBeNull();
   });
 
   it("refuses restore after 30 days, then anonymises but keeps billing identity", async () => {

@@ -28,6 +28,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const modules = {
+  account: () => import("./account"),
   business: () => import("./business"),
   chat: () => import("./chat"),
   creator: () => import("./creator"),

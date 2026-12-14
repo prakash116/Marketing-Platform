@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { AppBottomNav } from "@/components/app-shell/bottom-nav";
@@ -40,11 +40,17 @@ function BusinessFrame({ children }: { children: ReactNode }) {
   );
 }
 
+export const RESTORE_PATH = "/business/restore";
+
 /** Same client-side defence in depth behind `proxy.ts` as `components/creator-shell/creator-shell.tsx`:
- *  a session that is not (or no longer) BUSINESS is sent to its own home. */
+ *  a session that is not (or no longer) BUSINESS is sent to its own home. A soft-deleted
+ *  business only gets the restore screen (no sidebar: every other page would 404). */
 export function BusinessShell({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { hydrated, user, isAuthenticated } = useSession();
+  const deleted = Boolean(user?.profiles.business?.deletedAt);
+  const onRestore = pathname === RESTORE_PATH;
 
   useEffect(() => {
     if (!hydrated) return;
@@ -54,12 +60,16 @@ export function BusinessShell({ children }: { children: ReactNode }) {
     }
     if (user?.activeRole !== "BUSINESS") {
       router.replace(roleHomePath(user?.activeRole));
+      return;
     }
-  }, [hydrated, isAuthenticated, user, router]);
+    if (deleted && !onRestore) router.replace(RESTORE_PATH);
+    else if (!deleted && onRestore) router.replace("/business");
+  }, [hydrated, isAuthenticated, user, router, deleted, onRestore]);
 
-  if (!hydrated || !isAuthenticated || user?.activeRole !== "BUSINESS") {
+  if (!hydrated || !isAuthenticated || user?.activeRole !== "BUSINESS" || deleted !== onRestore) {
     return <div className="min-h-dvh bg-background" aria-hidden="true" />;
   }
 
+  if (onRestore) return <div className="min-h-dvh bg-background">{children}</div>;
   return <BusinessFrame>{children}</BusinessFrame>;
 }
