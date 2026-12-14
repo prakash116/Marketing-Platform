@@ -116,7 +116,7 @@ function SaveButton({
   saved: boolean;
   iconOnly?: boolean;
 }) {
-  const toggle = useToggleSaveJob(jobId);
+  const toggle = useToggleSaveJob();
   const label = saved ? copy.saved : copy.save;
   const Icon = saved ? BookmarkCheck : Bookmark;
   return (
@@ -127,7 +127,9 @@ function SaveButton({
       aria-pressed={saved}
       aria-label={iconOnly ? label : undefined}
       title={iconOnly ? label : undefined}
-      onClick={() => toggle.mutate(!saved, { onError: () => toast.error(copy.saveFailed) })}
+      onClick={() =>
+        toggle.mutate({ jobId, save: !saved }, { onError: () => toast.error(copy.saveFailed) })
+      }
     >
       <Icon aria-hidden="true" className={saved ? "fill-primary text-primary" : undefined} />
       {iconOnly ? null : label}

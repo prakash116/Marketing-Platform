@@ -146,7 +146,10 @@ describe("Job page actions", () => {
     wrap(<JobActionCard job={job} roleHint="CREATOR" />);
 
     fireEvent.click(screen.getByRole("button", { name: /Save job/ }));
-    expect(toggleSave).toHaveBeenCalledWith(true, expect.anything());
+    expect(toggleSave).toHaveBeenCalledWith(
+      { jobId: expect.any(String), save: true },
+      expect.anything(),
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Apply now" }));
     const quote = screen.getByLabelText("Your quote (₹)");

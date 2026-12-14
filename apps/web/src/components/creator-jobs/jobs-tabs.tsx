@@ -8,6 +8,7 @@ import { useOfferCounts } from "@/lib/api/offers";
 
 const TABS = [
   { value: "browse", href: "/creator/jobs", label: jobsPageCopy.tabBrowse },
+  { value: "saved", href: "/creator/jobs/saved", label: jobsPageCopy.tabSaved },
   {
     value: "applications",
     href: "/creator/jobs/applications",
@@ -17,7 +18,7 @@ const TABS = [
   { value: "offers", href: "/creator/jobs/offers", label: jobsPageCopy.tabOffers },
 ] as const;
 
-/** Browse · My applications · Invites · Offers — one link per page; Offers shows pending count. */
+/** Browse · Saved · My applications · Invites · Offers — one link per page; Offers shows pending count. */
 export function CreatorJobsTabs({ value }: { value: (typeof TABS)[number]["value"] }) {
   const counts = useOfferCounts("creator");
   const pending = counts.data?.pending ?? 0;

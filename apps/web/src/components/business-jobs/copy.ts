@@ -174,6 +174,8 @@ export const jobDetailCopy = {
   references: "Reference files",
   referenceAlt: (n: number) => `Reference image ${n}`,
   inviteMore: "Invite creators",
+  viewPublic: "View public job page",
+  opensInNewTab: "(opens in a new tab)",
   applicants: "Applicants",
   sortLabel: "Sort applicants",
   sorts: {

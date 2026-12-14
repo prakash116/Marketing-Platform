@@ -1,4 +1,10 @@
-import { type CursorQuery, cursorQuerySchema, ErrorCode, UserRole } from "@aurevia/shared";
+import {
+  type CursorQuery,
+  cursorQuerySchema,
+  ErrorCode,
+  type SavedJobItem,
+  UserRole,
+} from "@aurevia/shared";
 import {
   Controller,
   Delete,
@@ -18,14 +24,16 @@ import { ApiZodQuery } from "../../common/swagger/zod-openapi";
 import { Paginated } from "../../common/utils/pagination";
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import { idParam } from "../media/media.controller";
-import { jobListInclude } from "./jobs.include";
-import { JobsService } from "./jobs.service";
+import { publicJobInclude, PublicJobsService } from "./public-jobs.service";
+
+/** Upper bound for the saved-ids lookup (cards show a filled bookmark for these). */
+const SAVED_IDS_MAX = 500;
 
 @Injectable()
 export class SavedJobsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly jobs: JobsService,
+    private readonly publicJobs: PublicJobsService,
   ) {}
 
   private async creatorId(userId: string): Promise<string> {
@@ -65,13 +73,25 @@ export class SavedJobsService {
     await this.prisma.savedJob.deleteMany({ where: { creatorId, jobId } });
   }
 
+  /** Ids of every saved job (newest first), so job cards can show their bookmark state. */
+  async ids(userId: string): Promise<string[]> {
+    const creatorId = await this.creatorId(userId);
+    const rows = await this.prisma.savedJob.findMany({
+      where: { creatorId },
+      select: { jobId: true },
+      orderBy: { createdAt: "desc" },
+      take: SAVED_IDS_MAX,
+    });
+    return rows.map((r) => r.jobId);
+  }
+
   /** Newest saves first; the cursor is the job id of the last item. */
   async list(userId: string, query: CursorQuery) {
     const creatorId = await this.creatorId(userId);
     const limit = query.limit;
     const rows = await this.prisma.savedJob.findMany({
       where: { creatorId },
-      include: { job: { include: jobListInclude } },
+      include: { job: { include: publicJobInclude } },
       orderBy: [{ createdAt: "desc" }, { jobId: "asc" }],
       take: limit + 1,
       ...(query.cursor
@@ -80,9 +100,11 @@ export class SavedJobsService {
     });
     const page = rows.slice(0, limit);
     const hasMore = rows.length > limit;
-    return new Paginated(
-      page.map((r) => ({
-        ...this.jobs.toListItem(r.job),
+    const cards = await this.publicJobs.toCards(page.map((r) => r.job));
+    return new Paginated<SavedJobItem>(
+      page.map((r, i) => ({
+        // toCards keeps the order of its input, so cards[i] is r.job.
+        ...cards[i]!,
         status: r.job.status,
         savedAt: r.createdAt.toISOString(),
       })),
@@ -112,6 +134,12 @@ export class SavedJobsController {
   async unsave(@CurrentUser("id") userId: string, @Param("id", idParam) id: string) {
     await this.saved.unsave(userId, id);
     return { saved: false };
+  }
+
+  @Get("creators/me/saved-jobs/ids")
+  @ApiOperation({ summary: "Ids of my saved jobs (for bookmark state on job cards)" })
+  ids(@CurrentUser("id") userId: string) {
+    return this.saved.ids(userId);
   }
 
   @Get("creators/me/saved-jobs")

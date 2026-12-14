@@ -1,6 +1,6 @@
 "use client";
 
-import { type CreatorDashboard, formatFollowers, formatINR } from "@aurevia/shared";
+import { type CreatorDashboard, formatFollowers, formatINR, isNewJob } from "@aurevia/shared";
 import { format, formatDistanceToNowStrict } from "date-fns";
 import {
   ArrowRight,
@@ -16,8 +16,9 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 
+import { SaveJobButton } from "@/components/creator-jobs/save-job-button";
 import { StatTile } from "@/components/dashboard/stat-tile";
-import { JobCard } from "@/components/jobs/job-card";
+import { PublicJobCardView } from "@/components/jobs-board/public-job-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,6 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { env } from "@/config/env";
 import { useCreatorDashboard } from "@/lib/api/dashboard";
 import { usePortfolioScore } from "@/lib/api/portfolio";
+import { useSavedJobIds } from "@/lib/api/public-jobs";
 import { cn } from "@/lib/utils";
 
 import { homeCopy, pendingActionLabel } from "./copy";
@@ -117,11 +119,7 @@ export default function CreatorHomePage() {
           {data.jobsForYou.length === 0 ? (
             <p className="text-[13px] text-muted-foreground">{homeCopy.jobsForYouEmpty}</p>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {data.jobsForYou.map((job) => (
-                <JobCard key={job.id} job={job} />
-              ))}
-            </div>
+            <JobsForYou jobs={data.jobsForYou} />
           )}
         </CardContent>
       </Card>
@@ -479,5 +477,30 @@ function HomeSkeleton() {
       </div>
       <Skeleton className="h-64 w-full" />
     </div>
+  );
+}
+
+/** Matched jobs on the same card as the jobs board, with "New" badges and a Save bookmark. */
+function JobsForYou({ jobs }: { jobs: CreatorDashboard["jobsForYou"] }) {
+  const savedIds = useSavedJobIds(true);
+  return (
+    <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {jobs.map((job) => (
+        <li key={job.id}>
+          <PublicJobCardView
+            job={job}
+            href={`/creator/jobs/${job.id}`}
+            isNew={isNewJob(job.createdAt)}
+            action={
+              <SaveJobButton
+                jobId={job.id}
+                title={job.title}
+                saved={savedIds?.has(job.id) ?? false}
+              />
+            }
+          />
+        </li>
+      ))}
+    </ul>
   );
 }

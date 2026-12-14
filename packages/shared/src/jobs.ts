@@ -606,6 +606,20 @@ export interface PublicJobDetail extends PublicJobCard {
   viewer: PublicJobViewer;
 }
 
+/** A row in the creator’s Saved jobs: the public card plus where the job stands now. */
+export type SavedJobItem = PublicJobCard & {
+  /** Saved jobs can close or expire after saving; the list still shows them. */
+  status: JobStatus;
+  savedAt: string;
+};
+
+/** Jobs posted within this window carry a "New" badge in creator lists. */
+export const NEW_JOB_WINDOW_MS = 48 * 60 * 60 * 1000;
+
+export function isNewJob(createdAt: string, now = Date.now()): boolean {
+  return now - new Date(createdAt).getTime() < NEW_JOB_WINDOW_MS;
+}
+
 /** Most jobs a "Similar jobs" strip shows. */
 export const SIMILAR_JOBS_LIMIT = 4;
 

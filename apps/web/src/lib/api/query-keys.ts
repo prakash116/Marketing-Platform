@@ -15,7 +15,6 @@ export const queryKeys = {
   },
   jobs: {
     all: ["jobs"] as const,
-    open: (filters: Record<string, unknown>) => ["jobs", "open", filters] as const,
     detail: (id: string) => ["jobs", "detail", id] as const,
     myApplications: (status?: string) => ["jobs", "my-applications", status] as const,
     myInvites: ["jobs", "my-invites"] as const,

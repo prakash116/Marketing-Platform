@@ -1,7 +1,7 @@
 import type { ConversationListItem } from "./chat";
 import type { CreatorDashboardCore } from "./creator";
 import type { CreatorSearchCard } from "./creator-search";
-import type { JobListItem } from "./jobs";
+import type { PublicJobCard } from "./jobs";
 import type { NotificationView } from "./notifications";
 
 export interface DashboardStats {
@@ -155,7 +155,7 @@ export interface CreatorDashboard extends CreatorDashboardCore {
   earningsByMonth: EarningsMonth[];
   viewsSeries: ViewsSeries;
   /** Up to 5 open jobs matching the creator's city/category/type and rate. */
-  jobsForYou: JobListItem[];
+  jobsForYou: PublicJobCard[];
   pendingActions: PendingAction[];
   /** Up to 3. */
   recentMessages: ConversationListItem[];

@@ -1,6 +1,12 @@
 "use client";
 
-import { deliverableLabel, PUBLIC_JOB_SORTS, type PublicJobSort } from "@aurevia/shared";
+import {
+  deliverableLabel,
+  isNewJob,
+  PUBLIC_JOB_SORTS,
+  type PublicJobCard,
+  type PublicJobSort,
+} from "@aurevia/shared";
 import { BriefcaseBusiness, Search, SlidersHorizontal, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -14,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Sheet, SheetClose, SheetContent } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useLookups } from "@/lib/api/lookups";
 import { usePublicJobs, type JobBoardPage } from "@/lib/api/public-jobs";
 import {
@@ -28,6 +35,7 @@ import { JobFilterPanel } from "./filter-panel";
 import { PublicJobCardView } from "./public-job-card";
 
 import type { Route } from "next";
+import type { ReactNode } from "react";
 
 const EMPTY: JobBoardFilters = { remote: false, sort: DEFAULT_JOB_SORT };
 
@@ -36,13 +44,22 @@ const EMPTY: JobBoardFilters = { remote: false, sort: DEFAULT_JOB_SORT };
  * phones), the result count, removable filter chips and the job list. The URL holds the
  * filters, so every change navigates and the server renders the new first page; later pages
  * load as the visitor scrolls (with a "Load more" button as the fallback).
+ *
+ * The creator dashboard ("Find jobs") reuses it without `initialPage` (fetched in the browser),
+ * with in-dashboard card links, a Save button per card and "New" badges.
  */
 export function JobBoard({
   filters,
   initialPage,
+  cardHref,
+  cardAction,
+  showNew = false,
 }: {
   filters: JobBoardFilters;
-  initialPage: JobBoardPage;
+  initialPage?: JobBoardPage;
+  cardHref?: (job: PublicJobCard) => string;
+  cardAction?: (job: PublicJobCard) => ReactNode;
+  showNew?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -58,8 +75,9 @@ export function JobBoard({
 
   const { data: lookups } = useLookups();
   const jobs = usePublicJobs(filters, initialPage);
-  const items = jobs.data.pages.flatMap((page) => page.data);
-  const total = jobs.data.pages[0]?.meta.total ?? 0;
+  const items = jobs.data?.pages.flatMap((page) => page.data) ?? [];
+  const total = jobs.data?.pages[0]?.meta.total ?? 0;
+  const firstLoad = jobs.isPending;
   const filterCount = activeJobFilterCount(filters);
 
   const apply = (next: JobBoardFilters) => {
@@ -185,7 +203,7 @@ export function JobBoard({
         >
           <div className="flex min-h-6 flex-wrap items-center gap-x-3 gap-y-2">
             <p className="text-[14px] font-semibold text-foreground" aria-live="polite">
-              {copy.count(total)}
+              {firstLoad ? copy.loadingFirst : copy.count(total)}
             </p>
             {chips.map((chip) => (
               <button
@@ -201,7 +219,22 @@ export function JobBoard({
             ))}
           </div>
 
-          {items.length === 0 ? (
+          {firstLoad ? (
+            <ul className="grid gap-4 md:grid-cols-2" aria-hidden="true">
+              {Array.from({ length: 4 }, (_, i) => (
+                <li key={i}>
+                  <Skeleton className="h-56 w-full rounded-2xl" />
+                </li>
+              ))}
+            </ul>
+          ) : jobs.isError && items.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border px-6 py-14 text-center">
+              <p className="text-[14px] text-destructive">{copy.loadError}</p>
+              <Button variant="secondary" size="sm" onClick={() => void jobs.refetch()}>
+                {copy.retry}
+              </Button>
+            </div>
+          ) : items.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border px-6 py-14 text-center">
               <span className="flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary-soft-foreground">
                 <BriefcaseBusiness className="size-6" aria-hidden="true" />
@@ -227,7 +260,13 @@ export function JobBoard({
               >
                 {items.map((job) => (
                   <li key={job.id}>
-                    <PublicJobCardView job={job} headingLevel="h2" />
+                    <PublicJobCardView
+                      job={job}
+                      headingLevel="h2"
+                      href={cardHref?.(job)}
+                      action={cardAction?.(job)}
+                      isNew={showNew && isNewJob(job.createdAt)}
+                    />
                   </li>
                 ))}
               </ul>

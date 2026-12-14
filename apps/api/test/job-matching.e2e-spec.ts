@@ -174,6 +174,10 @@ describe("Job matching + saved jobs (e2e)", () => {
     const titles = res.body.data.jobsForYou.map((j: { title: string }) => j.title);
     expect(titles).toContain("Remote reel");
     expect(titles).not.toContain("City A reel");
+    // Same public card shape as /jobs, so the card links to the public page.
+    const card = res.body.data.jobsForYou[0];
+    expect(card.slug).toEqual(expect.any(String));
+    expect(card.creatorTypes).toEqual(expect.any(Array));
   });
 
   it("saves, lists and unsaves jobs", async () => {
@@ -187,6 +191,13 @@ describe("Job matching + saved jobs (e2e)", () => {
     expect(list.body.data).toHaveLength(1);
     expect(list.body.data[0].title).toBe("Remote reel");
     expect(list.body.data[0].savedAt).toBeDefined();
+    expect(list.body.data[0].slug).toEqual(expect.any(String));
+    expect(list.body.data[0].status).toBe("OPEN");
+    const ids = await api()
+      .get("/api/v1/creators/me/saved-jobs/ids")
+      .set(bearer(matchToken))
+      .expect(200);
+    expect(ids.body.data).toEqual([jobId]);
 
     await api().delete(`/api/v1/jobs/${jobId}/save`).set(bearer(matchToken)).expect(200);
     const empty = await api()

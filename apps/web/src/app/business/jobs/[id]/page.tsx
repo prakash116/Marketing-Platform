@@ -1,7 +1,7 @@
 "use client";
 
-import { deliverableLabel, formatINRCompact, formatISTDate } from "@aurevia/shared";
-import { ArrowLeft, UserPlus } from "lucide-react";
+import { deliverableLabel, formatINRCompact, formatISTDate, jobSlug } from "@aurevia/shared";
+import { ArrowLeft, ExternalLink, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -99,7 +99,16 @@ export default function BusinessJobDetailPage() {
             {job.deliverables.map((d) => deliverableLabel(d)).join(", ")}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {job.status === "OPEN" ? (
+            <Button asChild variant="secondary">
+              <a href={`/jobs/${jobSlug(job.id, job.title)}`} target="_blank" rel="noreferrer">
+                <ExternalLink aria-hidden="true" />
+                {copy.viewPublic}
+                <span className="sr-only">{copy.opensInNewTab}</span>
+              </a>
+            </Button>
+          ) : null}
           {job.status === "OPEN" ? (
             <Button onClick={() => setInviteOpen(true)}>
               <UserPlus aria-hidden="true" />

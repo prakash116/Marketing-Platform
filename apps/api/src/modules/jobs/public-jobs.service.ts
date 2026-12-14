@@ -26,7 +26,7 @@ const POSTED_WITHIN_MS = { "24h": 24 * HOUR_MS, "7d": 7 * 24 * HOUR_MS, "30d": 3
 /**
  * Only the public business card is selected: never billing, address, GSTIN or contact fields.
  */
-const publicInclude = {
+export const publicJobInclude = {
   business: {
     select: {
       businessName: true,
@@ -41,7 +41,7 @@ const publicInclude = {
   city: { select: { id: true, name: true, state: true } },
 } satisfies Prisma.JobInclude;
 
-type PublicJobRow = Prisma.JobGetPayload<{ include: typeof publicInclude }>;
+export type PublicJobRow = Prisma.JobGetPayload<{ include: typeof publicJobInclude }>;
 
 interface ListPage {
   items: PublicJobCard[];
@@ -98,7 +98,7 @@ export class PublicJobsService {
     const [rows, total] = await Promise.all([
       this.prisma.job.findMany({
         where,
-        include: publicInclude,
+        include: publicJobInclude,
         orderBy,
         ...toPrismaCursor(query),
       }),
@@ -121,8 +121,8 @@ export class PublicJobsService {
       const job = await this.prisma.job.findFirst({
         where: { id: jobId, ...this.visibleWhere() },
         include: {
-          ...publicInclude,
-          business: { select: { ...publicInclude.business.select, userId: true } },
+          ...publicJobInclude,
+          business: { select: { ...publicJobInclude.business.select, userId: true } },
         },
       });
       if (!job) throw jobNotFound();
@@ -200,7 +200,7 @@ export class PublicJobsService {
           { deliverables: { hasSome: job.deliverables } },
         ],
       },
-      include: publicInclude,
+      include: publicJobInclude,
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       take: 40,
     });
@@ -264,6 +264,12 @@ export class PublicJobsService {
       alreadyApplied,
       saved: !!saved,
     };
+  }
+
+  /** Public cards for rows loaded with `publicJobInclude` (one creator-type lookup). */
+  async toCards(rows: PublicJobRow[]): Promise<PublicJobCard[]> {
+    const typeNames = await this.creatorTypeNames(rows.flatMap((r) => r.creatorTypeIds));
+    return rows.map((r) => this.toCard(r, typeNames));
   }
 
   /** id → name for the creator types referenced by a page of jobs (one query). */

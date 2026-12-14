@@ -54,6 +54,8 @@ export const jobsBoardCopy = {
   retry: "Try again",
   loadMore: "Load more jobs",
   loading: "Loading more jobs…",
+  loadingFirst: "Loading jobs…",
+  loadError: "Couldn't load jobs.",
   end: "You've seen every open job.",
 
   card: {

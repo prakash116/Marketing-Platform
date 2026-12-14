@@ -16,6 +16,7 @@ import {
   type InviteView,
   type JobDetail,
   type JobListItem,
+  type PublicJobCard,
   type JobListQuery,
   InviteStatus,
   JobStatus,
@@ -37,6 +38,7 @@ import { MediaService } from "../media/media.service";
 import { assertTransition } from "./contract-state";
 import { ensureConversation } from "./ensure-conversation";
 import { jobsMatchingCreator } from "./job-matching";
+import { publicJobInclude, PublicJobsService } from "./public-jobs.service";
 import {
   type ContractWithRelations,
   type JobWithRelations,
@@ -61,6 +63,7 @@ export class JobsService {
     private readonly creators: CreatorsService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly publicJobs: PublicJobsService,
   ) {}
 
   // ------------------------------------------------------------------ find jobs (creator)
@@ -129,7 +132,7 @@ export class JobsService {
    * the creator's types/categories, whose top budget covers the creator's lowest rate. Used by
    * the dedicated listing's default view and by the dashboard's 5-item preview.
    */
-  async jobsForYou(creatorUserId: string, take = 5): Promise<JobListItem[]> {
+  async jobsForYou(creatorUserId: string, take = 5): Promise<PublicJobCard[]> {
     const creator = await this.prisma.creatorProfile.findUnique({
       where: { userId: creatorUserId },
       include: {
@@ -151,11 +154,12 @@ export class JobsService {
         categoryIds,
         lowestRatePaise: lowestRate,
       }),
-      include: jobListInclude,
+      include: publicJobInclude,
       orderBy: { createdAt: "desc" },
       take,
     });
-    return rows.map((r) => this.toListItem(r));
+    // The same card as the public board, so every job list looks and links the same.
+    return this.publicJobs.toCards(rows);
   }
 
   // ------------------------------------------------------------------ apply / withdraw
