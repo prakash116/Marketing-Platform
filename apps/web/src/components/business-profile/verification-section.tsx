@@ -15,6 +15,7 @@ import { FieldError, FieldLabel, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBusinessVerification, useSubmitBusinessVerification } from "@/lib/api/business-profile";
 import { useImageUpload } from "@/lib/api/media";
+import { localPreviewUrl } from "@/lib/local-preview";
 
 import { profileEditorCopy as copy } from "./copy";
 import { SectionCard } from "./section-card";
@@ -188,7 +189,7 @@ function ProofForm({ resubmit }: { resubmit: boolean }) {
                     { file, purpose: MediaPurpose.VERIFICATION },
                     {
                       onSuccess: (media) => {
-                        const preview = URL.createObjectURL(file);
+                        const preview = localPreviewUrl(file);
                         previews.current.add(preview);
                         setError(null);
                         setProofs((list) => [...list, { id: media.id, preview }]);

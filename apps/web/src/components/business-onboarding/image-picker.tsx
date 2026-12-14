@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { CropDialog } from "@/components/media/crop-dialog";
 import { Button } from "@/components/ui/button";
 import { useImageUpload } from "@/lib/api/media";
+import { localPreviewUrl } from "@/lib/local-preview";
 import { cn } from "@/lib/utils";
 
 import { businessOnboardingCopy as copy } from "./copy";
@@ -87,7 +88,7 @@ export function ImagePicker({
               toast.error(copy.branding.wrongType);
               return;
             }
-            setSource({ url: URL.createObjectURL(file), name: file.name });
+            setSource({ url: localPreviewUrl(file), name: file.name });
           }}
         />
         <div className="flex flex-wrap gap-2">

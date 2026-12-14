@@ -10,6 +10,7 @@ import { FieldError, FieldLabel, Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/client";
 import { useImageUpload } from "@/lib/api/media";
 import { useSubmitPayment } from "@/lib/api/payments";
+import { localPreviewUrl } from "@/lib/local-preview";
 
 import { paymentPageCopy as copy } from "./copy";
 
@@ -49,7 +50,7 @@ export function PaymentProofForm({
     upload.mutate(
       { file, purpose: "VERIFICATION" },
       {
-        onSuccess: (media) => setShot({ id: media.id, preview: URL.createObjectURL(file) }),
+        onSuccess: (media) => setShot({ id: media.id, preview: localPreviewUrl(file) }),
         onError: () => toast.error(copy.uploadFailed),
       },
     );
