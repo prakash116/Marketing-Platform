@@ -3,6 +3,7 @@ import { z } from "zod";
 import { type Deliverable, GSTIN_REGEX, type PublicViewerState } from "./creator";
 import { type CreatorSearchCard } from "./creator-search";
 import { cuidSchema } from "./schemas";
+import { trimChar } from "./slug";
 
 export const BUSINESS_LIMITS = {
   businessNameMax: 120,
@@ -49,15 +50,13 @@ export const businessSlugSchema = z
 
 /** Derive a slug candidate from a business name (may need a numeric suffix for uniqueness). */
 export function slugifyBusinessName(name: string): string {
-  const slug = name
+  const collapsed = name
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/-{2,}/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, BUSINESS_LIMITS.slugMax)
-    .replace(/-+$/, "");
+    .replace(/[^a-z0-9]+/g, "-");
+  // Runs of non-alphanumerics are already one hyphen each, so only the ends need trimming.
+  const slug = trimChar(trimChar(collapsed, "-").slice(0, BUSINESS_LIMITS.slugMax), "-");
   return slug.length >= BUSINESS_LIMITS.slugMin ? slug : slug.padEnd(BUSINESS_LIMITS.slugMin, "0");
 }
 

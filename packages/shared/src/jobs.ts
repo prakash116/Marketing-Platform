@@ -3,6 +3,7 @@ import { z } from "zod";
 import { type CursorMeta } from "./api";
 import { Deliverable } from "./creator";
 import { cuidSchema, cursorQuerySchema, enumValues } from "./schemas";
+import { trimChar } from "./slug";
 
 // ---------------------------------------------------------------------------------------------
 // Enums (values must match the Prisma enums; apps/api has a test for that)
@@ -539,14 +540,12 @@ export type PublicJobListQuery = z.infer<typeof publicJobListQuerySchema>;
 
 /** URL slug for SEO: `<id>-<title-slug>`. The id is a cuid and never contains a hyphen. */
 export function jobSlug(id: string, title: string): string {
-  const titleSlug = title
+  const collapsed = title
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60)
-    .replace(/-+$/, "");
+    .replace(/[^a-z0-9]+/g, "-");
+  const titleSlug = trimChar(trimChar(collapsed, "-").slice(0, 60), "-");
   return titleSlug ? `${id}-${titleSlug}` : id;
 }
 

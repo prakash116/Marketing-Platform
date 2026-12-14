@@ -18,4 +18,5 @@ export * from "./payments";
 export * from "./phone";
 export * from "./portfolio";
 export * from "./schemas";
+export * from "./slug";
 export * from "./time";

@@ -48,7 +48,9 @@ export const ContactDetailKind = {
 export type ContactDetailKind = (typeof ContactDetailKind)[keyof typeof ContactDetailKind];
 
 const WHATSAPP_LINK = /(https?:\/\/)?(wa\.me|api\.whatsapp\.com|chat\.whatsapp\.com)\/\S+/gi;
-const EMAIL = /[\w.+-]+@[\w-]+\.[a-zA-Z]{2,}/g;
+// The lookbehinds keep matching linear: a run of local-part characters is tried once from its
+// start, not again from every position inside it (CodeQL js/polynomial-redos).
+const EMAIL = /(?<![\w.+-])[\w.+-]+@[\w-]+\.[a-zA-Z]{2,}/g;
 /**
  * 10 digits starting 6-9, with an optional +91/91/0 prefix. A separator (space/dot/dash) is
  * allowed before *any* digit rather than at fixed positions, because people write these in
@@ -62,7 +64,7 @@ const PHONE = /(?<!\d)(?:\+?91[\s.-]?|0)?[6-9](?:[\s.-]?\d){9}(?!\d)/g;
  * EMAIL has already masked real email addresses (those have a dotted domain), or every email
  * would also match here.
  */
-const UPI_ID = /\b[\w.-]{2,256}@[a-zA-Z]{2,20}\b/g;
+const UPI_ID = /(?<![\w.-])[\w.-]{2,256}@[a-zA-Z]{2,20}\b/g;
 
 export interface ContactMaskResult {
   masked: string;
@@ -73,7 +75,8 @@ export interface ContactMaskResult {
 /** Pure and side-effect free: logging the attempt is the caller's job, not this function's. */
 export function maskContactDetails(text: string): ContactMaskResult {
   const detected = new Set<ContactDetailKind>();
-  let masked = text;
+  // Bound the work regardless of caller: anything past the message limit is never stored.
+  let masked = text.slice(0, CHAT_LIMITS.bodyMax);
 
   const apply = (pattern: RegExp, kind: ContactDetailKind, placeholder: string) => {
     masked = masked.replace(pattern, () => {
