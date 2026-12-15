@@ -7,3 +7,20 @@ import { afterEach } from "vitest";
 afterEach(() => {
   cleanup();
 });
+
+// jsdom has no IntersectionObserver; `motion`'s whileInView needs one. Nothing is ever
+// reported as intersecting, so viewport-triggered animation stays in its initial state.
+class NoopIntersectionObserver {
+  readonly root = null;
+  readonly rootMargin = "";
+  readonly thresholds: ReadonlyArray<number> = [];
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords(): IntersectionObserverEntry[] {
+    return [];
+  }
+}
+if (typeof globalThis.IntersectionObserver === "undefined") {
+  globalThis.IntersectionObserver = NoopIntersectionObserver;
+}

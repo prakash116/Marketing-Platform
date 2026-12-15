@@ -87,6 +87,34 @@
   --chart-5: #f59e0b;
   --chart-6: #ec4899;
 
+  /* Landing page: indigo/violet scale, warm coral secondary, pastel tints, dark surface. */
+  --accent-25: #f7f7ff;
+  --accent-50: #eef0ff;
+  --accent-100: #e0e3ff;
+  --accent-200: #c5cbff;
+  --accent-300: #a5aeff;
+  --accent-400: #8089ff;
+  --accent-500: #6366f1;
+  --accent-600: #4f46e5;
+  --accent-700: #4338ca;
+  --accent-800: #3730a3;
+  --accent-900: #312e81;
+  --coral-400: #ff9a80;
+  --coral-500: #ff7a59;
+  --coral-600: #e8603f;
+  --tint-lavender: #edebff;
+  --tint-mint: #e3f7ee;
+  --tint-peach: #ffede4;
+  --tint-sky: #e4f1ff;
+  --tint-rose: #ffe8ef;
+  --surface-dark: #1c1f2a;
+  --surface-dark-card: #171a22;
+  --surface-tile: #f5f5f5;
+  --gradient-brand: linear-gradient(90deg, var(--accent-400), var(--accent-600), var(--coral-500));
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.06), 0 8px 24px -12px rgb(15 23 42 / 0.12);
+  --shadow-card-hover: 0 2px 4px rgb(15 23 42 / 0.06), 0 20px 40px -16px rgb(15 23 42 / 0.2);
+  --shadow-float: 0 24px 64px -24px rgb(49 46 129 / 0.35);
+
   /* Elevation */
   --shadow-color: 15 23 42;
   --elevation-sm: 0 1px 2px rgb(var(--shadow-color) / 0.06);
@@ -172,6 +200,19 @@
   --chart-4: #34d399;
   --chart-5: #fbbf24;
   --chart-6: #f472b6;
+
+  /* Landing page: tints drop to ~12 % saturation, cards sit on the dark surface card tone. */
+  --accent-25: #15172a;
+  --accent-50: #1b1d36;
+  --tint-lavender: #272a3f;
+  --tint-mint: #1f2e2a;
+  --tint-peach: #332924;
+  --tint-sky: #1f2a3a;
+  --tint-rose: #33252b;
+  --surface-tile: #171a22;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.5);
+  --shadow-card-hover: 0 2px 4px rgb(0 0 0 / 0.4), 0 20px 40px -16px rgb(0 0 0 / 0.6);
+  --shadow-float: 0 24px 64px -24px rgb(0 0 0 / 0.7);
 
   --shadow-color: 0 0 0;
   --elevation-sm: 0 1px 2px rgb(var(--shadow-color) / 0.4);
@@ -262,6 +303,31 @@
   --color-chart-5: var(--chart-5);
   --color-chart-6: var(--chart-6);
 
+  /* Landing page scale and tints (numbered so they never collide with the semantic `accent`). */
+  --color-accent-25: var(--accent-25);
+  --color-accent-50: var(--accent-50);
+  --color-accent-100: var(--accent-100);
+  --color-accent-200: var(--accent-200);
+  --color-accent-300: var(--accent-300);
+  --color-accent-400: var(--accent-400);
+  --color-accent-500: var(--accent-500);
+  --color-accent-600: var(--accent-600);
+  --color-accent-700: var(--accent-700);
+  --color-accent-800: var(--accent-800);
+  --color-accent-900: var(--accent-900);
+  --color-coral-400: var(--coral-400);
+  --color-coral-500: var(--coral-500);
+  --color-coral-600: var(--coral-600);
+  --color-tint-lavender: var(--tint-lavender);
+  --color-tint-mint: var(--tint-mint);
+  --color-tint-peach: var(--tint-peach);
+  --color-tint-sky: var(--tint-sky);
+  --color-tint-rose: var(--tint-rose);
+  --color-surface-dark: var(--surface-dark);
+  --color-surface-dark-card: var(--surface-dark-card);
+  --color-surface-tile: var(--surface-tile);
+  --background-image-brand: var(--gradient-brand);
+
   /* Fonts: next/font injects --font-inter etc. on <html>. */
   --font-sans:
     var(--font-inter), var(--font-inter-ext), var(--font-noto-deva), system-ui, "Segoe UI", Roboto,
@@ -276,17 +342,108 @@
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-3xl: 32px;
+  --radius-pill: 9999px;
 
   --shadow-sm: var(--elevation-sm);
   --shadow-md: var(--elevation-md);
   --shadow-lg: var(--elevation-lg);
   --shadow-xl: var(--elevation-xl);
+  --shadow-card: var(--shadow-card);
+  --shadow-card-hover: var(--shadow-card-hover);
+  --shadow-float: var(--shadow-float);
 
   /* Motion. Same curve is used by the `motion` helpers in src/components/motion. */
   --ease-out-soft: cubic-bezier(0.2, 0, 0, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --duration-fast: 150ms;
   --duration-base: 200ms;
   --duration-slow: 250ms;
+  --duration-150: 150ms;
+  --duration-250: 250ms;
+  --duration-400: 400ms;
+
+  /* Landing page: continuous effects stay in CSS; entry motion goes through `motion`. */
+  --animate-blob-drift: blob-drift 48s ease-in-out infinite;
+  --animate-blob-drift-slow: blob-drift 64s ease-in-out infinite reverse;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-ring-draw: ring-draw 600ms var(--ease-expo) both;
+  --animate-scale-in-up: scale-in-up 400ms var(--ease-expo) both;
+  --animate-panel-in: panel-in 400ms var(--ease-expo) both;
+  --animate-wiggle: wiggle 500ms var(--ease-expo) both;
+  --animate-marquee-slow: marquee 60s linear infinite;
+
+  @keyframes blob-drift {
+    0%,
+    100% {
+      transform: translate(0, 0) scale(1);
+    }
+    25% {
+      transform: translate(8%, -6%) scale(1.1);
+    }
+    50% {
+      transform: translate(-4%, 8%) scale(0.95);
+    }
+    75% {
+      transform: translate(-8%, -4%) scale(1.05);
+    }
+  }
+
+  /* Skeleton sheen: the element sets a 200 % wide gradient background. */
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+
+  /* Strokes with `pathLength=1` and `stroke-dasharray: 1` draw themselves in. */
+  @keyframes ring-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes scale-in-up {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes wiggle {
+    0%,
+    100% {
+      transform: rotate(0);
+    }
+    25% {
+      transform: rotate(-6deg);
+    }
+    75% {
+      transform: rotate(6deg);
+    }
+  }
 
   --animate-toast-in: toast-in 200ms var(--ease-out-soft) both;
   --animate-pop-in: pop-in 150ms var(--ease-out-soft) both;
@@ -430,6 +587,33 @@
       opacity: 0.55;
     }
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Landing page utilities                                               */
+/* ------------------------------------------------------------------ */
+@utility text-gradient-brand {
+  background-image: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Faint dot grid for dark surfaces; the colour is set by the caller via `color`. */
+@utility bg-dot-grid {
+  background-image: radial-gradient(currentColor 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Skeleton sheen paired with `animate-shimmer`. */
+@utility bg-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--card) 60%, transparent) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
 }
 
 /* ------------------------------------------------------------------ */
