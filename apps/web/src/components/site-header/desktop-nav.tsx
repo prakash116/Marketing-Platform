@@ -14,11 +14,11 @@ import { MegaMenu } from "./mega-menu";
 import { asRoute, isActivePath } from "./nav-config";
 
 const itemClass = cn(
-  "group relative inline-flex h-10 cursor-pointer items-center gap-1 rounded-md px-3 text-[15px] leading-5 font-medium whitespace-nowrap text-text-secondary outline-none",
-  "transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+  "group relative inline-flex h-10 cursor-pointer items-center gap-1 rounded-md px-3 text-[15px] leading-5 font-medium whitespace-nowrap text-(--header-fg-muted) outline-none",
+  "transition-colors duration-150 hover:bg-(--header-hover-bg) hover:text-(--header-fg) focus-visible:ring-2 focus-visible:ring-ring",
   "data-[state=open]:bg-muted data-[state=open]:text-foreground",
   // Current page: foreground text + 2px underline.
-  "data-active:text-foreground data-active:after:absolute data-active:after:inset-x-3 data-active:after:bottom-0.5 data-active:after:h-0.5 data-active:after:rounded-full data-active:after:bg-foreground",
+  "data-active:text-(--header-fg) data-active:after:absolute data-active:after:inset-x-3 data-active:after:bottom-0.5 data-active:after:h-0.5 data-active:after:rounded-full data-active:after:bg-(--header-fg)",
 );
 
 /*

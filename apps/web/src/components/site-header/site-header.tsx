@@ -21,7 +21,10 @@ export async function SiteHeader() {
   const header = await getSiteHeader();
 
   return (
-    <ScrollStateHeader className="sticky top-0 z-30 border-b border-border bg-card">
+    <ScrollStateHeader
+      data-site-header=""
+      className="sticky top-0 z-30 border-b border-border bg-card/80 backdrop-blur"
+    >
       {/* 1344 - 2×32 padding = the 1280 content width from the design. */}
       <div className="relative mx-auto flex h-16 w-full max-w-336 items-center gap-3 px-4 sm:gap-6 lg:h-18 lg:px-8">
         <Logo
@@ -33,12 +36,15 @@ export async function SiteHeader() {
         <DesktopNav nav={header.nav} about={header.about} className="hidden flex-1 lg:flex" />
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3 lg:ml-0">
-          <ThemeToggle variant="ghost" className="hidden size-11 xl:inline-flex [&_svg]:size-5" />
+          <ThemeToggle
+            variant="ghost"
+            className="hidden size-11 text-(--header-fg-muted) hover:bg-(--header-hover-bg) hover:text-(--header-fg) xl:inline-flex [&_svg]:size-5"
+          />
           <AuthSwitch variant="icon">
             <Button
               variant="secondary"
               size="lg"
-              className="hidden h-11 text-[14px] lg:inline-flex"
+              className="hidden h-11 rounded-pill border-(--header-outline) bg-(--header-outline-bg) text-[14px] text-(--header-fg) hover:bg-(--header-hover-bg) lg:inline-flex"
               asChild
             >
               <Link href={authLinks.login} prefetch={false}>
@@ -47,7 +53,7 @@ export async function SiteHeader() {
             </Button>
             <Button
               size="lg"
-              className="relative h-9 px-4 text-[13px] after:absolute after:inset-x-0 after:-inset-y-1 lg:h-11 lg:px-6 lg:text-[14px] lg:after:hidden"
+              className="relative h-9 rounded-pill bg-foreground px-4 text-[13px] text-background after:absolute after:inset-x-0 after:-inset-y-1 hover:bg-foreground/90 lg:h-11 lg:px-6 lg:text-[14px] lg:after:hidden"
               asChild
             >
               <Link href={authLinks.signup}>Start free</Link>

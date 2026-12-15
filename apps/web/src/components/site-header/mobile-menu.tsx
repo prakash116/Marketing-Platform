@@ -40,7 +40,7 @@ export function MobileMenu({ nav, whatsappUrl }: MobileMenuProps) {
         <Button
           variant="ghost"
           size="icon"
-          className="size-11 [&_svg]:size-5"
+          className="size-11 text-(--header-fg-muted) hover:bg-(--header-hover-bg) hover:text-(--header-fg) [&_svg]:size-5"
           aria-label="Open menu"
         >
           <Menu aria-hidden="true" />

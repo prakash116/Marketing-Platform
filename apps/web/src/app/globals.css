@@ -590,6 +590,28 @@
 }
 
 /* ------------------------------------------------------------------ */
+/* Site header over the dark hero                                       */
+/* While transparent (home page, not scrolled, no menu open) the header */
+/* reads in white; the components use these variables, never raw hex.  */
+/* ------------------------------------------------------------------ */
+@layer components {
+  header[data-site-header] {
+    --header-fg: var(--foreground);
+    --header-fg-muted: var(--text-secondary);
+    --header-hover-bg: var(--muted);
+    --header-outline: var(--border-strong);
+    --header-outline-bg: var(--card);
+  }
+  header[data-site-header][data-transparent]:not(:has([data-state="open"])) {
+    --header-fg: #ffffff;
+    --header-fg-muted: rgb(255 255 255 / 0.85);
+    --header-hover-bg: rgb(255 255 255 / 0.12);
+    --header-outline: rgb(255 255 255 / 0.4);
+    --header-outline-bg: transparent;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Landing page utilities                                               */
 /* ------------------------------------------------------------------ */
 @utility text-gradient-brand {
