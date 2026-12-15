@@ -1,5 +1,6 @@
 import { HeroSection } from "@/components/landing/hero-section";
 import { TrustSection } from "@/components/landing/trust-section";
+import { WorkflowSection } from "@/components/landing/workflow-section";
 
 import { landingCopy } from "./copy";
 
@@ -16,6 +17,7 @@ export default function HomePage() {
     <main className="-mt-16 flex-1 lg:-mt-18">
       <HeroSection />
       <TrustSection />
+      <WorkflowSection />
     </main>
   );
 }
