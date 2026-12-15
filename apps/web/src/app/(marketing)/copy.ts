@@ -137,4 +137,44 @@ export const landingCopy = {
       reviewLabel: (rating: number) => `Rated ${rating} out of 5`,
     },
   },
+
+  split: {
+    label: "Who Aurevia is for",
+    business: {
+      eyebrow: "For businesses & agencies",
+      title: "Hire creators your customers already trust",
+      points: [
+        "Search verified local creators by city, niche and budget",
+        "Pay by UPI into escrow, released only when you approve",
+        "GST invoices, contracts and results in one dashboard",
+      ],
+      cta: "Start hiring free",
+      secondary: "Browse creators",
+    },
+    creator: {
+      eyebrow: "For creators",
+      title: "Get paid work from brands near you",
+      points: [
+        "Free portfolio link with your rates and best content",
+        "Apply to local jobs or receive direct offers",
+        "Payouts straight to your bank after delivery",
+      ],
+      cta: "Create your free portfolio",
+      secondary: "See open jobs",
+      earnings: {
+        title: "This month",
+        amountPaise: 4_250_000,
+        delta: "+32 % vs last month",
+        jobs: "3 jobs delivered",
+        payout: "Next payout in 2 days",
+      },
+    },
+  },
+
+  jobs: {
+    eyebrow: "Live jobs",
+    title: "Businesses hiring right now",
+    seeAll: "See all jobs",
+    listLabel: "Newest open jobs",
+  },
 } as const;
