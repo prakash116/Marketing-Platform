@@ -6,8 +6,9 @@
  * Idempotent (upserts by phone/username; the jobs/contracts section clears and rebuilds its
  * own rows on every run so re-seeding never duplicates them). Refuses to run when
  * NODE_ENV=production.
- * The sample profiles have no avatar, so they are forced ACTIVE here; a real profile needs an
- * avatar to go public.
+ * The sample profiles are forced ACTIVE here; a real profile needs an avatar to go public.
+ * The first FEATURED_CREATORS get a generated portrait (stored through the media pipeline, so
+ * MinIO must be up) so the landing page's featured row has photos.
  */
 import {
   computePaymentBreakdown,
@@ -30,6 +31,7 @@ import {
 } from "@prisma/client";
 import { createScriptClient } from "./client";
 import { ensureConversation } from "../src/modules/jobs/ensure-conversation";
+import { portraitSvg, storeImage } from "./seed-images";
 import { seed, seedAdmin, SETTINGS } from "./seed";
 
 const RATES = {
@@ -45,6 +47,74 @@ const RATES = {
 export const BUSINESS_1_PHONE = "+919900000001";
 export const BUSINESS_2_PHONE = "+919900000002";
 export const HERO_CREATOR_PHONE = "+918000000001";
+
+/** How many sample creators get a portrait (the landing page features up to 8). */
+const FEATURED_CREATORS = 8;
+const SEED_TAG = "seed-dev";
+
+const TESTIMONIALS: {
+  name: string;
+  role: string;
+  business: string;
+  city: string;
+  quote: string;
+  rating: number;
+}[] = [
+  {
+    name: "Rhea Kapoor",
+    role: "Owner",
+    business: "Spice Route Kitchen",
+    city: "Jaipur",
+    quote:
+      "Two food reels from a local creator and our weekend tables were full. Paying by UPI and getting a GST invoice made it easy to expense.",
+    rating: 5,
+  },
+  {
+    name: "Imran Shaikh",
+    role: "Founder",
+    business: "FitNation Gym",
+    city: "Pune",
+    quote:
+      "We shortlisted five fitness creators in an evening and hired two. The brief, chat and delivery all stayed in one thread.",
+    rating: 5,
+  },
+  {
+    name: "Dr. Neha Bansal",
+    role: "Director",
+    business: "Smile Dental Clinic",
+    city: "Delhi NCR",
+    quote:
+      "Verified creators mattered to us. The content was tasteful and the review step meant nothing went live without our approval.",
+    rating: 5,
+  },
+  {
+    name: "Karan Mehra",
+    role: "Marketing lead",
+    business: "Bloom Salon & Spa",
+    city: "Bengaluru",
+    quote:
+      "₹8,000 for a reel that brought 40 new bookings. We now run a creator campaign every month from Aurevia.",
+    rating: 5,
+  },
+  {
+    name: "Sunita Rao",
+    role: "Co-founder",
+    business: "Nimbus D2C",
+    city: "Hyderabad",
+    quote:
+      "Offers with a fixed price and a deliver-by date keep everyone honest. No more chasing creators on WhatsApp.",
+    rating: 4,
+  },
+  {
+    name: "Arvind Pillai",
+    role: "Academic head",
+    business: "BrightPath Coaching",
+    city: "Chennai",
+    quote:
+      "Education creators in our city, with audience numbers we could check. Three days from brief to the first video.",
+    rating: 5,
+  },
+];
 
 const NAMES = [
   "Aarav Mehta",
@@ -108,6 +178,11 @@ async function main(): Promise<void> {
         create: { userId: user.id, username },
         update: {},
       });
+      // A portrait for the featured creators, created once (re-runs keep the existing file).
+      const avatarMediaId =
+        i < FEATURED_CREATORS && !profile.avatarMediaId
+          ? await storeImage(prisma, user.id, "AVATAR", await portraitSvg(name, i + 1), SEED_TAG)
+          : profile.avatarMediaId;
 
       await prisma.$transaction([
         prisma.creatorPlatform.deleteMany({ where: { creatorId: profile.id } }),
@@ -161,6 +236,7 @@ async function main(): Promise<void> {
           verificationStatus: i % 4 === 0 ? "VERIFIED" : i % 4 === 1 ? "PENDING" : "NONE",
           totalFollowers: platforms.reduce((sum, p) => sum + p.followers, 0),
           completionPercent: 56,
+          avatarMediaId,
         },
       });
       creators.push({ id: profile.id, userId: user.id, name });
@@ -168,6 +244,7 @@ async function main(): Promise<void> {
 
     const adminId = await seedAdmin(prisma, process.env.SEED_ADMIN_PHONE ?? "+919999999993");
     const logins = await seedBusinessesAndJobs(prisma, { creators, cities, categories, adminId });
+    await seedTestimonials(prisma, adminId);
 
     // eslint-disable-next-line no-console
     console.log(`Dev seed complete: ${NAMES.length} sample creators (phones +918000000001…20)`);
@@ -179,6 +256,22 @@ async function main(): Promise<void> {
     }
   } finally {
     await prisma.$disconnect();
+  }
+}
+
+/** Landing page quotes: rebuilt on every run; existing portraits are reused in order. */
+async function seedTestimonials(prisma: PrismaClient, ownerId: string): Promise<void> {
+  const existing = await prisma.testimonial.findMany({
+    orderBy: { order: "asc" },
+    select: { avatarMediaId: true },
+  });
+  await prisma.testimonial.deleteMany({});
+  const avatars = existing.map((t) => t.avatarMediaId).filter((id): id is string => !!id);
+  for (const [i, t] of TESTIMONIALS.entries()) {
+    const avatarMediaId =
+      avatars[i] ??
+      (await storeImage(prisma, ownerId, "AVATAR", await portraitSvg(t.name, 40 + i), SEED_TAG));
+    await prisma.testimonial.create({ data: { ...t, avatarMediaId, order: i } });
   }
 }
 
@@ -782,6 +875,8 @@ async function seedBusinessesAndJobs(
         businessId: done.businessId,
         rating: 5 - (i % 2),
         text: "On time, great energy on camera and easy to brief.",
+        // Every 5-star review in the dev seed is cleared for the landing page.
+        featuredConsent: i % 2 === 0,
       },
     });
     await prisma.businessReview.create({

@@ -8,6 +8,7 @@ export * from "./dashboard";
 export * from "./enums";
 export * from "./env";
 export * from "./jobs";
+export * from "./landing";
 export * from "./media";
 export * from "./money";
 export * from "./notifications";

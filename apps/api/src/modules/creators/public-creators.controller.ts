@@ -1,4 +1,6 @@
 import {
+  type FeaturedCreatorsQuery,
+  featuredCreatorsQuerySchema,
   type PublicCreatorListQuery,
   publicCreatorListQuerySchema,
   usernameQuerySchema,
@@ -24,6 +26,20 @@ export class PublicCreatorsController {
   @ApiZodQuery(publicCreatorListQuerySchema)
   list(@Query(new ZodValidationPipe(publicCreatorListQuerySchema)) query: PublicCreatorListQuery) {
     return this.publicCreators.list(query);
+  }
+
+  // Declared before ":username" so "featured" is never read as a username.
+  @Get("public/creators/featured")
+  @ApiOperation({
+    summary: "Creators featured on the landing page",
+    description:
+      "ACTIVE creators with a photo and at least one rate: verified first, then by rating and reach. Cached 5 minutes.",
+  })
+  @ApiZodQuery(featuredCreatorsQuerySchema)
+  featured(
+    @Query(new ZodValidationPipe(featuredCreatorsQuerySchema)) query: FeaturedCreatorsQuery,
+  ) {
+    return this.publicCreators.featured(query.limit);
   }
 
   @Get("public/creators/:username/viewer")

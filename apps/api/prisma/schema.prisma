@@ -63,20 +63,20 @@ model User {
   /// Soft delete: filter `deletedAt: null` in queries.
   deletedAt   DateTime?  @map("deleted_at") @db.Timestamptz(3)
 
-  refreshTokens          RefreshToken[]
-  mediaFiles             MediaFile[]
-  auditLogs              AuditLog[]
-  creatorProfile         CreatorProfile?
-  businessProfile        BusinessProfile?
-  connectionsRequested   Connection[]      @relation("ConnectionRequester")
-  connectionsReceived    Connection[]      @relation("ConnectionAddressee")
-  verificationReviews    VerificationRequest[]   @relation("VerificationReviewer")
+  refreshTokens               RefreshToken[]
+  mediaFiles                  MediaFile[]
+  auditLogs                   AuditLog[]
+  creatorProfile              CreatorProfile?
+  businessProfile             BusinessProfile?
+  connectionsRequested        Connection[]                  @relation("ConnectionRequester")
+  connectionsReceived         Connection[]                  @relation("ConnectionAddressee")
+  verificationReviews         VerificationRequest[]         @relation("VerificationReviewer")
   businessVerificationReviews BusinessVerificationRequest[] @relation("BusinessVerificationReviewer")
-  sentMessages           Message[]
-  notifications          Notification[]
-  notificationPreference NotificationPreference?
-  paymentsVerified       Payment[]               @relation("PaymentVerifier")
-  payoutsPaid            Payout[]                @relation("PayoutPayer")
+  sentMessages                Message[]
+  notifications               Notification[]
+  notificationPreference      NotificationPreference?
+  paymentsVerified            Payment[]                     @relation("PaymentVerifier")
+  payoutsPaid                 Payout[]                      @relation("PayoutPayer")
 
   @@index([deletedAt])
   @@map("users")
@@ -135,15 +135,16 @@ model MediaFile {
   createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  owner        User              @relation(fields: [ownerId], references: [id], onDelete: Restrict)
-  avatarFor    CreatorProfile[]  @relation("CreatorAvatar")
-  coverFor     CreatorProfile[]  @relation("CreatorCover")
-  samples      CreatorSample[]
-  businessLogo BusinessProfile[] @relation("BusinessLogo")
-  businessCover BusinessProfile[] @relation("BusinessCover")
-  experienceLogo CreatorExperience[] @relation("ExperienceLogo")
-  trainingCertificate CreatorTraining[] @relation("TrainingCertificate")
-  sampleThumbnail CreatorSample[]   @relation("SampleThumbnail")
+  owner               User                @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  avatarFor           CreatorProfile[]    @relation("CreatorAvatar")
+  coverFor            CreatorProfile[]    @relation("CreatorCover")
+  samples             CreatorSample[]
+  businessLogo        BusinessProfile[]   @relation("BusinessLogo")
+  businessCover       BusinessProfile[]   @relation("BusinessCover")
+  testimonials        Testimonial[]       @relation("TestimonialAvatar")
+  experienceLogo      CreatorExperience[] @relation("ExperienceLogo")
+  trainingCertificate CreatorTraining[]   @relation("TrainingCertificate")
+  sampleThumbnail     CreatorSample[]     @relation("SampleThumbnail")
 
   @@index([ownerId])
   @@index([status])
@@ -249,46 +250,46 @@ enum TeamSize {
 }
 
 model BusinessProfile {
-  id           String              @id @default(cuid())
-  userId       String              @unique @map("user_id")
+  id               String              @id @default(cuid())
+  userId           String              @unique @map("user_id")
   /// Lowercase, 3-40 chars of a-z 0-9 -, generated from the name; editable once per 30 days.
-  slug         String?             @unique
-  slugChangedAt DateTime?          @map("slug_changed_at") @db.Timestamptz(3)
-  businessName String?             @map("business_name")
+  slug             String?             @unique
+  slugChangedAt    DateTime?           @map("slug_changed_at") @db.Timestamptz(3)
+  businessName     String?             @map("business_name")
   /// Business vs agency is a label only: one flow, one role (see docs/business-audit.md).
-  accountType  BusinessAccountType @default(BUSINESS) @map("account_type")
+  accountType      BusinessAccountType @default(BUSINESS) @map("account_type")
   /// Legacy free-text industry label, superseded by categoryId; kept for old rows.
-  category     String?
-  categoryId   String?             @map("category_id")
-  cityId       String?             @map("city_id")
+  category         String?
+  categoryId       String?             @map("category_id")
+  cityId           String?             @map("city_id")
   /// Used for the GST CGST/SGST vs IGST split and invoices; falls back to the city's state.
-  state        String?
+  state            String?
   /// Private: printed on invoices only, never returned on public routes.
-  addressLine  String?             @map("address_line") @db.VarChar(200)
-  logoMediaId  String?             @map("logo_media_id")
-  coverMediaId String?             @map("cover_media_id")
-  tagline      String?             @db.VarChar(80)
-  about        String?             @db.VarChar(1000)
-  website      String?
+  addressLine      String?             @map("address_line") @db.VarChar(200)
+  logoMediaId      String?             @map("logo_media_id")
+  coverMediaId     String?             @map("cover_media_id")
+  tagline          String?             @db.VarChar(80)
+  about            String?             @db.VarChar(1000)
+  website          String?
   /// { instagram?, youtube?, facebook?, linkedin?, x? } - handles or URLs.
-  socials      Json?
-  foundedYear  Int?                @map("founded_year")
-  teamSize     TeamSize?           @map("team_size")
+  socials          Json?
+  foundedYear      Int?                @map("founded_year")
+  teamSize         TeamSize?           @map("team_size")
   /// ISO 639 codes, e.g. ["hi", "en"].
-  languages    String[]            @default([])
+  languages        String[]            @default([])
   /// Optional public sections the owner hides: { openJobs?, collaborations?, connections?, stats? } (missing = shown).
-  publicVisibility Json              @default("{}") @map("public_visibility")
+  publicVisibility Json                @default("{}") @map("public_visibility")
 
-  verificationStatus VerificationStatus @default(NONE) @map("verification_status")
-  status             BusinessStatus     @default(DRAFT)
+  verificationStatus    VerificationStatus @default(NONE) @map("verification_status")
+  status                BusinessStatus     @default(DRAFT)
   /// Set by admins when suspending or re-activating.
-  statusReason       String?            @map("status_reason")
+  statusReason          String?            @map("status_reason")
   /// Lifetime public profile views (coarse counter; per-day analytics are creator-only).
-  profileViews       Int                @default(0) @map("profile_views")
+  profileViews          Int                @default(0) @map("profile_views")
   /// Wizard progress 0-5.
-  onboardingStep        Int       @default(0) @map("onboarding_step")
-  onboardingCompletedAt DateTime? @map("onboarding_completed_at") @db.Timestamptz(3)
-  completionPercent     Int       @default(0) @map("completion_percent")
+  onboardingStep        Int                @default(0) @map("onboarding_step")
+  onboardingCompletedAt DateTime?          @map("onboarding_completed_at") @db.Timestamptz(3)
+  completionPercent     Int                @default(0) @map("completion_percent")
 
   /// Denormalised from BusinessReview (creator -> business).
   ratingAvg   Float @default(0) @map("rating_avg")
@@ -309,21 +310,21 @@ model BusinessProfile {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  city          City?          @relation(fields: [cityId], references: [id], onDelete: SetNull)
-  categoryRef   Category?      @relation("BusinessCategory", fields: [categoryId], references: [id], onDelete: SetNull)
-  logo          MediaFile?     @relation("BusinessLogo", fields: [logoMediaId], references: [id], onDelete: SetNull)
-  cover         MediaFile?     @relation("BusinessCover", fields: [coverMediaId], references: [id], onDelete: SetNull)
-  jobs          Job[]
-  contracts     Contract[]
-  reviewsGiven     ContractReview[]
-  reviewsReceived  BusinessReview[]
-  conversations Conversation[]
-  payments      Payment[]
-  invoices      Invoice[]
+  user                 User                          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  city                 City?                         @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  categoryRef          Category?                     @relation("BusinessCategory", fields: [categoryId], references: [id], onDelete: SetNull)
+  logo                 MediaFile?                    @relation("BusinessLogo", fields: [logoMediaId], references: [id], onDelete: SetNull)
+  cover                MediaFile?                    @relation("BusinessCover", fields: [coverMediaId], references: [id], onDelete: SetNull)
+  jobs                 Job[]
+  contracts            Contract[]
+  reviewsGiven         ContractReview[]
+  reviewsReceived      BusinessReview[]
+  conversations        Conversation[]
+  payments             Payment[]
+  invoices             Invoice[]
   verificationRequests BusinessVerificationRequest[]
-  shortlists    Shortlist[]
-  offers        Offer[]
+  shortlists           Shortlist[]
+  offers               Offer[]
 
   @@index([cityId])
   @@index([categoryId])
@@ -389,27 +390,27 @@ enum DeliveryStatus {
 }
 
 model Job {
-  id             String        @id @default(cuid())
-  businessId     String        @map("business_id")
-  title          String
-  description    String
+  id                String        @id @default(cuid())
+  businessId        String        @map("business_id")
+  title             String
+  description       String
   /// Scalar arrays, not join tables: a job's targeting is read far more than it's queried by
   /// facet, and "jobs for you" / filter matching both use `hasSome` against the Gin index below.
-  deliverables   Deliverable[]
-  creatorTypeIds String[]      @map("creator_type_ids")
-  categoryIds    String[]      @map("category_ids")
+  deliverables      Deliverable[]
+  creatorTypeIds    String[]      @map("creator_type_ids")
+  categoryIds       String[]      @map("category_ids")
   /// Null = remote/any city.
-  cityId         String?       @map("city_id")
+  cityId            String?       @map("city_id")
   /// Brief/moodboard media (SAMPLE purpose), shown on the job detail.
-  referenceMediaIds String[]   @default([]) @map("reference_media_ids")
-  budgetMinPaise Int           @map("budget_min_paise")
-  budgetMaxPaise Int           @map("budget_max_paise")
-  creatorsNeeded Int           @default(1) @map("creators_needed")
-  applyBy        DateTime      @map("apply_by") @db.Timestamptz(3)
-  deliverBy      DateTime      @map("deliver_by") @db.Timestamptz(3)
-  status         JobStatus     @default(DRAFT)
-  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  referenceMediaIds String[]      @default([]) @map("reference_media_ids")
+  budgetMinPaise    Int           @map("budget_min_paise")
+  budgetMaxPaise    Int           @map("budget_max_paise")
+  creatorsNeeded    Int           @default(1) @map("creators_needed")
+  applyBy           DateTime      @map("apply_by") @db.Timestamptz(3)
+  deliverBy         DateTime      @map("deliver_by") @db.Timestamptz(3)
+  status            JobStatus     @default(DRAFT)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   business      BusinessProfile  @relation(fields: [businessId], references: [id], onDelete: Cascade)
   city          City?            @relation(fields: [cityId], references: [id], onDelete: SetNull)
@@ -482,20 +483,20 @@ model Contract {
   createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  job           Job?            @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  offer         Offer?          @relation(fields: [offerId], references: [id], onDelete: SetNull)
-  creator       CreatorProfile  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
-  business      BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  deliveries    Delivery[]
-  conversations Conversation[]
-  payments      Payment[]
-  workItems     CreatorSample[]
-  review        ContractReview?
+  job            Job?              @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  offer          Offer?            @relation(fields: [offerId], references: [id], onDelete: SetNull)
+  creator        CreatorProfile    @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  business       BusinessProfile   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  deliveries     Delivery[]
+  conversations  Conversation[]
+  payments       Payment[]
+  workItems      CreatorSample[]
+  review         ContractReview?
   businessReview BusinessReview?
-  disputes      ContractDispute[]
-  updates       ContractUpdate[]
-  payouts       Payout[]
-  invoices      Invoice[]
+  disputes       ContractDispute[]
+  updates        ContractUpdate[]
+  payouts        Payout[]
+  invoices       Invoice[]
 
   @@index([jobId])
   @@index([creatorId, status])
@@ -506,22 +507,48 @@ model Contract {
 
 /// One review per contract, left by the business on approval. Shown on the creator's public page.
 model ContractReview {
-  id         String   @id @default(cuid())
-  contractId String   @unique @map("contract_id")
-  creatorId  String   @map("creator_id")
-  businessId String   @map("business_id")
+  id              String   @id @default(cuid())
+  contractId      String   @unique @map("contract_id")
+  creatorId       String   @map("creator_id")
+  businessId      String   @map("business_id")
   /// 1–5
-  rating     Int
-  text       String?  @db.VarChar(1000)
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  rating          Int
+  text            String?  @db.VarChar(1000)
+  /// The creator agreed to this review being quoted on public marketing pages.
+  featuredConsent Boolean  @default(false) @map("featured_consent")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   contract Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
   creator  CreatorProfile  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
   business BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
 
   @@index([creatorId, createdAt])
+  @@index([featuredConsent, rating])
   @@map("contract_reviews")
+}
+
+/// Landing page quotes. Seeded today; admin-managed later (see TODO(admin) in docs).
+model Testimonial {
+  id            String   @id @default(cuid())
+  name          String   @db.VarChar(80)
+  /// e.g. "Owner", "Marketing lead"
+  role          String   @db.VarChar(80)
+  business      String   @db.VarChar(120)
+  city          String   @db.VarChar(80)
+  quote         String   @db.VarChar(400)
+  /// 1–5
+  rating        Int      @default(5)
+  avatarMediaId String?  @map("avatar_media_id")
+  order         Int      @default(0)
+  isPublished   Boolean  @default(true) @map("is_published")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  avatar MediaFile? @relation("TestimonialAvatar", fields: [avatarMediaId], references: [id], onDelete: SetNull)
+
+  @@index([isPublished, order])
+  @@map("testimonials")
 }
 
 /// T10: creator -> business review, one per approved contract.
@@ -661,8 +688,8 @@ model Payment {
   gstPaise          Int           @map("gst_paise")
   platformFeePaise  Int           @map("platform_fee_paise")
   totalPaise        Int           @map("total_paise")
-  utr               String   @unique
-  rejectionReason   String?        @map("rejection_reason")
+  utr               String        @unique
+  rejectionReason   String?       @map("rejection_reason")
   screenshotMediaId String?       @map("screenshot_media_id")
   status            PaymentStatus @default(SUBMITTED)
   verifiedById      String?       @map("verified_by_id")
@@ -1192,17 +1219,17 @@ model PortfolioSettings {
 }
 
 model BusinessVerificationRequest {
-  id           String                    @id @default(cuid())
-  businessId   String                    @map("business_id")
+  id            String                    @id @default(cuid())
+  businessId    String                    @map("business_id")
   /// GST certificate or website/registration proof; private, never served publicly.
-  proofMediaIds String[]                 @map("proof_media_ids")
-  note         String?
-  status       VerificationRequestStatus @default(PENDING)
-  reviewedById String?                   @map("reviewed_by_id")
-  reviewReason String?                   @map("review_reason")
-  reviewedAt   DateTime?                 @map("reviewed_at") @db.Timestamptz(3)
-  createdAt    DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  proofMediaIds String[]                  @map("proof_media_ids")
+  note          String?
+  status        VerificationRequestStatus @default(PENDING)
+  reviewedById  String?                   @map("reviewed_by_id")
+  reviewReason  String?                   @map("review_reason")
+  reviewedAt    DateTime?                 @map("reviewed_at") @db.Timestamptz(3)
+  createdAt     DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   business   BusinessProfile @relation(fields: [businessId], references: [id], onDelete: Cascade)
   reviewedBy User?           @relation("BusinessVerificationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)

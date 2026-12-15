@@ -2,6 +2,7 @@ import {
   DELIVERABLES,
   ErrorCode,
   LANGUAGES,
+  type CreatorSearchCard,
   type LookupsResponse,
   PLATFORMS,
   type PublicCreatorListItem,
@@ -103,6 +104,68 @@ export class PublicCreatorsService {
       })),
       total,
       query,
+    );
+  }
+
+  /**
+   * Landing page row: ACTIVE creators who have a photo and a rate card, verified first, then
+   * best rated and widest reach. Same card as creator search. Cached 5 min (TTL only).
+   */
+  async featured(limit: number): Promise<CreatorSearchCard[]> {
+    return this.redis.cacheWrap(
+      CacheKeys.featuredCreators(limit),
+      CacheTtl.featuredCreators,
+      async () => {
+        const rows = await this.prisma.creatorProfile.findMany({
+          where: {
+            status: "ACTIVE",
+            username: { not: null },
+            user: { deletedAt: null, status: "ACTIVE" },
+            avatar: { status: "READY", isPrivate: false },
+            rates: { some: {} },
+          },
+          include: {
+            avatar: true,
+            city: true,
+            platforms: { orderBy: [{ isPrimary: "desc" }, { followers: "desc" }], take: 1 },
+            categories: { include: { category: true }, take: 2 },
+            rates: { select: { pricePaise: true } },
+          },
+          orderBy: [
+            { ratingAvg: "desc" },
+            { ratingCount: "desc" },
+            { totalFollowers: "desc" },
+            { id: "asc" },
+          ],
+          // Enum order is not "verified first": pull a few extra and sort in memory.
+          take: limit * 4,
+        });
+        const verifiedFirst = [...rows].sort(
+          (a, b) =>
+            Number(b.verificationStatus === "VERIFIED") -
+            Number(a.verificationStatus === "VERIFIED"),
+        );
+        return verifiedFirst.slice(0, limit).map((p) => ({
+          id: p.id,
+          username: p.username,
+          displayName: p.displayName,
+          avatarUrl: this.media.publicUrl(p.avatar),
+          headline: p.headline,
+          city: p.city ? { name: p.city.name, state: p.city.state } : null,
+          niches: p.categories.map((c) => c.category.name),
+          totalFollowers: p.totalFollowers,
+          primaryPlatform: p.platforms[0]?.platform ?? null,
+          startingPricePaise: p.rates.length
+            ? Math.min(...p.rates.map((rate) => rate.pricePaise))
+            : null,
+          rating:
+            p.ratingCount > 0
+              ? { average: Math.round(p.ratingAvg * 10) / 10, count: p.ratingCount }
+              : null,
+          isVerified: p.verificationStatus === "VERIFIED",
+          availability: p.availability,
+        }));
+      },
     );
   }
 
