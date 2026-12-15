@@ -38,4 +38,30 @@ export const landingCopy = {
       view: (name: string) => `View ${name}'s portfolio`,
     },
   },
+
+  trust: {
+    label: "Trusted by businesses in",
+    marqueeLabel: "Cities and categories on Aurevia",
+    fallbackChips: [
+      "Delhi NCR",
+      "Mumbai",
+      "Bengaluru",
+      "Pune",
+      "Hyderabad",
+      "Jaipur",
+      "Restaurants",
+      "Salons",
+      "Gyms",
+      "Clinics",
+      "Retail & D2C",
+      "Coaching",
+    ],
+    statsLabel: "Aurevia in numbers",
+    stats: {
+      creators: "Creators",
+      businesses: "Businesses",
+      jobsPosted: "Jobs posted",
+      paidOut: "Paid to creators",
+    },
+  },
 } as const;

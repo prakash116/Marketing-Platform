@@ -1,4 +1,5 @@
 import { HeroSection } from "@/components/landing/hero-section";
+import { TrustSection } from "@/components/landing/trust-section";
 
 import { landingCopy } from "./copy";
 
@@ -14,6 +15,7 @@ export default function HomePage() {
     // The site header is transparent over the hero; pull the hero up underneath it.
     <main className="-mt-16 flex-1 lg:-mt-18">
       <HeroSection />
+      <TrustSection />
     </main>
   );
 }
