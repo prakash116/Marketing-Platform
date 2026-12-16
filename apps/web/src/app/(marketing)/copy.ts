@@ -231,6 +231,116 @@ export const landingCopy = {
     ],
   },
 
+  timeBack: {
+    eyebrow: "Get your time back",
+    title: "One week of DMs, done in an afternoon",
+    subtitle:
+      "Finding, briefing and paying creators used to mean chasing people across apps. On Aurevia the whole collaboration is one timeline.",
+    timelineLabel: "A typical collaboration on Aurevia",
+    steps: [
+      {
+        day: "Day 1",
+        title: "Shortlist & offer",
+        text: "Search, compare and send an offer in minutes.",
+      },
+      {
+        day: "Day 2",
+        title: "Agree & pay",
+        text: "Chat, lock the scope and pay by UPI into escrow.",
+      },
+      {
+        day: "Day 5",
+        title: "Content delivered",
+        text: "Files land inside the contract for approval.",
+      },
+      {
+        day: "Day 6",
+        title: "Released & reviewed",
+        text: "Approve, release the payout and leave a review.",
+      },
+    ],
+    cta: "Start free",
+  },
+
+  testimonials: {
+    eyebrow: "Testimonials",
+    title: "What local businesses say",
+    listLabel: "Testimonials from businesses",
+    rating: (rating: number) => `Rated ${rating} out of 5`,
+    byline: (role: string, business: string, city: string) => `${role}, ${business} · ${city}`,
+  },
+
+  pricing: {
+    eyebrow: "Pricing",
+    title: "Creator rates for every budget",
+    subtitle:
+      "Creators set their own rates. These bands help you plan; you only pay when you hire.",
+    popular: "Most popular",
+    perDeliverable: "per deliverable",
+    cta: "See full pricing",
+    tiers: [
+      {
+        key: "basic",
+        name: "Basic",
+        range: "₹299 – ₹999",
+        blurb: "Nano creators for stories and reposts",
+        popular: false,
+      },
+      {
+        key: "starter",
+        name: "Starter",
+        range: "₹1,999 – ₹4,999",
+        blurb: "Local reels with real reach in your city",
+        popular: true,
+      },
+      {
+        key: "growth",
+        name: "Growth",
+        range: "₹9,999 – ₹24,999",
+        blurb: "Multi-post campaigns with established creators",
+        popular: false,
+      },
+      {
+        key: "pro",
+        name: "Pro",
+        range: "₹35,000+",
+        blurb: "Top creators, agencies and long-term deals",
+        popular: false,
+      },
+    ],
+  },
+
+  faq: {
+    eyebrow: "FAQ",
+    title: "Questions, answered",
+    items: [
+      {
+        q: "Is Aurevia free for businesses?",
+        a: "Yes. Searching, shortlisting and posting jobs is free. You pay the creator's fee plus a small platform fee only when you hire.",
+      },
+      {
+        q: "How does payment work?",
+        a: "You pay by UPI when the offer is accepted. The money is held safely and released to the creator only after you approve the delivered work.",
+      },
+      {
+        q: "Do I get a GST invoice?",
+        a: "Yes. Every payment comes with a GST-compliant invoice you can download from your dashboard.",
+      },
+      {
+        q: "What if the creator doesn't deliver?",
+        a: "Nothing is released until you approve. If a contract falls through, the held amount is refunded to you.",
+      },
+      {
+        q: "Which cities and platforms are covered?",
+        a: "Creators across India on Instagram and YouTube, with filters for city, niche, language and budget.",
+      },
+      {
+        q: "I'm a creator. What does it cost me?",
+        a: "Your portfolio link is free. A platform fee is deducted from each paid job, and payouts go straight to your bank account.",
+      },
+    ],
+  },
+
   jobs: {
     eyebrow: "Live jobs",
     title: "Businesses hiring right now",

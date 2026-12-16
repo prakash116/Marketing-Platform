@@ -1,8 +1,12 @@
+import { FaqSection } from "@/components/landing/faq-section";
 import { HeroSection } from "@/components/landing/hero-section";
 import { IndustriesSection } from "@/components/landing/industries-section";
 import { JobsStrip } from "@/components/landing/jobs-strip";
+import { PricingTeaser } from "@/components/landing/pricing-teaser";
 import { ProofSection } from "@/components/landing/proof-section";
 import { SplitSection } from "@/components/landing/split-section";
+import { TestimonialsSection } from "@/components/landing/testimonials-section";
+import { TimeBackSection } from "@/components/landing/time-back-section";
 import { TrustSection } from "@/components/landing/trust-section";
 import { WorkflowSection } from "@/components/landing/workflow-section";
 
@@ -26,6 +30,10 @@ export default function HomePage() {
       <JobsStrip />
       <ProofSection />
       <IndustriesSection />
+      <TimeBackSection />
+      <TestimonialsSection />
+      <PricingTeaser />
+      <FaqSection />
     </main>
   );
 }
