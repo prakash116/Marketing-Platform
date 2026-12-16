@@ -3,6 +3,7 @@ import { FinalCta } from "@/components/landing/final-cta";
 import { HeroSection } from "@/components/landing/hero-section";
 import { IndustriesSection } from "@/components/landing/industries-section";
 import { JobsStrip } from "@/components/landing/jobs-strip";
+import { MobileCtaBar } from "@/components/landing/mobile-cta-bar";
 import { PricingTeaser } from "@/components/landing/pricing-teaser";
 import { ProofSection } from "@/components/landing/proof-section";
 import { SplitSection } from "@/components/landing/split-section";
@@ -30,6 +31,7 @@ export default function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(landingJsonLd()) }}
       />
       <HeroSection />
+      <MobileCtaBar />
       <TrustSection />
       <WorkflowSection />
       <SplitSection />
@@ -41,6 +43,8 @@ export default function HomePage() {
       <PricingTeaser />
       <FaqSection />
       <FinalCta />
+      {/* Room for the phone-only sticky CTA bar. */}
+      <div aria-hidden="true" className="h-16 lg:hidden" />
     </main>
   );
 }

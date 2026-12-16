@@ -392,6 +392,12 @@ export const landingCopy = {
     copyright: (year: number) => `© ${year} Aurevia. All rights reserved.`,
   },
 
+  mobileBar: {
+    label: "Quick actions",
+    text: "Free to search. Pay only when you hire.",
+    cta: "Start free",
+  },
+
   jobs: {
     eyebrow: "Live jobs",
     title: "Businesses hiring right now",

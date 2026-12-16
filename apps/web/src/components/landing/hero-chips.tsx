@@ -45,7 +45,7 @@ export function HeroChips({ chips }: { chips: Chip[] }) {
             <Link
               href={chip.href}
               prefetch={false}
-              className="inline-flex h-10 items-center rounded-pill border border-white/25 bg-white/10 px-4 text-[13px] font-semibold text-white/90 backdrop-blur-sm transition-colors duration-150 hover:border-white/50 hover:bg-white/20 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none"
+              className="inline-flex h-11 items-center rounded-pill border border-white/25 bg-white/10 px-4 text-[13px] font-semibold text-white/90 backdrop-blur-sm transition-colors duration-150 hover:border-white/50 hover:bg-white/20 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none sm:h-10"
             >
               {chip.label}
             </Link>

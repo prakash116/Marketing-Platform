@@ -97,13 +97,15 @@ export function ShortlistMock({ creators }: { creators: CreatorSearchCard[] }) {
                   </span>
                 ) : null}
                 {creator.startingPricePaise !== null ? (
-                  <span>{copy.from(formatINRCompact(creator.startingPricePaise))}</span>
+                  <span className="hidden sm:inline">
+                    {copy.from(formatINRCompact(creator.startingPricePaise))}
+                  </span>
                 ) : null}
               </p>
             </div>
             <Badge variant="success">
               <Check className="size-3" aria-hidden="true" />
-              {copy.shortlisted}
+              <span className="sr-only sm:not-sr-only">{copy.shortlisted}</span>
             </Badge>
           </li>
         ))}
