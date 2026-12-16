@@ -27,14 +27,13 @@ export function staggerDelays(
 
 /**
  * Mount once per page. Watches every `[data-reveal]` element with a single
- * IntersectionObserver and sets `data-in` the first time it is in view; the CSS does the rest.
+ * IntersectionObserver and sets `data-in` the first time it is in view; the CSS does the
+ * rest. Sections stream in after hydration on slow connections, so a MutationObserver
+ * picks up `[data-reveal]` nodes that arrive later.
  */
 export function RevealObserver() {
   useEffect(() => {
-    const nodes = Array.from(
-      document.querySelectorAll<HTMLElement>("[data-reveal]:not([data-in])"),
-    );
-    if (!nodes.length) return;
+    const observed = new WeakSet<Element>();
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries
@@ -54,8 +53,22 @@ export function RevealObserver() {
       },
       { threshold: REVEAL_THRESHOLD },
     );
-    nodes.forEach((node) => observer.observe(node));
-    return () => observer.disconnect();
+    const scan = () => {
+      document.querySelectorAll<HTMLElement>("[data-reveal]:not([data-in])").forEach((node) => {
+        if (observed.has(node)) return;
+        observed.add(node);
+        observer.observe(node);
+      });
+    };
+    scan();
+    const mutations = new MutationObserver((records) => {
+      if (records.some((record) => record.addedNodes.length > 0)) scan();
+    });
+    mutations.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      mutations.disconnect();
+      observer.disconnect();
+    };
   }, []);
   return null;
 }

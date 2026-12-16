@@ -43,7 +43,7 @@ export function FaqSection() {
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl px-5 py-4 text-[16px] leading-6 font-semibold text-foreground focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
                 {item.q}
                 <Plus
-                  className="size-5 shrink-0 text-accent-700 transition-transform duration-250 ease-expo group-open:rotate-45"
+                  className="size-5 shrink-0 text-accent-700 transition-transform duration-250 ease-expo group-open:rotate-45 dark:text-accent-300"
                   aria-hidden="true"
                 />
               </summary>

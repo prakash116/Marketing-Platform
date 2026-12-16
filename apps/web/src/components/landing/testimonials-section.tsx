@@ -88,7 +88,9 @@ export async function TestimonialsSection() {
         step={0.08}
         role="list"
         aria-label={copy.listLabel}
-        className="-mx-4 mt-10 flex snap-x snap-mandatory [scrollbar-width:none] gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
+        // The row scrolls sideways on phones and holds nothing focusable, so it needs its own tab stop.
+        tabIndex={0}
+        className="-mx-4 mt-10 flex snap-x snap-mandatory [scrollbar-width:none] gap-4 overflow-x-auto rounded-2xl px-4 pb-2 focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:outline-none lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
       >
         {items.map((item) => (
           <Reveal

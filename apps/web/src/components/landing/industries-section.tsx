@@ -100,13 +100,13 @@ export async function IndustriesSection() {
                   TINTS[index % TINTS.length],
                 )}
               >
-                <span className="inline-flex size-11 items-center justify-center rounded-xl bg-card text-accent-700 shadow-card">
+                <span className="inline-flex size-11 items-center justify-center rounded-xl bg-card text-accent-700 shadow-card dark:text-accent-300">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
                 <span className="mt-5 flex items-center justify-between gap-2 font-display text-[20px] leading-7 font-bold">
                   {card.name}
                   <ArrowUpRight
-                    className="size-5 shrink-0 text-accent-700 transition-transform duration-250 ease-expo group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    className="size-5 shrink-0 text-accent-700 transition-transform duration-250 ease-expo group-hover:translate-x-0.5 group-hover:-translate-y-0.5 dark:text-accent-300"
                     aria-hidden="true"
                   />
                 </span>

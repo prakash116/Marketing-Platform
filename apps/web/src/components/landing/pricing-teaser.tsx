@@ -64,6 +64,7 @@ export function PricingTeaser() {
       <div className="mt-8 text-center">
         <Link
           href={PRICING_HREF}
+          prefetch={false}
           className="inline-flex h-12 items-center gap-1.5 rounded-pill border border-border bg-card px-6 text-[15px] font-semibold text-foreground transition-colors hover:border-accent-600 hover:text-accent-700 focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:outline-none"
         >
           {copy.cta}

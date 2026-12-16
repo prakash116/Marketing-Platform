@@ -63,7 +63,7 @@ function Ctas({
           "inline-flex h-12 items-center gap-1 rounded-pill px-4 text-[15px] font-semibold underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none",
           dark
             ? "text-white focus-visible:ring-white/80"
-            : "text-accent-700 focus-visible:ring-accent-600",
+            : "text-accent-700 focus-visible:ring-accent-600 dark:text-accent-300",
         )}
       >
         {secondary.label}
@@ -118,7 +118,7 @@ function Panel({
         <p
           className={cn(
             "text-[13px] font-semibold tracking-wide uppercase",
-            dark ? "text-white/70" : "text-accent-700",
+            dark ? "text-white/70" : "text-accent-700 dark:text-accent-300",
           )}
         >
           {eyebrow}
