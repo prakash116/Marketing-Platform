@@ -1,5 +1,7 @@
 import { HeroSection } from "@/components/landing/hero-section";
+import { IndustriesSection } from "@/components/landing/industries-section";
 import { JobsStrip } from "@/components/landing/jobs-strip";
+import { ProofSection } from "@/components/landing/proof-section";
 import { SplitSection } from "@/components/landing/split-section";
 import { TrustSection } from "@/components/landing/trust-section";
 import { WorkflowSection } from "@/components/landing/workflow-section";
@@ -22,6 +24,8 @@ export default function HomePage() {
       <WorkflowSection />
       <SplitSection />
       <JobsStrip />
+      <ProofSection />
+      <IndustriesSection />
     </main>
   );
 }

@@ -171,6 +171,66 @@ export const landingCopy = {
     },
   },
 
+  proof: {
+    eyebrow: "Social proof",
+    title: "Real reviews from real collaborations",
+    subtitle:
+      "Every review on Aurevia comes from a paid contract that was delivered on the platform. Creators choose whether theirs can be shown here.",
+    stackLabel: "Recent five-star reviews",
+    reviewOf: (creator: string, business: string) => `${business} on ${creator}`,
+    rating: (rating: number) => `Rated ${rating} out of 5`,
+    tiles: {
+      creators: "Creators ready to hire",
+      paidOut: "Paid to creators so far",
+    },
+    cta: "Browse creators",
+  },
+
+  industries: {
+    eyebrow: "Industries",
+    title: "Built for the businesses on your street",
+    subtitle: "Pick your industry to see creators who already make content like yours.",
+    gridLabel: "Browse creators by industry",
+    items: [
+      {
+        key: "food",
+        match: "food",
+        name: "Restaurants & cafés",
+        blurb: "Menu reels, food reviews and launch coverage",
+      },
+      {
+        key: "beauty",
+        match: "beauty",
+        name: "Salons & beauty",
+        blurb: "Makeovers, before-and-afters and tutorials",
+      },
+      {
+        key: "fitness",
+        match: "fitness",
+        name: "Gyms & fitness",
+        blurb: "Transformations, classes and trainer stories",
+      },
+      {
+        key: "fashion",
+        match: "fashion",
+        name: "Fashion & retail",
+        blurb: "Hauls, try-ons and store walkthroughs",
+      },
+      {
+        key: "education",
+        match: "education",
+        name: "Coaching & education",
+        blurb: "Explainers, student stories and open days",
+      },
+      {
+        key: "home",
+        match: "home",
+        name: "Home & real estate",
+        blurb: "Property tours, decor and neighbourhood guides",
+      },
+    ],
+  },
+
   jobs: {
     eyebrow: "Live jobs",
     title: "Businesses hiring right now",
