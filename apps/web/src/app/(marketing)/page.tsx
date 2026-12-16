@@ -1,4 +1,5 @@
 import { FaqSection } from "@/components/landing/faq-section";
+import { FinalCta } from "@/components/landing/final-cta";
 import { HeroSection } from "@/components/landing/hero-section";
 import { IndustriesSection } from "@/components/landing/industries-section";
 import { JobsStrip } from "@/components/landing/jobs-strip";
@@ -10,19 +11,24 @@ import { TimeBackSection } from "@/components/landing/time-back-section";
 import { TrustSection } from "@/components/landing/trust-section";
 import { WorkflowSection } from "@/components/landing/workflow-section";
 
-import { landingCopy } from "./copy";
+import { landingJsonLd, landingMetadata } from "./seo";
 
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
-  title: { absolute: landingCopy.meta.title },
-  description: landingCopy.meta.description,
-};
+export function generateMetadata(): Metadata {
+  return landingMetadata();
+}
 
 export default function HomePage() {
   return (
     // The site header is transparent over the hero; pull the hero up underneath it.
     <main className="-mt-16 flex-1 lg:-mt-18">
+      <script
+        type="application/ld+json"
+        // Structured data only: never executed, and every value comes from our own copy/env.
+        // eslint-disable-next-line react/no-danger
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(landingJsonLd()) }}
+      />
       <HeroSection />
       <TrustSection />
       <WorkflowSection />
@@ -34,6 +40,7 @@ export default function HomePage() {
       <TestimonialsSection />
       <PricingTeaser />
       <FaqSection />
+      <FinalCta />
     </main>
   );
 }

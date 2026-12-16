@@ -341,6 +341,57 @@ export const landingCopy = {
     ],
   },
 
+  finalCta: {
+    title: "Ready to work with local creators?",
+    subtitle: "Free to search, free to post a job. Pay only when you hire.",
+    primary: "Start free",
+    browse: "Browse creators",
+    whatsapp: "Chat on WhatsApp",
+    whatsappMessage: "Hi Aurevia, I'd like to know more about hiring local creators.",
+  },
+
+  footer: {
+    label: "Site footer",
+    tagline: "Hire local creators across India. Pay safely by UPI, see results in one place.",
+    columns: [
+      {
+        title: "For businesses",
+        links: [
+          { label: "Browse creators", href: "/creators" },
+          { label: "Post a job", href: "/signup" },
+          { label: "Pricing", href: "/pricing" },
+          { label: "Log in", href: "/login" },
+        ],
+      },
+      {
+        title: "For creators",
+        links: [
+          { label: "Create a portfolio", href: "/signup" },
+          { label: "Open jobs", href: "/jobs" },
+          { label: "Log in", href: "/login" },
+        ],
+      },
+      {
+        title: "Company",
+        links: [
+          { label: "About", href: "/about" },
+          { label: "Blog", href: "/blog" },
+          { label: "Help centre", href: "/help" },
+        ],
+      },
+      {
+        title: "Legal",
+        links: [
+          { label: "Terms", href: "/terms" },
+          { label: "Privacy", href: "/privacy" },
+          { label: "Refunds", href: "/refunds" },
+        ],
+      },
+    ],
+    madeIn: "Made in India",
+    copyright: (year: number) => `© ${year} Aurevia. All rights reserved.`,
+  },
+
   jobs: {
     eyebrow: "Live jobs",
     title: "Businesses hiring right now",
