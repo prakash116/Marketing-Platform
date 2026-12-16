@@ -2,7 +2,7 @@ import { landingCopy } from "@/app/(marketing)/copy";
 import { getFeaturedCreators } from "@/lib/api/landing";
 
 import { CreatorMediaCard, CreatorMediaCardSkeleton } from "./creator-media-card";
-import { HeroItem, HeroStagger } from "./hero-motion";
+import { HeroItem, HeroStagger, staggerDelay } from "./hero-motion";
 
 const copy = landingCopy.hero.featured;
 const COUNT = 4;
@@ -14,12 +14,16 @@ export async function FeaturedCreators() {
   return (
     <HeroStagger
       as="ul"
-      step={0.08}
       aria-label={copy.label}
       className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
     >
       {creators.slice(0, COUNT).map((creator, index) => (
-        <HeroItem key={creator.id} as="li" className={index >= 2 ? "hidden sm:block" : undefined}>
+        <HeroItem
+          key={creator.id}
+          as="li"
+          delay={staggerDelay(index, 0.08)}
+          className={index >= 2 ? "hidden sm:block" : undefined}
+        >
           <CreatorMediaCard creator={creator} priority={index === 0} />
         </HeroItem>
       ))}

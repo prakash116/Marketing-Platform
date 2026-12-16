@@ -28,10 +28,9 @@ const creator: CreatorSearchCard = {
 describe("CreatorMediaCard", () => {
   it("links to the portfolio and shows followers, rating, price and city", () => {
     render(<CreatorMediaCard creator={creator} priority />);
-    expect(screen.getByRole("link", { name: copy.view("Riya Sharma") })).toHaveAttribute(
-      "href",
-      "/c/riya",
-    );
+    expect(
+      screen.getByRole("link", { name: new RegExp(copy.view("Riya Sharma")) }),
+    ).toHaveAttribute("href", "/c/riya");
     expect(screen.getByLabelText(copy.followers("125K"))).toHaveTextContent("125K");
     expect(screen.getByLabelText(copy.rating("4.8"))).toBeInTheDocument();
     expect(screen.getByText(copy.from("₹2,500"))).toBeInTheDocument();

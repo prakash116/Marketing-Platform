@@ -24,7 +24,7 @@ export function HeroSearch() {
         id="hero-platform"
         name="platform"
         defaultValue=""
-        className="h-full shrink-0 rounded-pill bg-accent-50 px-3 text-[14px] font-semibold text-accent-800 outline-none focus-visible:ring-2 focus-visible:ring-accent-400 sm:px-4"
+        className="h-full shrink-0 rounded-pill bg-accent-50 px-3 text-[14px] font-semibold text-accent-800 outline-none focus-visible:ring-2 focus-visible:ring-accent-400 sm:px-4 dark:text-accent-100"
       >
         <option value="">{copy.platforms.any}</option>
         <option value="INSTAGRAM">{copy.platforms.INSTAGRAM}</option>

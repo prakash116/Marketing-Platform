@@ -6,7 +6,6 @@ import { landingCopy } from "@/app/(marketing)/copy";
 import { Reveal } from "@/components/motion/reveal";
 import { env } from "@/config/env";
 import { getFeaturedReviews, getPublicStats } from "@/lib/api/landing";
-import { fadeUp, scaleInUp, stagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { CountUp } from "./count-up";
@@ -84,7 +83,8 @@ export async function ProofSection() {
       <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
         {reviews?.length ? (
           <Reveal
-            variants={stagger(0.12)}
+            group
+            step={0.12}
             className={cn(
               "relative mx-auto flex w-full max-w-md flex-col gap-4",
               reviews.length > 1 && "lg:block lg:min-h-[420px]",
@@ -95,7 +95,7 @@ export async function ProofSection() {
             {reviews.map((review, index) => (
               <Reveal
                 key={review.id}
-                variants={scaleInUp}
+                variant="scale"
                 role="listitem"
                 className={cn(
                   reviews.length > 1 && "lg:absolute lg:inset-x-0",
@@ -110,8 +110,8 @@ export async function ProofSection() {
             ))}
           </Reveal>
         ) : null}
-        <Reveal variants={fadeUp}>
-          <p className="text-[13px] font-semibold tracking-wide text-accent-600 uppercase">
+        <Reveal>
+          <p className="text-[13px] font-semibold tracking-wide text-accent-600 uppercase dark:text-accent-300">
             {copy.eyebrow}
           </p>
           <h2

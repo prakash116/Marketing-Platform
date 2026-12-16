@@ -1,43 +1,48 @@
-"use client";
+import type { ComponentPropsWithoutRef, CSSProperties } from "react";
 
-import { type HTMLMotionProps, m, type Variants } from "motion/react";
+export type RevealVariant = "up" | "scale";
 
-import { fadeUp } from "@/lib/motion";
-
-import type { ReactNode } from "react";
-
-export interface RevealProps extends Omit<HTMLMotionProps<"div">, "children" | "variants"> {
-  /** Variants with `hidden` and `show` keys; defaults to `fadeUp`. */
-  variants?: Variants;
+export interface RevealProps extends ComponentPropsWithoutRef<"div"> {
+  /** `up`: fade + 16 px rise (default). `scale`: the same plus a scale from 0.96. */
+  variant?: RevealVariant;
   /** Seconds to wait once in view. */
   delay?: number;
-  /** How much of the element must be visible before it plays (0–1). */
-  amount?: number;
-  children?: ReactNode;
+  /**
+   * Mark this element as a group: it does not animate itself, but its `Reveal` descendants
+   * that enter the viewport together play one after another, `step` seconds apart.
+   */
+  group?: boolean;
+  step?: number;
 }
 
 /**
- * Plays `variants.show` the first time the element scrolls into view, then stays. Wrap a
- * section or a card; for lists, put `stagger()` on the wrapper and `fadeUp` on the items.
- * Honors the OS reduce-motion setting through `MotionConfig` (opacity only).
+ * Plays a fade-up (or scale-in) the first time the element scrolls into view, then stays.
+ * A server component: it only renders `data-reveal` and a delay variable, and the CSS in
+ * `globals.css` owns the transition. One `<RevealObserver>` on the page flips `data-in`
+ * with a single IntersectionObserver, so wrapping forty cards costs no client JavaScript
+ * and no duplicated payload. Reduced motion keeps the fade and drops the movement; with
+ * scripting off the content is simply visible.
  */
 export function Reveal({
-  variants = fadeUp,
+  variant = "up",
   delay = 0,
-  amount = 0.2,
+  group = false,
+  step = 0.07,
+  style,
   children,
   ...props
 }: RevealProps) {
+  if (group) {
+    return (
+      <div data-reveal-group="" data-reveal-step={step} style={style} {...props}>
+        {children}
+      </div>
+    );
+  }
+  const vars = { "--reveal-delay": `${delay}s` } as CSSProperties;
   return (
-    <m.div
-      initial="hidden"
-      whileInView="show"
-      viewport={{ once: true, amount }}
-      variants={variants}
-      transition={delay ? { delay } : undefined}
-      {...props}
-    >
+    <div data-reveal={variant} style={{ ...vars, ...style }} {...props}>
       {children}
-    </m.div>
+    </div>
   );
 }

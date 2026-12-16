@@ -6,7 +6,6 @@ import { landingCopy } from "@/app/(marketing)/copy";
 import { Reveal } from "@/components/motion/reveal";
 import { authLinks } from "@/components/site-header/nav-config";
 import { getFeaturedCreators } from "@/lib/api/landing";
-import { fadeUp, stagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { CreatorMediaCard } from "./creator-media-card";
@@ -87,10 +86,10 @@ export function EarningsMock() {
         <TrendingUp className="size-4" aria-hidden="true" />
         {earnings.delta}
       </p>
-      <dl className="mt-4 flex flex-col gap-1.5 border-t border-border pt-3 text-[13px] text-text-secondary">
-        <dd>{earnings.jobs}</dd>
-        <dd>{earnings.payout}</dd>
-      </dl>
+      <ul className="mt-4 flex flex-col gap-1.5 border-t border-border pt-3 text-[13px] text-text-secondary">
+        <li>{earnings.jobs}</li>
+        <li>{earnings.payout}</li>
+      </ul>
     </div>
   );
 }
@@ -110,7 +109,6 @@ function Panel({
 }) {
   return (
     <Reveal
-      variants={fadeUp}
       className={cn(
         "relative flex flex-col gap-8 overflow-hidden rounded-3xl p-6 sm:p-8 lg:p-10",
         dark ? "bg-surface-dark text-white" : "bg-tint-lavender text-foreground",
@@ -144,7 +142,7 @@ export async function SplitSection() {
   const featured = creators?.[0];
   return (
     <section aria-label={copy.label} className="mx-auto max-w-300 px-4 pt-20 lg:px-8 lg:pt-28">
-      <Reveal variants={stagger(0.1)} className="grid gap-6 lg:grid-cols-2">
+      <Reveal group step={0.1} className="grid gap-6 lg:grid-cols-2">
         <Panel
           eyebrow={copy.business.eyebrow}
           title={copy.business.title}

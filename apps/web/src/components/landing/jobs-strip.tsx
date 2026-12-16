@@ -6,7 +6,6 @@ import { landingCopy } from "@/app/(marketing)/copy";
 import { PublicJobCardView } from "@/components/jobs-board/public-job-card";
 import { Reveal } from "@/components/motion/reveal";
 import { getOpenJobs } from "@/lib/api/landing";
-import { fadeUp, stagger } from "@/lib/motion";
 
 const copy = landingCopy.jobs;
 const COUNT = 4;
@@ -22,7 +21,7 @@ export async function JobsStrip() {
     <section aria-labelledby="jobs-title" className="mx-auto max-w-300 px-4 pt-20 lg:px-8 lg:pt-28">
       <Reveal className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[13px] font-semibold tracking-wide text-accent-600 uppercase">
+          <p className="text-[13px] font-semibold tracking-wide text-accent-600 uppercase dark:text-accent-300">
             {copy.eyebrow}
           </p>
           <h2
@@ -41,7 +40,8 @@ export async function JobsStrip() {
         </Link>
       </Reveal>
       <Reveal
-        variants={stagger(0.08)}
+        group
+        step={0.08}
         className="-mx-4 mt-8 flex snap-x snap-mandatory [scrollbar-width:none] gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
         aria-label={copy.listLabel}
         role="list"
@@ -49,7 +49,6 @@ export async function JobsStrip() {
         {jobs.map((job) => (
           <Reveal
             key={job.id}
-            variants={fadeUp}
             role="listitem"
             className="w-[85vw] max-w-sm shrink-0 snap-start lg:w-auto lg:max-w-none"
           >

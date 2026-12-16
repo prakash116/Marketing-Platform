@@ -35,7 +35,7 @@ export async function WorkflowSection() {
       className="mx-auto max-w-300 px-4 pt-20 lg:px-8 lg:pt-28"
     >
       <Reveal className="mx-auto max-w-2xl text-center">
-        <p className="text-[13px] font-semibold tracking-wide text-accent-600 uppercase">
+        <p className="text-[13px] font-semibold tracking-wide text-accent-600 uppercase dark:text-accent-300">
           {copy.eyebrow}
         </p>
         <h2

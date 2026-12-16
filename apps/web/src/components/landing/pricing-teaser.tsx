@@ -3,7 +3,6 @@ import Link from "next/link";
 
 import { landingCopy } from "@/app/(marketing)/copy";
 import { Reveal } from "@/components/motion/reveal";
-import { fadeUp, stagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import type { Route } from "next";
@@ -20,7 +19,7 @@ export function PricingTeaser() {
       className="mx-auto max-w-300 px-4 pt-20 lg:px-8 lg:pt-28"
     >
       <Reveal className="mx-auto max-w-2xl text-center">
-        <p className="text-[13px] font-semibold tracking-wide text-accent-600 uppercase">
+        <p className="text-[13px] font-semibold tracking-wide text-accent-600 uppercase dark:text-accent-300">
           {copy.eyebrow}
         </p>
         <h2
@@ -32,12 +31,13 @@ export function PricingTeaser() {
         <p className="mt-4 text-[16px] leading-7 text-text-secondary">{copy.subtitle}</p>
       </Reveal>
       <Reveal
-        variants={stagger(0.08)}
+        group
+        step={0.08}
         role="list"
         className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end"
       >
         {copy.tiers.map((tier) => (
-          <Reveal key={tier.key} variants={fadeUp} role="listitem">
+          <Reveal key={tier.key} role="listitem">
             <div
               className={cn(
                 "relative flex h-full flex-col rounded-2xl border p-6",

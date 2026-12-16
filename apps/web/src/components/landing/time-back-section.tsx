@@ -3,7 +3,6 @@ import Link from "next/link";
 import { landingCopy } from "@/app/(marketing)/copy";
 import { Reveal } from "@/components/motion/reveal";
 import { authLinks } from "@/components/site-header/nav-config";
-import { fadeUp, stagger } from "@/lib/motion";
 
 import { TimelineRing } from "./timeline-rings";
 
@@ -19,7 +18,7 @@ export function TimeBackSection() {
           className="pointer-events-none absolute -top-40 -right-20 -z-10 size-[480px] rounded-full bg-accent-600/30 blur-3xl motion-safe:animate-blob-drift-slow"
         />
         <div className="grid gap-12 lg:grid-cols-2 lg:items-center lg:gap-16">
-          <Reveal variants={fadeUp}>
+          <Reveal>
             <p className="text-[13px] font-semibold tracking-wide text-accent-300 uppercase">
               {copy.eyebrow}
             </p>
@@ -38,18 +37,14 @@ export function TimeBackSection() {
             </Link>
           </Reveal>
           <Reveal
-            variants={stagger(0.12)}
+            group
+            step={0.12}
             role="list"
             aria-label={copy.timelineLabel}
             className="relative flex flex-col gap-8 before:absolute before:top-5 before:bottom-5 before:left-5 before:w-px before:bg-white/15"
           >
             {copy.steps.map((step, index) => (
-              <Reveal
-                key={step.day}
-                variants={fadeUp}
-                role="listitem"
-                className="relative flex gap-4"
-              >
+              <Reveal key={step.day} role="listitem" className="relative flex gap-4">
                 <TimelineRing index={index} />
                 <div className="pt-1.5">
                   <p className="text-[12px] font-semibold tracking-wide text-accent-300 uppercase">

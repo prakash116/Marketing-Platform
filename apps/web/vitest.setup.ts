@@ -27,3 +27,4 @@ if (typeof globalThis.IntersectionObserver === "undefined") {
 
 // jsdom has no layout, so scrollIntoView (used by the workflow step bar) is a no-op stub.
 Element.prototype.scrollIntoView = () => {};
+Element.prototype.scrollTo = () => {};

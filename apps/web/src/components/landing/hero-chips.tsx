@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { landingCopy } from "@/app/(marketing)/copy";
 
-import { HeroItem, HeroStagger } from "./hero-motion";
+import { HeroItem, HeroStagger, staggerDelay } from "./hero-motion";
 
 import type { LookupsResponse } from "@aurevia/shared";
 import type { Route } from "next";
@@ -39,9 +39,9 @@ export function heroChips(lookups: LookupsResponse | null): Chip[] {
 export function HeroChips({ chips }: { chips: Chip[] }) {
   return (
     <nav aria-label={copy.label}>
-      <HeroStagger as="ul" step={0.06} delay={0.3} className="flex flex-wrap gap-2">
-        {chips.map((chip) => (
-          <HeroItem key={chip.label} as="li">
+      <HeroStagger as="ul" className="flex flex-wrap gap-2">
+        {chips.map((chip, index) => (
+          <HeroItem key={chip.label} as="li" delay={staggerDelay(index, 0.06, 0.3)}>
             <Link
               href={chip.href}
               prefetch={false}

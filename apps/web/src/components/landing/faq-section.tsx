@@ -2,7 +2,6 @@ import { Plus } from "lucide-react";
 
 import { landingCopy } from "@/app/(marketing)/copy";
 import { Reveal } from "@/components/motion/reveal";
-import { fadeUp, stagger } from "@/lib/motion";
 
 const copy = landingCopy.faq;
 
@@ -27,7 +26,7 @@ export function FaqSection() {
   return (
     <section aria-labelledby="faq-title" className="mx-auto max-w-3xl px-4 pt-20 lg:px-8 lg:pt-28">
       <Reveal className="text-center">
-        <p className="text-[13px] font-semibold tracking-wide text-accent-600 uppercase">
+        <p className="text-[13px] font-semibold tracking-wide text-accent-600 uppercase dark:text-accent-300">
           {copy.eyebrow}
         </p>
         <h2
@@ -37,9 +36,9 @@ export function FaqSection() {
           {copy.title}
         </h2>
       </Reveal>
-      <Reveal variants={stagger(0.05)} className="mt-10 flex flex-col gap-3">
+      <Reveal group step={0.05} className="mt-10 flex flex-col gap-3">
         {copy.items.map((item) => (
-          <Reveal key={item.q} variants={fadeUp}>
+          <Reveal key={item.q}>
             <details className="group rounded-2xl border border-border bg-card open:shadow-card">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl px-5 py-4 text-[16px] leading-6 font-semibold text-foreground focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
                 {item.q}

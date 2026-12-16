@@ -74,9 +74,14 @@ export function WorkflowSteps({ steps, panels }: { steps: WorkflowStep[]; panels
     // `active` restarts the countdown after a manual change.
   }, [paused, inView, total, active]);
 
-  // Keep the active pill visible when the bar scrolls horizontally on phones.
+  // Keep the active pill visible when the bar scrolls horizontally on phones. Only the
+  // scroll container moves (never the page), and not on first paint.
   useEffect(() => {
-    tabRefs.current[active]?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const tab = tabRefs.current[active];
+    const track = tab?.parentElement?.parentElement;
+    if (!tab || !track || active === 0) return;
+    const left = tab.offsetLeft - (track.clientWidth - tab.offsetWidth) / 2;
+    track.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
   }, [active]);
 
   const onKeyDown = useCallback(
@@ -163,7 +168,7 @@ export function WorkflowSteps({ steps, panels }: { steps: WorkflowStep[]; panels
         )}
       >
         <div>
-          <p className="text-[13px] font-semibold tracking-wide text-accent-700 uppercase">
+          <p className="text-[13px] font-semibold tracking-wide text-accent-700 uppercase dark:text-accent-300">
             {copy.stepLabel(active + 1, total)}
           </p>
           <h3 className="mt-3 font-display text-[28px] leading-8 font-extrabold tracking-[-0.02em] text-foreground sm:text-[34px] sm:leading-10">

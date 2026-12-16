@@ -5,7 +5,6 @@ import { landingCopy } from "@/app/(marketing)/copy";
 import { Reveal } from "@/components/motion/reveal";
 import { authLinks } from "@/components/site-header/nav-config";
 import { env } from "@/config/env";
-import { scaleInUp } from "@/lib/motion";
 
 const copy = landingCopy.finalCta;
 
@@ -21,7 +20,7 @@ export function FinalCta() {
   return (
     <section aria-labelledby="final-cta-title" className="px-4 pt-20 lg:px-8 lg:pt-28">
       <Reveal
-        variants={scaleInUp}
+        variant="scale"
         className="relative mx-auto max-w-300 overflow-hidden rounded-3xl bg-brand px-6 py-14 text-center text-white sm:px-10 lg:py-20"
       >
         <div

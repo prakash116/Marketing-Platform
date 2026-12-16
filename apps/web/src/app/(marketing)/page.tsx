@@ -11,6 +11,7 @@ import { TestimonialsSection } from "@/components/landing/testimonials-section";
 import { TimeBackSection } from "@/components/landing/time-back-section";
 import { TrustSection } from "@/components/landing/trust-section";
 import { WorkflowSection } from "@/components/landing/workflow-section";
+import { RevealObserver } from "@/components/motion/reveal-observer";
 
 import { landingJsonLd, landingMetadata } from "./seo";
 
@@ -30,6 +31,7 @@ export default function HomePage() {
         // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: JSON.stringify(landingJsonLd()) }}
       />
+      <RevealObserver />
       <HeroSection />
       <MobileCtaBar />
       <TrustSection />

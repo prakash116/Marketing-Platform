@@ -5,7 +5,6 @@ import { landingCopy } from "@/app/(marketing)/copy";
 import { Reveal } from "@/components/motion/reveal";
 import { env } from "@/config/env";
 import { getTestimonials } from "@/lib/api/landing";
-import { fadeUp, stagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import type { Testimonial } from "@aurevia/shared";
@@ -74,7 +73,7 @@ export async function TestimonialsSection() {
       className="mx-auto max-w-300 px-4 pt-20 lg:px-8 lg:pt-28"
     >
       <Reveal className="mx-auto max-w-2xl text-center">
-        <p className="text-[13px] font-semibold tracking-wide text-accent-600 uppercase">
+        <p className="text-[13px] font-semibold tracking-wide text-accent-600 uppercase dark:text-accent-300">
           {copy.eyebrow}
         </p>
         <h2
@@ -85,7 +84,8 @@ export async function TestimonialsSection() {
         </h2>
       </Reveal>
       <Reveal
-        variants={stagger(0.08)}
+        group
+        step={0.08}
         role="list"
         aria-label={copy.listLabel}
         className="-mx-4 mt-10 flex snap-x snap-mandatory [scrollbar-width:none] gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
@@ -93,7 +93,6 @@ export async function TestimonialsSection() {
         {items.map((item) => (
           <Reveal
             key={item.id}
-            variants={fadeUp}
             role="listitem"
             className="w-[85vw] max-w-sm shrink-0 snap-start lg:w-auto lg:max-w-none"
           >

@@ -711,3 +711,38 @@
     }
   }
 }
+
+/* Scroll reveals (`components/motion/reveal.tsx`): the server renders `data-reveal`, one
+   observer sets `data-in`. `--reveal-delay` is the element's own delay, `--reveal-stagger`
+   its place in a group. Reduced motion keeps the fade only; with scripting off nothing hides. */
+@layer components {
+  [data-reveal] {
+    opacity: 0;
+    transform: translateY(16px);
+    transition:
+      opacity var(--duration-400) var(--ease-expo),
+      transform var(--duration-400) var(--ease-expo);
+    transition-delay: calc(var(--reveal-delay, 0s) + var(--reveal-stagger, 0s));
+    will-change: opacity, transform;
+  }
+  [data-reveal="scale"] {
+    transform: translateY(16px) scale(0.96);
+  }
+  [data-reveal][data-in] {
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-reveal] {
+      transform: none;
+      transition-duration: var(--duration-250);
+    }
+  }
+  @media (scripting: none) {
+    [data-reveal] {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

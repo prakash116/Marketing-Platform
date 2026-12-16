@@ -84,7 +84,8 @@ export function CreatorMediaCard({
   const className =
     "group block overflow-hidden rounded-2xl bg-accent-800 shadow-card transition-[transform,box-shadow] duration-250 ease-expo hover:-translate-y-1 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-dark focus-visible:outline-none";
   return href ? (
-    <Link href={href} prefetch={false} aria-label={copy.view(name)} className={className}>
+    <Link href={href} prefetch={false} className={className}>
+      <span className="sr-only">{copy.view(name)}</span>
       {body}
     </Link>
   ) : (
