@@ -66,11 +66,35 @@ describe("Realtime & queue plumbing (e2e)", () => {
       forceNew: true,
       auth: { token: accessToken },
     });
+    // Every event the client sees goes into the failure message, so a missing pong says
+    // whether the socket never connected, was disconnected, or connected and stayed silent.
+    const seen: string[] = [];
+    socket.onAny((event: string) => seen.push(event));
+    socket.on("disconnect", (reason: string) => seen.push(`disconnect:${reason}`));
+    socket.on("exception", (err: unknown) => seen.push(`exception:${JSON.stringify(err)}`));
     try {
       const pong = await new Promise<{ at: string }>((resolve, reject) => {
-        socket.on("connect_error", reject);
-        socket.on("connect", () => socket.emit("ping"));
-        socket.on("pong", resolve);
+        const timeout = setTimeout(
+          () =>
+            reject(
+              new Error(
+                `no pong within 10s; connected=${socket.connected} seen=[${seen.join(", ")}]`,
+              ),
+            ),
+          10_000,
+        );
+        socket.on("connect_error", (err: Error) => {
+          clearTimeout(timeout);
+          reject(new Error(`connect_error: ${err.message}`));
+        });
+        socket.on("connect", () => {
+          seen.push("connect");
+          socket.emit("ping");
+        });
+        socket.on("pong", (data: { at: string }) => {
+          clearTimeout(timeout);
+          resolve(data);
+        });
       });
       expect(new Date(pong.at).toString()).not.toBe("Invalid Date");
     } finally {
