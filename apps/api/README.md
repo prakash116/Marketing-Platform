@@ -11,7 +11,7 @@ invoices) and **Notifications** (in-app + email). See
 
 ## Run locally
 
-Prerequisites: Node 22+, pnpm 11 (`corepack enable` or `npm i -g pnpm@11`), Docker.
+Prerequisites: Node 24.9+, pnpm 11 (`corepack enable` or `npm i -g pnpm@11`), Docker.
 
 ```bash
 pnpm install

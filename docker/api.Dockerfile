@@ -3,7 +3,7 @@
 #   docker buildx build --platform linux/arm64,linux/amd64 -f docker/api.Dockerfile -t aurevia-api .
 # Build context: repository root.
 
-ARG NODE_IMAGE=node:22-alpine
+ARG NODE_IMAGE=node:24-alpine
 ARG PNPM_VERSION=11.14.0
 
 # ---------- base: node + pnpm ----------
