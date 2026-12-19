@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { defineConfig } from "prisma/config";
+import { defineConfig, env } from "prisma/config";
 
 // With a config file Prisma no longer auto-loads `.env`. Load it for local dev; variables
 // already set in the environment (CI, Docker, e2e setup) take precedence.
@@ -12,5 +12,8 @@ export default defineConfig({
   migrations: {
     path: path.join("prisma", "migrations"),
     seed: "tsx prisma/seed.ts",
+  },
+  datasource: {
+    url: env("DATABASE_URL"),
   },
 });

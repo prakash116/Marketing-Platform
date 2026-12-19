@@ -28,6 +28,7 @@ import {
   PrismaClient,
   type VerificationStatus,
 } from "@prisma/client";
+import { createScriptClient } from "./client";
 import { ensureConversation } from "../src/modules/jobs/ensure-conversation";
 import { seed, seedAdmin, SETTINGS } from "./seed";
 
@@ -81,7 +82,7 @@ async function main(): Promise<void> {
   if (process.env.NODE_ENV === "production") {
     throw new Error("seed-dev refuses to run in production");
   }
-  const prisma = new PrismaClient();
+  const prisma = createScriptClient();
   try {
     await seed(prisma);
     const [cities, types, categories] = await Promise.all([

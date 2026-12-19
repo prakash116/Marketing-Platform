@@ -1,8 +1,8 @@
-import { PrismaClient } from "@prisma/client";
+import { createScriptClient } from "../prisma/client";
 import { CATEGORIES, CITIES, CREATOR_TYPES, SETTINGS, seed } from "../prisma/seed";
 
 describe("Seed (e2e)", () => {
-  const prisma = new PrismaClient({ datasourceUrl: process.env.DATABASE_URL });
+  const prisma = createScriptClient();
 
   afterAll(async () => {
     await prisma.$disconnect();

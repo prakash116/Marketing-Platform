@@ -16,6 +16,7 @@ import { resolve } from "node:path";
 import { DeleteObjectsCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { DEFAULT_PORTFOLIO_SECTIONS, type MediaPurpose } from "@aurevia/shared";
 import { Prisma, PrismaClient } from "@prisma/client";
+import { createScriptClient } from "./client";
 import { Redis } from "ioredis";
 import sharp from "sharp";
 import { CacheKeys } from "../src/common/cache-keys";
@@ -846,7 +847,7 @@ async function seedOne(prisma: PrismaClient, p: Portfolio, index: number): Promi
 }
 
 async function main(): Promise<void> {
-  const prisma = new PrismaClient();
+  const prisma = createScriptClient();
   const redis = new Redis(env("REDIS_URL"));
   const appUrl = env("APP_URL", "http://localhost:3000").replace(/\/+$/, "");
   try {

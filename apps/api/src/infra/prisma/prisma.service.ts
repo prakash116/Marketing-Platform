@@ -1,4 +1,5 @@
 import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import { ConfigService } from "../../config/config.service";
 
@@ -12,7 +13,7 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
 
   constructor(config: ConfigService) {
     super({
-      datasourceUrl: config.get("DATABASE_URL"),
+      adapter: new PrismaPg({ connectionString: config.get("DATABASE_URL") }),
       log: ["warn", "error"],
       errorFormat: config.isProduction ? "minimal" : "colorless",
     });
