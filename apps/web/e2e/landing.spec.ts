@@ -104,9 +104,12 @@ test.describe("landing", () => {
     await gotoHydrated(page, "/");
     const bar = page.getByRole("region", { name: "Quick actions", includeHidden: true });
     await expect(bar).toHaveAttribute("aria-hidden", "true");
+    // Scroll so the workflow heading sits at the top: the sentinel after the hero is then above
+    // the viewport. (scrollIntoViewIfNeeded only scrolls the minimum, which on a tall phone
+    // viewport can leave the sentinel visible.)
     await page
       .getByRole("heading", { name: "From first search to paid work in five steps" })
-      .scrollIntoViewIfNeeded();
+      .evaluate((el) => el.scrollIntoView({ block: "start" }));
     await expect(bar).not.toHaveAttribute("aria-hidden", "true");
     await expect(bar.getByRole("link", { name: "Start free" })).toBeInViewport();
   });

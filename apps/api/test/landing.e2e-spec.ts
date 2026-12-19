@@ -98,7 +98,14 @@ describe("Landing (e2e)", () => {
     });
     expect(card.avatarUrl).toEqual(expect.any(String));
     expect(Object.keys(card)).not.toEqual(expect.arrayContaining(["phone", "email", "userId"]));
-    expect(res.body.data[0].id).toBe(creatorId);
+    // Verified cards come before unverified ones. Other suites may leave better-rated verified
+    // creators behind (the suite shares one database), so the exact position is not asserted.
+    const flags = res.body.data.map((c: { isVerified: boolean }) => c.isVerified);
+    const firstUnverified = flags.indexOf(false);
+    expect(firstUnverified === -1 || !flags.slice(firstUnverified).includes(true)).toBe(true);
+    expect(res.body.data.findIndex((c: { id: string }) => c.id === creatorId)).toBeLessThan(
+      firstUnverified === -1 ? res.body.data.length : firstUnverified,
+    );
 
     await api().get("/api/v1/public/creators/featured?limit=0").expect(422);
     await api().get("/api/v1/public/creators/featured?limit=99").expect(422);
