@@ -91,7 +91,7 @@ export default withSentryConfig(withBundleAnalyzer(nextConfig), {
 
   // Upload maps, then delete them from the deployed output: they would
   // otherwise let anyone reconstruct the source from the public bundle.
-  sourcemaps: { deleteSourcemapsAfterUpload: true },
+  sourcemaps: { delete: true },
 
   silent: !process.env.CI,
   telemetry: false,
