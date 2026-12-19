@@ -30,6 +30,12 @@ const envSchema = z.object({
     .url({ error: "must be an absolute URL, e.g. https://eu.i.posthog.com" })
     .default("https://us.i.posthog.com"),
 
+  /** Business WhatsApp number in international digits (no +), for wa.me links. Hidden when unset. */
+  NEXT_PUBLIC_WHATSAPP_NUMBER: z
+    .string()
+    .regex(/^\d{10,15}$/, { error: "must be 10–15 digits, e.g. 919876543210" })
+    .optional(),
+
   /** Set only by the GitHub Pages preview build. */
   NEXT_PUBLIC_BASE_PATH: z.string().optional(),
 });
@@ -62,6 +68,7 @@ function loadEnv(): Env {
       NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
       NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
       NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST,
+      NEXT_PUBLIC_WHATSAPP_NUMBER: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER,
       NEXT_PUBLIC_BASE_PATH: process.env.NEXT_PUBLIC_BASE_PATH,
     }),
   );

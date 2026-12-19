@@ -10,18 +10,16 @@
  * Idempotent: clears the rows it owns (and their MinIO objects) before writing. Run after
  * `db:import:creators` and `db:seed:activity`, which create the creators and their contracts.
  */
-import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { DeleteObjectsCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectsCommand, S3Client } from "@aws-sdk/client-s3";
 import { DEFAULT_PORTFOLIO_SECTIONS, type MediaPurpose } from "@aurevia/shared";
 import { Prisma, PrismaClient } from "@prisma/client";
 import { createScriptClient } from "./client";
 import { Redis } from "ioredis";
 import sharp from "sharp";
 import { CacheKeys } from "../src/common/cache-keys";
-import { processImage } from "../src/modules/media/image-pipeline";
-import { originalKey, variantKey } from "../src/modules/media/media.keys";
+import { storeImage as storeSeedImage, xml } from "./seed-images";
 
 if (existsSync(resolve(__dirname, "../.env"))) process.loadEnvFile(resolve(__dirname, "../.env"));
 
@@ -592,13 +590,6 @@ const CONNECTIONS: [string, string][] = [
 // Images (same pipeline as the media worker, so the public URLs are real)
 // ---------------------------------------------------------------------------------------------
 
-/** Text inside an SVG is XML: a raw `&` in "Food & styling" breaks the parser. */
-const xml = (text: string) =>
-  text.replace(
-    /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c] ?? c,
-  );
-
 function thumbnailSvg(title: string, seed: number): Promise<Buffer> {
   const hue = (seed * 53) % 360;
   const words = title.split(" ").slice(0, 3).join(" ");
@@ -624,51 +615,8 @@ function certificateSvg(name: string, institute: string, seed: number): Promise<
   return sharp(Buffer.from(svg)).png().toBuffer();
 }
 
-async function storeImage(
-  prisma: PrismaClient,
-  ownerId: string,
-  purpose: MediaPurpose,
-  input: Buffer,
-): Promise<string> {
-  const processed = await processImage(input, purpose);
-  const mimeType = `image/${processed.original.format === "jpg" ? "jpeg" : processed.original.format}`;
-  const media = await prisma.mediaFile.create({
-    data: {
-      ownerId,
-      purpose,
-      key: `${TAG}/pending/${randomUUID()}`,
-      mimeType,
-      sizeBytes: input.length,
-      status: "PENDING",
-    },
-  });
-  const ref = { id: media.id, ownerId, purpose, isPrivate: false };
-  const variants: Record<string, { key: string; width: number; height: number }> = {};
-  for (const v of processed.variants) {
-    const key = variantKey(ref, v.name);
-    await s3.send(
-      new PutObjectCommand({
-        Bucket: bucket,
-        Key: key,
-        Body: v.buffer,
-        ContentType: "image/webp",
-        CacheControl: "public, max-age=31536000, immutable",
-      }),
-    );
-    variants[v.name] = { key, width: v.width, height: v.height };
-  }
-  await prisma.mediaFile.update({
-    where: { id: media.id },
-    data: {
-      key: originalKey(ownerId, purpose, media.id, mimeType),
-      width: processed.original.width,
-      height: processed.original.height,
-      status: "READY",
-      variants,
-    },
-  });
-  return media.id;
-}
+const storeImage = (prisma: PrismaClient, ownerId: string, purpose: MediaPurpose, input: Buffer) =>
+  storeSeedImage(prisma, ownerId, purpose, input, TAG);
 
 /** Removes this script's previous rows for a creator, including their MinIO objects. */
 async function clearPortfolio(
@@ -838,6 +786,8 @@ async function seedOne(prisma: PrismaClient, p: Portfolio, index: number): Promi
     creatorId: creator.id,
     businessId: c.business.id,
     rating: p.reviews[i]!.rating,
+    // Portfolio creators have agreed to their 5-star reviews being quoted on the landing page.
+    featuredConsent: p.reviews[i]!.rating === 5,
     text: p.reviews[i]!.text,
     createdAt: new Date(c.updatedAt.getTime() + 86_400_000),
   }));
