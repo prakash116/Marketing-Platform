@@ -220,7 +220,7 @@ function Hero({ data }: { data: CreatorDashboard }) {
           src={hero.coverUrl}
           alt=""
           fill
-          priority
+          preload
           unoptimized={unoptimized}
           sizes="100vw"
           className="-z-10 scale-110 object-cover opacity-35 blur-2xl"
@@ -237,7 +237,7 @@ function Hero({ data }: { data: CreatorDashboard }) {
               src={hero.avatarUrl}
               alt=""
               fill
-              priority
+              preload
               unoptimized={unoptimized}
               sizes="112px"
               className="object-cover"

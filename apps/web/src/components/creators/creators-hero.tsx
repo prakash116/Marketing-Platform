@@ -273,7 +273,7 @@ function SpotlightImage({
       unoptimized={unoptimized}
       sizes="(max-width: 1024px) 100vw, 40vw"
       className="object-cover transition-transform duration-700 group-hover:scale-105"
-      priority={priority}
+      preload={priority}
     />
   );
 }

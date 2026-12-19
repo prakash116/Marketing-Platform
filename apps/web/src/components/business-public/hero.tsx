@@ -64,7 +64,7 @@ export function BusinessHero({ profile, roleHint }: BusinessHeroProps) {
             src={profile.coverUrl}
             alt={copy.coverAlt}
             fill
-            priority
+            preload
             unoptimized={unoptimized}
             sizes="100vw"
             className="object-cover"
@@ -89,7 +89,7 @@ export function BusinessHero({ profile, roleHint }: BusinessHeroProps) {
                 src={profile.logoUrl}
                 alt={copy.logoAlt(profile.businessName)}
                 fill
-                priority
+                preload
                 unoptimized={unoptimized}
                 sizes="128px"
                 className="object-cover"

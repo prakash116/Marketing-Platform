@@ -62,7 +62,7 @@ export function PortfolioHero({ profile, roleHint }: PortfolioHeroProps) {
             src={profile.coverUrl}
             alt={heroCopy.coverAlt}
             fill
-            priority
+            preload
             unoptimized={unoptimized}
             sizes="100vw"
             className="object-cover"
@@ -89,7 +89,7 @@ export function PortfolioHero({ profile, roleHint }: PortfolioHeroProps) {
                   src={profile.avatarUrl}
                   alt={heroCopy.avatarAlt(profile.displayName)}
                   fill
-                  priority
+                  preload
                   unoptimized={unoptimized}
                   sizes="128px"
                   className="object-cover"
