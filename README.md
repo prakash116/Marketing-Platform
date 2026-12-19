@@ -13,7 +13,7 @@ pnpm db:migrate && pnpm db:seed  # 4. schema + reference data
 pnpm dev                         # 5. web :3000, api :4000, swagger :4000/docs
 ```
 
-Requires **Node 22 LTS** (see `.nvmrc`) and Docker. Copy the env templates first:
+Requires **Node 24 LTS** (24.9 or newer, see `.nvmrc`) and Docker. Copy the env templates first:
 
 ```bash
 cp apps/api/.env.example apps/api/.env

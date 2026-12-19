@@ -6,7 +6,7 @@
   "description": "Aurevia monorepo: Next.js web app, NestJS API and shared packages.",
   "packageManager": "pnpm@11.14.0",
   "engines": {
-    "node": ">=22.12 <23"
+    "node": ">=24.9 <25"
   },
   "scripts": {
     "dev": "turbo run dev",

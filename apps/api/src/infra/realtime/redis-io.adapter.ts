@@ -26,10 +26,12 @@ export class RedisIoAdapter extends IoAdapter {
   }
 
   override createIOServer(port: number, options?: ServerOptions): Server {
-    const server = super.createIOServer(port, {
+    // Nest passes a partial options object at runtime even though the type is the full one.
+    const merged = {
       ...options,
       cors: { origin: this.corsOrigins, credentials: true },
-    }) as Server;
+    } as ServerOptions;
+    const server = super.createIOServer(port, merged);
     if (this.adapterConstructor) server.adapter(this.adapterConstructor);
     return server;
   }
