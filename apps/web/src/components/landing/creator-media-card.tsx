@@ -33,7 +33,7 @@ export function CreatorMediaCard({
             src={creator.avatarUrl}
             alt=""
             fill
-            priority={priority}
+            preload={priority}
             unoptimized={unoptimized}
             sizes="(min-width: 1024px) 270px, (min-width: 640px) 45vw, 70vw"
             className="object-cover transition-transform duration-400 ease-expo group-hover:scale-[1.04]"
