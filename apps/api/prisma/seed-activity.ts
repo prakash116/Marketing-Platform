@@ -19,6 +19,7 @@ import {
   type Deliverable,
   PrismaClient,
 } from "@prisma/client";
+import { createScriptClient } from "./client";
 import { seedAdmin, SETTINGS } from "./seed";
 
 try {
@@ -174,7 +175,7 @@ async function main(): Promise<void> {
   if (process.env.NODE_ENV === "production") {
     throw new Error("seed-activity refuses to run in production");
   }
-  const prisma = new PrismaClient();
+  const prisma = createScriptClient();
   try {
     const adminId = await seedAdmin(prisma, process.env.SEED_ADMIN_PHONE ?? "+919999999993");
     const cities = await prisma.city.findMany();

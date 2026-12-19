@@ -26,6 +26,7 @@ import {
   usernameSchema,
 } from "@aurevia/shared";
 import { PrismaClient } from "@prisma/client";
+import { createScriptClient } from "./client";
 import { Redis } from "ioredis";
 import sharp from "sharp";
 import { z } from "zod";
@@ -415,7 +416,7 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const prisma = new PrismaClient();
+  const prisma = createScriptClient();
   const redis = new Redis(env("REDIS_URL"));
   let failed = 0;
   try {

@@ -5,6 +5,7 @@
  */
 import { indianPhoneSchema } from "@aurevia/shared";
 import { type Prisma, PrismaClient } from "@prisma/client";
+import { createScriptClient } from "./client";
 import { slugify } from "../src/common/utils/slug";
 
 export const SETTINGS: Record<string, Prisma.InputJsonValue> = {
@@ -126,7 +127,7 @@ export async function seedAdmin(prisma: PrismaClient, phone: string): Promise<st
 }
 
 async function main(): Promise<void> {
-  const prisma = new PrismaClient();
+  const prisma = createScriptClient();
   try {
     const counts = await seed(prisma);
     const adminPhone = process.env.SEED_ADMIN_PHONE;

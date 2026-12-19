@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import { Redis } from "ioredis";
 import { buildRedisOptions } from "../src/infra/redis/redis.connection";
@@ -19,7 +20,9 @@ export default async function globalSetup(): Promise<void> {
   // 1. Ensure the database exists (connect to the default "postgres" db to create it).
   const adminUrl = new URL(url);
   adminUrl.pathname = "/postgres";
-  const admin = new PrismaClient({ datasourceUrl: adminUrl.toString() });
+  const admin = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: adminUrl.toString() }),
+  });
   try {
     const rows = await admin.$queryRaw<{ exists: boolean }[]>`
       SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = ${dbName}) AS "exists"`;
@@ -29,7 +32,7 @@ export default async function globalSetup(): Promise<void> {
   }
 
   // 2. Wipe the schema.
-  const prisma = new PrismaClient({ datasourceUrl: url.toString() });
+  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url.toString() }) });
   try {
     await prisma.$executeRawUnsafe("DROP SCHEMA IF EXISTS public CASCADE");
     await prisma.$executeRawUnsafe("CREATE SCHEMA public");
