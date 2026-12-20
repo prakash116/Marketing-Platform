@@ -43,7 +43,7 @@ test.describe("site header · desktop 1440", () => {
     const header = page.getByRole("banner");
     await expect(header).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
-    await expect(header.getByRole("link", { name: "Start free" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Start free" })).toHaveCount(0);
     await expect(header.getByRole("link", { name: "Login" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Grow your business with local creators",
@@ -103,18 +103,21 @@ test.describe("site header · desktop 1440", () => {
     await expect(featureLink(page, "Salons")).toBeHidden();
   });
 
-  test("header is transparent on the home page until scrolled", async ({ page }) => {
+  test("header stays solid on the home page and flags scrolling", async ({ page }) => {
     // The home page is still short; a lower viewport guarantees it can scroll.
     await page.setViewportSize({ width: 1440, height: 600 });
     await gotoHydrated(page, "/");
     const header = page.getByRole("banner");
-    await expect(header).toHaveAttribute("data-transparent", "true");
+    await expect(header).not.toHaveAttribute("data-transparent");
+    const opaque = async () =>
+      header.evaluate((el) => getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)");
+    expect(await opaque()).toBe(true);
 
     await page.evaluate(() => {
       window.scrollTo(0, 400);
     });
     await expect(header).toHaveAttribute("data-scrolled", "true");
-    await expect(header).not.toHaveAttribute("data-transparent", "true");
+    expect(await opaque()).toBe(true);
   });
 
   test("theme toggle in the header switches to dark mode", async ({ page }) => {
@@ -138,7 +141,7 @@ test.describe("site header · mobile 390", () => {
   test("menu sheet traps focus, expands Features and closes on Esc", async ({ page }) => {
     await gotoHydrated(page, "/");
     const header = page.getByRole("banner");
-    await expect(header.getByRole("link", { name: "Start free" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Start free" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Features" })).toBeHidden();
 
     await page.getByRole("button", { name: "Open menu" }).click();

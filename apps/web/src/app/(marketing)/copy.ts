@@ -16,6 +16,7 @@ export const landingCopy = {
       platformLabel: "Platform",
       platforms: { any: "Any platform", INSTAGRAM: "Instagram", YOUTUBE: "YouTube" },
       placeholder: "Search creators by niche, city or name…",
+      emptyHint: "Type a niche, city or creator name to search",
       submit: "Search",
     },
     chips: {
@@ -36,6 +37,8 @@ export const landingCopy = {
       rating: (value: string) => `Rated ${value} out of 5`,
       followers: (count: string) => `${count} followers`,
       view: (name: string) => `View ${name}'s portfolio`,
+      viewCta: "View profile",
+      verified: "Verified creator",
     },
   },
 
@@ -61,7 +64,6 @@ export const landingCopy = {
       creators: "Creators",
       businesses: "Businesses",
       jobsPosted: "Jobs posted",
-      paidOut: "Paid to creators",
     },
   },
 
@@ -181,12 +183,25 @@ export const landingCopy = {
     rating: (rating: number) => `Rated ${rating} out of 5`,
     tiles: {
       creators: "Creators ready to hire",
-      paidOut: "Paid to creators so far",
+      jobsPosted: "Jobs posted",
+      businesses: "Businesses hiring",
+    },
+    points: [
+      "Reviews only from paid, delivered contracts",
+      "Phone-verified creators with real portfolios",
+      "Payment held safely until you approve the work",
+    ],
+    collageLabel: "Creators on Aurevia",
+    badges: {
+      verified: "Verified creators",
+      rated: "5-star collaborations",
+      safe: "Safe payments",
     },
     cta: "Browse creators",
   },
 
   industries: {
+    explore: "Explore creators",
     eyebrow: "Industries",
     title: "Built for the businesses on your street",
     subtitle: "Pick your industry to see creators who already make content like yours.",
@@ -311,6 +326,12 @@ export const landingCopy = {
   },
 
   faq: {
+    subtitle: "Quick answers about hiring, payments and how Aurevia works.",
+    help: {
+      title: "Still have a question?",
+      text: "Our team replies within a working day, in English or Hindi.",
+      cta: "Contact us",
+    },
     eyebrow: "FAQ",
     title: "Questions, answered",
     items: [
@@ -342,6 +363,8 @@ export const landingCopy = {
   },
 
   finalCta: {
+    eyebrow: "Ready when you are",
+    assurances: ["Free to sign up", "No card needed", "Pay only when you hire"],
     title: "Ready to work with local creators?",
     subtitle: "Free to search, free to post a job. Pay only when you hire.",
     primary: "Start free",
@@ -351,6 +374,8 @@ export const landingCopy = {
   },
 
   footer: {
+    badges: { secure: "Secure UPI escrow", local: "Built for Indian cities" },
+    backToTop: "Back to top",
     label: "Site footer",
     tagline: "Hire local creators across India. Pay safely by UPI, see results in one place.",
     columns: [

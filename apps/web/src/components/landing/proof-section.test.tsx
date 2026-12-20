@@ -3,13 +3,17 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ProofSection } from "./proof-section";
 
-import type { FeaturedReview, PublicStats } from "@aurevia/shared";
+import type { CreatorSearchCard, FeaturedReview, PublicStats } from "@aurevia/shared";
 
 const getFeaturedReviews = vi.fn<() => Promise<FeaturedReview[] | null>>();
 const getPublicStats = vi.fn<() => Promise<PublicStats | null>>();
+const getFeaturedCreators = vi.fn<() => Promise<CreatorSearchCard[] | null>>(() =>
+  Promise.resolve(null),
+);
 vi.mock("@/lib/api/landing", () => ({
   getFeaturedReviews: () => getFeaturedReviews(),
   getPublicStats: () => getPublicStats(),
+  getFeaturedCreators: () => getFeaturedCreators(),
 }));
 
 function review(id: string, overrides: Partial<FeaturedReview> = {}): FeaturedReview {
@@ -64,6 +68,33 @@ describe("ProofSection", () => {
     getFeaturedReviews.mockResolvedValueOnce(null);
     getPublicStats.mockResolvedValueOnce(stats);
     const { container } = render(await ProofSection());
-    expect(container.textContent).not.toContain("Review");
+    expect(container.textContent).not.toMatch(/Review [a-z]/);
+    // Money is never shown.
+    expect(container.textContent).not.toContain("₹");
+  });
+
+  it("shows a creator mosaic when there are no reviews yet", async () => {
+    getFeaturedReviews.mockResolvedValueOnce([]);
+    getPublicStats.mockResolvedValueOnce(stats);
+    getFeaturedCreators.mockResolvedValueOnce([
+      {
+        id: "cr1",
+        username: "riya",
+        displayName: "Riya Sharma",
+        avatarUrl: "https://cdn.example/riya.webp",
+        headline: null,
+        city: null,
+        niches: [],
+        totalFollowers: 1000,
+        primaryPlatform: "INSTAGRAM",
+        startingPricePaise: 250_000,
+        rating: null,
+        isVerified: true,
+        availability: "OPEN",
+      },
+    ]);
+    const { container } = render(await ProofSection());
+    expect(screen.getByRole("list", { name: "Creators on Aurevia" })).toBeInTheDocument();
+    expect(container.textContent).not.toContain("₹");
   });
 });

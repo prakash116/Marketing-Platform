@@ -1,0 +1,250 @@
+# Full stack from a database backup, plus an end-to-end test runner.
+#
+# Restores the newest plain-SQL dump in backup/ into postgres (first boot only), lets the
+# api image apply the migrations committed since the dump, then runs web + api on top.
+# A separate project name and volumes keep it apart from the dev stack in docker-compose.yml,
+# but it publishes the same host ports, so stop that one first.
+#
+#   docker compose -f docker-compose.e2e.yml up -d --build          # stack with restored data
+#   docker compose -f docker-compose.e2e.yml --profile e2e run --rm e2e   # api + web e2e
+#   E2E_SUITES=web docker compose -f docker-compose.e2e.yml --profile e2e run --rm e2e
+#   docker compose -f docker-compose.e2e.yml down -v                # wipe
+#
+# web  -> http://localhost:3000     api -> http://localhost:4000 (swagger /docs)
+# e2e reports -> ./e2e-results/ (api-e2e.log, web-e2e.log, playwright-report/)
+
+name: aurevia-e2e
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aurevia
+      POSTGRES_PASSWORD: aurevia
+      POSTGRES_DB: aurevia
+      TZ: UTC
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aurevia -d aurevia"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One-shot: loads backup/*.sql into the aurevia database when it is still empty.
+  db-restore:
+    image: postgres:16-alpine
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: aurevia
+      PGPASSWORD: aurevia
+      PGDATABASE: aurevia
+      BACKUP_FILE: ${BACKUP_FILE:-}
+      FORCE_RESTORE: ${FORCE_RESTORE:-false}
+    volumes:
+      - ./backup:/backup:ro
+      - ./docker/postgres/restore-backup.sh:/restore-backup.sh:ro
+    entrypoint: ["sh", "/restore-backup.sh"]
+    restart: "no"
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command:
+      [
+        "redis-server",
+        "--requirepass",
+        "aurevia",
+        "--maxmemory",
+        "128mb",
+        "--maxmemory-policy",
+        "noeviction",
+        "--appendonly",
+        "yes",
+      ]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "aurevia", "--no-auth-warning", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    restart: unless-stopped
+    command: ["server", "/data", "--address", ":9000", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio12345
+      MC_HOST_local: http://minio:minio12345@localhost:9000
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  minio-init:
+    image: cgr.dev/chainguard/minio:latest
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MC_HOST_local: http://minio:minio12345@minio:9000
+    entrypoint:
+      - bash
+      - -c
+      - |
+        set -e
+        mc mb --ignore-existing local/aurevia-media-dev
+        mc anonymous set none local/aurevia-media-dev
+        mc anonymous set download local/aurevia-media-dev/creators
+        echo "bucket aurevia-media-dev ready"
+    restart: "no"
+
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    restart: unless-stopped
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    image: aurevia-api:local
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      PORT: "4000"
+      APP_URL: http://localhost:3000
+      API_URL: http://localhost:4000
+      CORS_ORIGINS: http://localhost:3000
+      DATABASE_URL: postgresql://aurevia:aurevia@postgres:5432/aurevia?schema=public
+      REDIS_URL: redis://:aurevia@redis:6379/0
+      AWS_REGION: ap-south-1
+      S3_BUCKET_MEDIA: aurevia-media-dev
+      S3_ENDPOINT: http://minio:9000
+      S3_FORCE_PATH_STYLE: "true"
+      S3_ACCESS_KEY_ID: minio
+      S3_SECRET_ACCESS_KEY: minio12345
+      # Browser-facing (host browser), so the host-published MinIO address, not minio:9000.
+      MEDIA_CDN_URL: http://localhost:9000/aurevia-media-dev
+      MAIL_FROM: Aurevia <no-reply@example.com>
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      JWT_ACCESS_SECRET: local-dev-access-secret-not-for-production
+      JWT_REFRESH_SECRET: local-dev-refresh-secret-not-for-production
+      OTP_PROVIDER: static
+      OTP_STATIC_CODE: "123456"
+      # Dev-seed logins from apps/api/.env.example plus the per-project pool that
+      # apps/web/e2e/auth.spec.ts and portfolio.spec.ts use (9900100 + project + slot).
+      OTP_TEST_PHONES: "+919999999991,+919999999992,+919999999993,+919900000001,+919900000002,+919900000003,+918000000001,+918100000001,+918100000002,+918100000003,+918100000004,+918100000005,+918100000006,+918100000007,+918100000008,+918100000009,+918100000010,+918200000001,+918200000002,+918200000003,+918200000004,+918200000005,+918200000006,+919900100001,+919900100002,+919900100003,+919900100004,+919900100101,+919900100102,+919900100103,+919900100104,+919900100201,+919900100202,+919900100203,+919900100204,+919900100301,+919900100302,+919900100303,+919900100304,+919900100005,+919900100006,+919900100105,+919900100106,+919900100205,+919900100206,+919900100305,+919900100306"
+      # Four browser projects share one IP and retry; refused in production.
+      OTP_DISABLE_RATE_LIMITS: "true"
+      FIELD_ENCRYPTION_KEY: N++dFWuq/2roiOu/pF1QpL/E8Bvd/J1lAkDtQd+AgwA=
+      SWAGGER_ENABLED: "true"
+      LOG_LEVEL: info
+      TRUST_PROXY: "0"
+    depends_on:
+      db-restore:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    ports:
+      - "4000:4000"
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      args:
+        NEXT_PUBLIC_APP_URL: http://localhost:3000
+        NEXT_PUBLIC_API_URL: http://localhost:4000
+        NEXT_PUBLIC_APP_ENV: development
+        NEXT_PUBLIC_MEDIA_CDN_URL: http://localhost:9000/aurevia-media-dev
+    image: aurevia-web:local
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      API_INTERNAL_URL: http://api:4000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+
+  # Test runner. Not started by `up`; run it explicitly with --profile e2e.
+  e2e:
+    build:
+      context: .
+      dockerfile: docker/e2e.Dockerfile
+    image: aurevia-e2e:local
+    profiles: ["e2e"]
+    environment:
+      CI: "true"
+      E2E_SUITES: ${E2E_SUITES:-api,web}
+      # api suite (in-process Nest; test-env forces aurevia_test and redis db 1)
+      DATABASE_URL: postgresql://aurevia:aurevia@postgres:5432/aurevia?schema=public
+      REDIS_URL: redis://:aurevia@redis:6379/0
+      APP_URL: http://localhost:3000
+      API_URL: http://localhost:4000
+      CORS_ORIGINS: http://localhost:3000
+      S3_BUCKET_MEDIA: aurevia-media-dev
+      S3_ENDPOINT: http://minio:9000
+      S3_FORCE_PATH_STYLE: "true"
+      S3_ACCESS_KEY_ID: minio
+      S3_SECRET_ACCESS_KEY: minio12345
+      MEDIA_CDN_URL: http://localhost:9000/aurevia-media-dev
+      MAIL_FROM: Aurevia <no-reply@example.com>
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      JWT_ACCESS_SECRET: e2e-access-secret-that-is-long-enough-32
+      JWT_REFRESH_SECRET: e2e-refresh-secret-that-is-long-enough-32
+      FIELD_ENCRYPTION_KEY: N++dFWuq/2roiOu/pF1QpL/E8Bvd/J1lAkDtQd+AgwA=
+      # web suite: Playwright's webServer starts the standalone build on :3000 in this container
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_API_URL: http://api:4000
+      NEXT_PUBLIC_APP_ENV: development
+      API_INTERNAL_URL: http://api:4000
+      PORT: "3000"
+    volumes:
+      - ./e2e-results:/results
+    depends_on:
+      api:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    restart: "no"
+
+volumes:
+  postgres-data:
+  redis-data:
+  minio-data:

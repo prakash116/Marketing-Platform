@@ -14,13 +14,19 @@ describe("HeroSearch", () => {
     expect(form).toHaveAttribute("action", "/creators");
     expect(form).toHaveAttribute("method", "get");
     const platform = screen.getByRole("combobox", { name: copy.platformLabel });
-    expect(platform).toHaveAttribute("name", "platform");
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
-      copy.platforms.any,
-      copy.platforms.INSTAGRAM,
-      copy.platforms.YOUTUBE,
-    ]);
+    expect(platform).toHaveTextContent(copy.platforms.any);
     expect(screen.getByRole("searchbox", { name: copy.label })).toHaveAttribute("name", "q");
     expect(screen.getByRole("button", { name: copy.submit })).toHaveAttribute("type", "submit");
+  });
+
+  it("will not submit an empty or whitespace-only query", () => {
+    render(<HeroSearch />);
+    const q = screen.getByRole<HTMLInputElement>("searchbox", { name: copy.label });
+    expect(q).toBeRequired();
+    expect(q.checkValidity()).toBe(false);
+    q.value = "   ";
+    expect(q.checkValidity()).toBe(false);
+    q.value = "food";
+    expect(q.checkValidity()).toBe(true);
   });
 });

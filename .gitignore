@@ -55,3 +55,8 @@ Thumbs.db
 
 # database dumps from scripts/db/backup.sh (contain user data)
 backups/
+
+# database dumps dropped here for docker-compose.e2e.yml (contain user data)
+backup/
+# e2e runner output (docker-compose.e2e.yml)
+e2e-results/

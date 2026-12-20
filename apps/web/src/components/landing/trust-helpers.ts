@@ -33,11 +33,5 @@ export function statTiles(stats: PublicStats) {
       value: stats.jobsPosted,
       format: "count" as const,
     },
-    {
-      key: "paidOut",
-      label: copy.stats.paidOut,
-      value: stats.paidOutPaise,
-      format: "inr" as const,
-    },
   ] as const;
 }

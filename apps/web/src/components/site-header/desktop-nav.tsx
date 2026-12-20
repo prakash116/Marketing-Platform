@@ -14,11 +14,11 @@ import { MegaMenu } from "./mega-menu";
 import { asRoute, isActivePath } from "./nav-config";
 
 const itemClass = cn(
-  "group relative inline-flex h-10 cursor-pointer items-center gap-1 rounded-md px-3 text-[15px] leading-5 font-medium whitespace-nowrap text-(--header-fg-muted) outline-none",
-  "transition-colors duration-150 hover:bg-(--header-hover-bg) hover:text-(--header-fg) focus-visible:ring-2 focus-visible:ring-ring",
-  "data-[state=open]:bg-muted data-[state=open]:text-foreground",
-  // Current page: foreground text + 2px underline.
-  "data-active:text-(--header-fg) data-active:after:absolute data-active:after:inset-x-3 data-active:after:bottom-0.5 data-active:after:h-0.5 data-active:after:rounded-full data-active:after:bg-(--header-fg)",
+  "group relative inline-flex h-9 cursor-pointer items-center gap-1 rounded-pill px-3.5 text-[14.5px] leading-5 font-medium whitespace-nowrap text-(--header-fg-muted) outline-none",
+  "transition-[background-color,color,box-shadow] duration-150 hover:bg-card hover:text-(--header-fg) hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring",
+  "data-[state=open]:bg-card data-[state=open]:text-foreground data-[state=open]:shadow-sm",
+  // Current page: white pill + a small brand-gradient dot under the label.
+  "data-active:bg-card data-active:text-(--header-fg) data-active:shadow-sm data-active:after:absolute data-active:after:bottom-0.5 data-active:after:left-1/2 data-active:after:size-1 data-active:after:-translate-x-1/2 data-active:after:rounded-full data-active:after:bg-linear-to-r data-active:after:from-accent-500 data-active:after:to-coral-500",
 );
 
 /*
@@ -65,7 +65,7 @@ export function DesktopNav({ nav, about, className }: DesktopNavProps) {
       onValueChange={setValue}
       className={cn("flex justify-center", className)}
     >
-      <NavigationMenu.List className="flex items-center gap-1">
+      <NavigationMenu.List className="flex items-center gap-0.5 rounded-pill border border-border/70 bg-muted/60 p-1">
         {nav.map((item) => {
           if (item.kind === "link") {
             const isAbout = item.href === about.href;
@@ -99,7 +99,7 @@ export function DesktopNav({ nav, about, className }: DesktopNavProps) {
                 {item.title}
                 <ChevronDown
                   aria-hidden="true"
-                  className="size-3.5 text-muted-foreground transition-transform duration-150 group-data-[state=open]:rotate-180"
+                  className="size-3.5 text-muted-foreground transition-transform duration-200 group-hover:text-foreground group-data-[state=open]:rotate-180 group-data-[state=open]:text-accent-600"
                 />
               </NavigationMenu.Trigger>
               <NavigationMenu.Content
