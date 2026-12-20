@@ -25,3 +25,9 @@ Prisma reads `DATABASE_URL` from `apps/api/.env`.
 `pnpm test:e2e` uses a separate database, `aurevia_test`, on the same server. Global setup drops
 and recreates its `public` schema, then runs `prisma migrate deploy`. It refuses to touch any
 database whose name doesn't end in `_test`.
+
+## Moving the database to another machine
+
+`pnpm db:backup` writes a full `pg_dump` archive to `backups/` (git-ignored), `pnpm db:restore <file>`
+loads it and applies any newer migrations. Step-by-step instructions, including the empty-database
+path, are in [docs/db-handoff.md](../../../docs/db-handoff.md).

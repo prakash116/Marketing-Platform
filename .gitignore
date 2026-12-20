@@ -52,3 +52,6 @@ Thumbs.db
 
 # vercel
 .vercel
+
+# database dumps from scripts/db/backup.sh (contain user data)
+backups/
