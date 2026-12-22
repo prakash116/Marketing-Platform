@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils";
 /*
  * Creators directory hero. The spotlight card cycles through the creators with photos:
  * each one slides in while the last fades, and a thin bar shows the time left. The
- * backdrop is a dark-to-violet wash with drifting glows, grid lines, grain and a dotted
- * grid lit by the mouse; niche chips link straight into the filtered directory. Everything
+ * backdrop is a dark-to-violet wash with soft drifting glows; niche chips link straight
+ * into the filtered directory. Everything
  * freezes under reduced motion, and the card is a plain link to the current creator.
  */
 
@@ -71,7 +71,7 @@ export function CreatorsHero({ spotlight, total }: CreatorsHeroProps) {
       <div className="relative isolate mx-auto max-w-400 overflow-hidden rounded-b-3xl text-white lg:w-[92%] lg:rounded-3xl lg:shadow-[0_24px_60px_-30px_rgb(49_46_129/0.45)] dark:lg:shadow-none">
         <Backdrop reduced={reduced} />
 
-        <div className="grid items-center gap-12 px-5 pt-12 pb-14 sm:px-10 sm:pt-16 lg:grid-cols-[1fr_0.85fr] lg:gap-16 lg:px-14 lg:pt-20 lg:pb-20">
+        <div className="grid items-center gap-12 px-5 pt-12 pb-14 sm:px-10 sm:pt-16 lg:grid-cols-[1fr_0.85fr] lg:gap-16 lg:px-14 lg:pt-16 lg:pb-16">
           <div>
             <span
               className="inline-flex animate-fade-up items-center gap-2 rounded-pill border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-white/90 uppercase backdrop-blur"
@@ -81,7 +81,7 @@ export function CreatorsHero({ spotlight, total }: CreatorsHeroProps) {
               collective
             </span>
             <h1
-              className="mt-6 max-w-2xl animate-fade-up font-display text-[clamp(2.6rem,5vw,5rem)] leading-[1.03] font-extrabold tracking-[-0.02em] text-balance"
+              className="mt-6 max-w-2xl animate-fade-up font-display text-[clamp(2.4rem,4.2vw,4.25rem)] leading-[1.03] font-extrabold tracking-[-0.02em] text-balance"
               style={stagger(1)}
             >
               Find a voice that <span className="text-gradient-brand">feels like your brand.</span>
@@ -172,32 +172,9 @@ export function CreatorsHero({ spotlight, total }: CreatorsHeroProps) {
               onPointerEnter={(event) => event.pointerType === "mouse" && setHovered(true)}
               onPointerLeave={(event) => event.pointerType === "mouse" && setHovered(false)}
             >
-              {/* Glow behind the card. */}
-              <div
-                aria-hidden="true"
-                className="absolute -inset-6 -z-10 rounded-[3rem] bg-linear-to-br from-accent-500/40 via-violet-500/30 to-coral-500/40 blur-2xl"
-              />
               <div className="relative">
-                {/* Stacked cards behind the spotlight give it depth; they carry the next photos. */}
-                {[2, 1].map((offset) => {
-                  const creator = spotlight[(active + offset) % count];
-                  return creator && count > offset ? (
-                    <div
-                      key={offset}
-                      aria-hidden="true"
-                      className="absolute inset-0 overflow-hidden rounded-[2rem] bg-white/20 shadow-xl ring-1 ring-white/30 transition-transform duration-700 ease-out-soft"
-                      style={{
-                        transform: `translate(${offset * 14}px, ${offset * -14}px) scale(${1 - offset * 0.04})`,
-                        opacity: 1 - offset * 0.3,
-                      }}
-                    >
-                      <SpotlightImage creator={creator} />
-                    </div>
-                  ) : null;
-                })}
-
-                <div className="to-coral-300/70 relative rounded-[2rem] bg-linear-to-br from-white/70 via-violet-300/60 p-[2px] shadow-2xl shadow-indigo-950/40">
-                  <div className="relative aspect-[4/3] overflow-hidden rounded-[calc(2rem-2px)] bg-indigo-950 sm:aspect-[5/4]">
+                <div className="relative rounded-[2rem] p-0 shadow-2xl ring-1 shadow-indigo-950/40 ring-white/20">
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] bg-indigo-950 sm:aspect-[5/4]">
                     {spotlight.map((creator, index) => {
                       const selected = index === active;
                       return (
@@ -262,7 +239,7 @@ export function CreatorsHero({ spotlight, total }: CreatorsHeroProps) {
                       <span
                         key={active}
                         aria-hidden="true"
-                        className="absolute inset-x-6 top-0 h-1 origin-left animate-grow-x rounded-full bg-linear-to-r from-accent-400 via-violet-400 to-coral-400"
+                        className="absolute inset-x-8 top-1.5 h-0.5 origin-left animate-grow-x rounded-full bg-white/70"
                         style={{ animationDuration: `${SPOTLIGHT_MS}ms` }}
                       />
                     ) : null}
@@ -345,30 +322,8 @@ function SpotlightImage({
   );
 }
 
-/** Drifting colour blobs and a dotted grid that brightens around the mouse. */
+/** Dark-to-violet wash with a few slow drifting glows and light grain. */
 function Backdrop({ reduced }: { reduced: boolean }) {
-  const [spot, setSpot] = useState({ x: 70, y: 40 });
-
-  useEffect(() => {
-    if (reduced || !window.matchMedia("(hover: hover)").matches) return;
-    let frame = 0;
-    const onMove = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") return;
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        setSpot({
-          x: (event.clientX / window.innerWidth) * 100,
-          y: (event.clientY / window.innerHeight) * 100,
-        });
-      });
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("pointermove", onMove);
-    };
-  }, [reduced]);
-
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
       {/* Dark-to-light wash, matching the landing hero. */}
@@ -393,17 +348,8 @@ function Backdrop({ reduced }: { reduced: boolean }) {
         )}
         style={{ animationDelay: "-13s" }}
       />
-      {/* Faint grid lines fading down, plus grain. */}
-      <div className="absolute inset-0 bg-[linear-gradient(rgb(255_255_255/0.05)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.05)_1px,transparent_1px)] [mask-image:linear-gradient(to_bottom,black,transparent_85%)] bg-[size:56px_56px]" />
+
       <div className="absolute inset-0 bg-noise opacity-[0.12] mix-blend-overlay" />
-      {/* Dotted grid, visible only in a soft circle around the pointer. */}
-      <div
-        className="absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.9)_1.2px,transparent_1.2px)] [background-size:28px_28px] opacity-30 transition-[mask-position] duration-300"
-        style={{
-          maskImage: `radial-gradient(360px circle at ${spot.x}% ${spot.y}%, black, transparent 70%)`,
-          WebkitMaskImage: `radial-gradient(360px circle at ${spot.x}% ${spot.y}%, black, transparent 70%)`,
-        }}
-      />
     </div>
   );
 }
