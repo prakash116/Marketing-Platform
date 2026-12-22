@@ -6,6 +6,7 @@ import { cache } from "react";
 import { FooterCta } from "@/components/portfolio/footer-cta";
 import { PortfolioHero } from "@/components/portfolio/hero";
 import { MobileActionBar } from "@/components/portfolio/mobile-bar";
+import { ProfileSidebar } from "@/components/portfolio/profile-sidebar";
 import { AboutSection } from "@/components/portfolio/section-about";
 import { ExperienceSection, TrainingSection } from "@/components/portfolio/section-experience";
 import { SectionNav } from "@/components/portfolio/section-nav";
@@ -98,10 +99,15 @@ export default async function PublicProfilePage({ params }: PageProps<"/c/[usern
       <PortfolioHero profile={profile} roleHint={roleHint} />
       {/* The sticky nav shows once this line has scrolled out of view. */}
       <div id="portfolio-nav-sentinel" aria-hidden="true" />
-      <div className="mx-auto flex max-w-5xl flex-col gap-12 px-4 pt-10 pb-32 sm:px-6 lg:gap-16 lg:pb-24">
+      <div className="mx-auto max-w-400 px-4 pt-10 pb-32 sm:px-6 lg:w-[92%] lg:px-0 lg:pb-24">
         <SectionNav sections={profile.sections} />
-        <PortfolioSections profile={profile} registry={registry} />
-        <FooterCta profile={profile} />
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-12">
+          <div className="flex min-w-0 flex-col gap-14 lg:gap-20">
+            <PortfolioSections profile={profile} registry={registry} />
+            <FooterCta profile={profile} />
+          </div>
+          <ProfileSidebar profile={profile} />
+        </div>
       </div>
       <MobileActionBar profile={profile} roleHint={roleHint} />
     </main>

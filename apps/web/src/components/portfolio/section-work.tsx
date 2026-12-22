@@ -99,10 +99,10 @@ export function WorkSection({ profile }: SectionProps) {
               aria-pressed={activeKey === f.key}
               onClick={() => setFilter(f.value)}
               className={cn(
-                "min-h-9 rounded-full px-3.5 text-[13px] font-semibold transition-colors",
+                "min-h-9 rounded-pill border px-3.5 text-[13px] font-semibold transition",
                 activeKey === f.key
-                  ? "bg-foreground text-background"
-                  : "bg-muted text-text-secondary hover:bg-border hover:text-foreground",
+                  ? "border-transparent bg-linear-to-r from-accent-500 via-violet-500 to-coral-500 text-white shadow-sm"
+                  : "border-border bg-card text-text-secondary hover:border-accent-300 hover:text-foreground",
               )}
             >
               {f.label}
@@ -159,7 +159,7 @@ function WorkCard({
   const media = (
     <div
       className={cn(
-        "relative overflow-hidden rounded-xl bg-muted",
+        "relative overflow-hidden rounded-2xl bg-muted ring-1 ring-border transition duration-300 group-hover:shadow-[0_22px_40px_-24px_rgb(79_70_229/0.55)] group-hover:ring-2 group-hover:ring-accent-400/60",
         featured ? "aspect-[4/3]" : "aspect-square",
       )}
     >
@@ -173,23 +173,26 @@ function WorkCard({
           className="object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
         />
       ) : item.kind === "CAMPAIGN" ? (
-        <span className="flex size-full items-center justify-center bg-primary-soft">
-          <Megaphone className="size-8 text-primary" aria-hidden="true" />
+        <span className="flex size-full items-center justify-center bg-linear-to-br from-amber-100 to-pink-100 dark:from-amber-500/20 dark:to-pink-500/20">
+          <Megaphone className="size-8 text-coral-600" aria-hidden="true" />
         </span>
       ) : (
-        <span className="flex size-full items-center justify-center">
-          <ImageOff className="size-7 text-muted-foreground" aria-hidden="true" />
+        <span className="relative flex size-full items-center justify-center bg-linear-to-br from-[#312e81] via-[#4f46e5] to-[#be185d]">
+          <span className="absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.4)_1px,transparent_1px)] bg-size-[16px_16px] opacity-40" />
+          {!isLink ? (
+            <ImageOff className="relative size-7 text-white/70" aria-hidden="true" />
+          ) : null}
         </span>
       )}
       {isLink ? (
-        <span className="absolute inset-0 flex items-center justify-center bg-slate-950/25 transition-colors group-hover:bg-slate-950/40">
-          <span className="flex size-11 items-center justify-center rounded-full bg-white/90 text-slate-900">
+        <span className="absolute inset-0 flex items-center justify-center bg-slate-950/20 transition-colors group-hover:bg-slate-950/35">
+          <span className="flex size-12 items-center justify-center rounded-full bg-white text-slate-900 shadow-lg transition-transform group-hover:scale-110">
             <Play className="ml-0.5 size-5" aria-hidden="true" />
           </span>
         </span>
       ) : null}
       {item.isFeatured && featured ? (
-        <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-bold text-slate-900">
+        <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-pill bg-linear-to-r from-accent-500 to-coral-500 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
           <Star className="size-3" aria-hidden="true" /> {workCopy.featured}
         </span>
       ) : null}

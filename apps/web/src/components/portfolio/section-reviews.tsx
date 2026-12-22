@@ -40,7 +40,7 @@ export function ReviewsSection({ profile }: SectionProps) {
         {profile.reviews.map((review, index) => (
           <li
             key={index}
-            className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5"
+            className="relative flex flex-col gap-3 overflow-hidden rounded-3xl border border-border bg-card p-5 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-linear-to-r before:from-accent-500 before:via-violet-400 before:to-coral-500"
           >
             <div className="flex items-center gap-3">
               <span className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-soft text-[14px] font-bold text-primary-soft-foreground">
