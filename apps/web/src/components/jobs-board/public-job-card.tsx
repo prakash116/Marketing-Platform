@@ -159,158 +159,159 @@ export function PublicJobCardView({
       animate={hydrated && !inView ? "hidden" : "show"}
       whileHover="hover"
       className={cn(
-        "group relative flex h-full flex-col gap-4 rounded-3xl border border-border bg-card p-5 shadow-sm transition-[border-color,box-shadow] focus-within:border-accent-300 hover:border-transparent hover:shadow-[0_24px_50px_-28px_rgb(79_70_229/0.45)]",
+        "group relative h-full rounded-3xl bg-border/70 p-px shadow-sm transition-shadow duration-300 focus-within:shadow-[0_24px_50px_-28px_rgb(79_70_229/0.45)] hover:shadow-[0_24px_50px_-28px_rgb(79_70_229/0.45)] dark:bg-white/10",
         className,
       )}
     >
-      {/* Gradient frame, lit on hover. */}
+      {/* 1px gradient frame behind the inner card, lit on hover. */}
       <m.span
         aria-hidden="true"
         variants={frame}
-        className="pointer-events-none absolute -inset-px rounded-3xl bg-linear-to-br from-accent-500 via-violet-500 to-coral-500 [mask-composite:exclude] p-px [mask:linear-gradient(#000_0_0)_content-box,linear-gradient(#000_0_0)]"
+        className="pointer-events-none absolute inset-0 rounded-3xl bg-linear-to-br from-accent-500 via-violet-500 to-coral-500"
       />
-
-      <div className="flex items-start gap-3">
-        <m.span
-          variants={logo}
-          className={cn(
-            "relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-linear-to-br font-display text-[18px] font-extrabold text-white shadow-md",
-            wash,
-          )}
-        >
-          {job.business.logoUrl ? (
-            <Image
-              src={job.business.logoUrl}
-              alt=""
-              fill
-              unoptimized={unoptimized}
-              sizes="48px"
-              className="object-cover"
-            />
-          ) : (
-            job.business.name.slice(0, 1)
-          )}
-        </m.span>
-        <div className="min-w-0 flex-1">
-          <Heading className="text-[16px] leading-6 font-semibold text-foreground">
-            <Link
-              href={href ?? `/jobs/${job.slug}`}
-              className="rounded outline-none group-hover:text-primary after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
-            >
-              {job.title}
-            </Link>
-          </Heading>
-          <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[13px] text-text-secondary">
-            {job.business.slug ? (
-              <Link
-                href={`/b/${job.business.slug}` as Route}
-                className="relative z-10 truncate rounded hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                {job.business.name}
-              </Link>
-            ) : (
-              <span className="truncate">{job.business.name}</span>
+      <div className="relative flex h-full flex-col gap-4 rounded-[calc(1.5rem-1px)] bg-card p-5">
+        <div className="flex items-start gap-3">
+          <m.span
+            variants={logo}
+            className={cn(
+              "relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-linear-to-br font-display text-[18px] font-extrabold text-white shadow-md",
+              wash,
             )}
-            {job.business.isVerified ? (
-              <BadgeCheck
-                className="size-4 shrink-0 text-sky-500"
-                role="img"
-                aria-label={copy.verified}
+          >
+            {job.business.logoUrl ? (
+              <Image
+                src={job.business.logoUrl}
+                alt=""
+                fill
+                unoptimized={unoptimized}
+                sizes="48px"
+                className="object-cover"
               />
-            ) : null}
-          </p>
-        </div>
-        {isNew ? (
-          <span className="shrink-0 rounded-pill bg-linear-to-r from-coral-500 to-pink-500 px-2 py-0.5 text-[11px] font-bold tracking-wide text-white uppercase shadow-sm">
-            {copy.new}
-          </span>
-        ) : null}
-        {action ? <div className="relative z-10 shrink-0">{action}</div> : null}
-      </div>
-
-      <div className="flex items-end justify-between gap-3 rounded-2xl bg-muted/60 px-4 py-3 dark:bg-white/[0.04]">
-        <div>
-          <p className="text-[10.5px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
-            {copy.budget}
-          </p>
-          <p className="mt-0.5 font-display text-[20px] leading-6 font-extrabold text-foreground tabular-nums">
-            {copy.budgetRange(
-              formatINRCompact(job.budgetMinPaise),
-              formatINRCompact(job.budgetMaxPaise),
+            ) : (
+              job.business.name.slice(0, 1)
             )}
-          </p>
-        </div>
-        <m.span
-          aria-hidden="true"
-          variants={arrow}
-          className="hidden size-9 items-center justify-center rounded-full bg-linear-to-br from-accent-500 to-coral-500 text-white shadow-md sm:flex"
-        >
-          <ArrowUpRight className="size-4" />
-        </m.span>
-      </div>
-
-      {job.deliverables.length ? (
-        <ul className="flex flex-wrap gap-1.5">
-          {job.deliverables.slice(0, 3).map((d) => {
-            const Icon = DELIVERABLE_ICONS[d] ?? Sparkles;
-            return (
-              <li
-                key={d}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-[12px] font-semibold",
-                  DELIVERABLE_TONES[d] ?? "bg-muted text-text-secondary",
-                )}
+          </m.span>
+          <div className="min-w-0 flex-1">
+            <Heading className="text-[16px] leading-6 font-semibold text-foreground">
+              <Link
+                href={href ?? `/jobs/${job.slug}`}
+                className="rounded outline-none group-hover:text-primary after:absolute after:inset-0 after:rounded-[calc(1.5rem-1px)] focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
               >
-                <Icon className="size-3.5" aria-hidden="true" />
-                {deliverableLabel(d)}
-              </li>
-            );
-          })}
-          {extraDeliverables > 0 ? (
-            <li className="rounded-pill bg-muted px-2.5 py-1 text-[12px] font-semibold text-text-secondary">
-              +{extraDeliverables}
-            </li>
-          ) : null}
-        </ul>
-      ) : null}
-
-      <p className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
-        <UsersRound className="size-3.5 shrink-0" aria-hidden="true" />
-        <span>{job.creatorTypes.length ? job.creatorTypes.join(" · ") : copy.anyCreator}</span>
-      </p>
-
-      <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border pt-3 text-[12px] text-text-secondary">
-        <span className="inline-flex items-center gap-1 font-medium text-foreground">
-          {job.city ? (
-            <MapPin className="size-3.5 text-coral-500" aria-hidden="true" />
-          ) : (
-            <Globe2 className="size-3.5 text-sky-500" aria-hidden="true" />
-          )}
-          {job.city ? job.city.name : copy.remote}
-        </span>
-        {/* Relative times differ by a few seconds between server and client render. */}
-        <span suppressHydrationWarning>
-          {copy.posted(formatDistanceToNowStrict(new Date(job.createdAt), { addSuffix: true }))}
-        </span>
-        <span
-          suppressHydrationWarning
-          className={cn(
-            "ml-auto inline-flex h-7 items-center gap-1.5 rounded-pill px-2.5 font-semibold",
-            urgent
-              ? "bg-coral-500/10 text-coral-600 dark:text-[#ffb39c]"
-              : "bg-accent-50 text-accent-700 dark:bg-accent-500/15 dark:text-accent-200",
-          )}
-        >
-          {urgent ? (
-            <span aria-hidden="true" className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-coral-500 opacity-60" />
-              <span className="relative inline-flex size-2 rounded-full bg-coral-500" />
+                {job.title}
+              </Link>
+            </Heading>
+            <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[13px] text-text-secondary">
+              {job.business.slug ? (
+                <Link
+                  href={`/b/${job.business.slug}` as Route}
+                  className="relative z-10 truncate rounded hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  {job.business.name}
+                </Link>
+              ) : (
+                <span className="truncate">{job.business.name}</span>
+              )}
+              {job.business.isVerified ? (
+                <BadgeCheck
+                  className="size-4 shrink-0 text-sky-500"
+                  role="img"
+                  aria-label={copy.verified}
+                />
+              ) : null}
+            </p>
+          </div>
+          {isNew ? (
+            <span className="shrink-0 rounded-pill bg-linear-to-r from-coral-500 to-pink-500 px-2 py-0.5 text-[11px] font-bold tracking-wide text-white uppercase shadow-sm">
+              {copy.new}
             </span>
-          ) : (
-            <CalendarClock className="size-3.5" aria-hidden="true" />
-          )}
-          {closesLabel(job.applyBy)}
-        </span>
+          ) : null}
+          {action ? <div className="relative z-10 shrink-0">{action}</div> : null}
+        </div>
+
+        <div className="flex items-end justify-between gap-3 rounded-2xl bg-muted/60 px-4 py-3 dark:bg-white/[0.04]">
+          <div>
+            <p className="text-[10.5px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+              {copy.budget}
+            </p>
+            <p className="mt-0.5 font-display text-[20px] leading-6 font-extrabold text-foreground tabular-nums">
+              {copy.budgetRange(
+                formatINRCompact(job.budgetMinPaise),
+                formatINRCompact(job.budgetMaxPaise),
+              )}
+            </p>
+          </div>
+          <m.span
+            aria-hidden="true"
+            variants={arrow}
+            className="hidden size-9 items-center justify-center rounded-full bg-linear-to-br from-accent-500 to-coral-500 text-white shadow-md sm:flex"
+          >
+            <ArrowUpRight className="size-4" />
+          </m.span>
+        </div>
+
+        {job.deliverables.length ? (
+          <ul className="flex flex-wrap gap-1.5">
+            {job.deliverables.slice(0, 3).map((d) => {
+              const Icon = DELIVERABLE_ICONS[d] ?? Sparkles;
+              return (
+                <li
+                  key={d}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-[12px] font-semibold",
+                    DELIVERABLE_TONES[d] ?? "bg-muted text-text-secondary",
+                  )}
+                >
+                  <Icon className="size-3.5" aria-hidden="true" />
+                  {deliverableLabel(d)}
+                </li>
+              );
+            })}
+            {extraDeliverables > 0 ? (
+              <li className="rounded-pill bg-muted px-2.5 py-1 text-[12px] font-semibold text-text-secondary">
+                +{extraDeliverables}
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
+
+        <p className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+          <UsersRound className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>{job.creatorTypes.length ? job.creatorTypes.join(" · ") : copy.anyCreator}</span>
+        </p>
+
+        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border pt-3 text-[12px] text-text-secondary">
+          <span className="inline-flex items-center gap-1 font-medium text-foreground">
+            {job.city ? (
+              <MapPin className="size-3.5 text-coral-500" aria-hidden="true" />
+            ) : (
+              <Globe2 className="size-3.5 text-sky-500" aria-hidden="true" />
+            )}
+            {job.city ? job.city.name : copy.remote}
+          </span>
+          {/* Relative times differ by a few seconds between server and client render. */}
+          <span suppressHydrationWarning>
+            {copy.posted(formatDistanceToNowStrict(new Date(job.createdAt), { addSuffix: true }))}
+          </span>
+          <span
+            suppressHydrationWarning
+            className={cn(
+              "ml-auto inline-flex h-7 items-center gap-1.5 rounded-pill px-2.5 font-semibold",
+              urgent
+                ? "bg-coral-500/10 text-coral-600 dark:text-[#ffb39c]"
+                : "bg-accent-50 text-accent-700 dark:bg-accent-500/15 dark:text-accent-200",
+            )}
+          >
+            {urgent ? (
+              <span aria-hidden="true" className="relative flex size-2">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-coral-500 opacity-60" />
+                <span className="relative inline-flex size-2 rounded-full bg-coral-500" />
+              </span>
+            ) : (
+              <CalendarClock className="size-3.5" aria-hidden="true" />
+            )}
+            {closesLabel(job.applyBy)}
+          </span>
+        </div>
       </div>
     </m.article>
   );

@@ -56,7 +56,7 @@ export default async function JobsBoardPage({ searchParams }: Props) {
       <JobsHero openCount={firstPage.meta.total} />
       <div
         id="board"
-        className="mx-auto max-w-400 scroll-mt-24 px-4 pt-10 pb-16 lg:w-[92%] lg:px-0 lg:pt-12"
+        className="relative z-10 mx-auto -mt-7 max-w-400 scroll-mt-24 px-4 pb-16 sm:-mt-8 lg:w-[92%] lg:px-0"
       >
         <JobBoard filters={filters} initialPage={firstPage} />
       </div>

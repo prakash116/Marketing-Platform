@@ -70,7 +70,7 @@ export function JobsHero({ openCount }: { openCount: number }) {
       <div className="relative isolate mx-auto max-w-400 overflow-hidden rounded-b-3xl text-white lg:w-[92%] lg:rounded-3xl lg:shadow-[0_24px_60px_-30px_rgb(49_46_129/0.45)] dark:lg:shadow-none">
         <Backdrop />
 
-        <div className="relative grid gap-10 px-5 pt-10 pb-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center lg:gap-14 lg:px-14 lg:pt-14 lg:pb-14">
+        <div className="relative grid gap-10 px-5 pt-10 pb-18 sm:px-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center lg:gap-14 lg:px-14 lg:pt-12 lg:pb-22">
           <div className="max-w-2xl">
             <span className="inline-flex h-8 items-center gap-2 rounded-pill border border-white/20 bg-white/10 px-3.5 text-[11px] font-bold tracking-[0.14em] uppercase backdrop-blur-sm">
               <Sparkles className="size-3.5 text-[#ffb39c]" aria-hidden="true" />

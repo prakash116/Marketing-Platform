@@ -109,7 +109,7 @@ export function JobBoard({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="rounded-[1.75rem] bg-linear-to-r from-accent-500 via-violet-500 to-coral-500 p-px shadow-[0_20px_50px_-30px_rgb(79_70_229/0.5)]">
+      <div className="rounded-[1.75rem] bg-linear-to-r from-accent-500 via-violet-500 to-coral-500 p-px shadow-[0_24px_50px_-24px_rgb(15_23_42/0.45)]">
         <div className="flex flex-col gap-3 rounded-[calc(1.75rem-1px)] bg-card p-3 sm:flex-row sm:items-center">
           <form
             role="search"
