@@ -349,7 +349,36 @@ function Backdrop({ reduced }: { reduced: boolean }) {
         style={{ animationDelay: "-13s" }}
       />
 
-      <div className="absolute inset-0 bg-noise opacity-[0.12] mix-blend-overlay" />
+      {/* Fine diagonal hatching across the top, fading down. */}
+      <div className="absolute inset-0 bg-[repeating-linear-gradient(135deg,rgb(255_255_255/0.045)_0_1px,transparent_1px_14px)] [mask-image:linear-gradient(to_bottom,black,transparent_55%)]" />
+      {/* Dot grid on the text side, fading out towards the card. */}
+      <div className="absolute inset-y-0 left-0 w-2/3 bg-[radial-gradient(rgb(255_255_255/0.35)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_70%)] bg-size-[22px_22px] opacity-60" />
+      {/* Concentric rings behind the spotlight card. */}
+      <div className="absolute top-1/2 right-[12%] hidden -translate-y-1/2 lg:block">
+        {[720, 560, 400].map((size) => (
+          <span
+            key={size}
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.07]"
+            style={{ width: size, height: size }}
+          />
+        ))}
+      </div>
+      {/* Contour lines along the bottom edge. */}
+      <svg
+        className="absolute inset-x-0 bottom-0 h-40 w-full text-white/[0.08]"
+        viewBox="0 0 1200 160"
+        preserveAspectRatio="none"
+        fill="none"
+        stroke="currentColor"
+      >
+        {[0, 1, 2, 3, 4, 5].map((line) => (
+          <path
+            key={line}
+            d={`M0 ${70 + line * 16} C 200 ${30 + line * 16}, 380 ${120 + line * 16}, 600 ${70 + line * 16} S 1000 ${20 + line * 16}, 1200 ${80 + line * 16}`}
+          />
+        ))}
+      </svg>
+      <div className="absolute inset-0 bg-noise opacity-[0.18] mix-blend-overlay" />
     </div>
   );
 }
