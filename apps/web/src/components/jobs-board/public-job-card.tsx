@@ -53,7 +53,7 @@ export function closesLabel(applyBy: string, now = Date.now()): string {
   return copy.closesIn(days);
 }
 
-const DELIVERABLE_ICONS: Partial<Record<Deliverable, LucideIcon>> = {
+export const DELIVERABLE_ICONS: Partial<Record<Deliverable, LucideIcon>> = {
   INSTA_REEL: Clapperboard,
   INSTA_STORY: Sparkles,
   INSTA_POST: ImageIcon,
@@ -63,7 +63,7 @@ const DELIVERABLE_ICONS: Partial<Record<Deliverable, LucideIcon>> = {
   EVENT_APPEARANCE: PartyPopper,
   UGC_VIDEO: Video,
 };
-const DELIVERABLE_TONES: Partial<Record<Deliverable, string>> = {
+export const DELIVERABLE_TONES: Partial<Record<Deliverable, string>> = {
   INSTA_REEL: "bg-pink-50 text-pink-700 dark:bg-pink-500/15 dark:text-pink-200",
   INSTA_STORY: "bg-fuchsia-50 text-fuchsia-700 dark:bg-fuchsia-500/15 dark:text-fuchsia-200",
   INSTA_POST: "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-200",

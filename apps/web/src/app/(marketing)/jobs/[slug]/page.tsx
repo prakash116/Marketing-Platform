@@ -107,11 +107,11 @@ export default async function PublicJobPage({ params }: Props) {
       {/* JSON-LD must be a raw script body (the Next.js-documented pattern); jobPostingJsonLd escapes every "<". */}
       {/* eslint-disable-next-line react/no-danger */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
-      <div className="mx-auto max-w-6xl px-4 pt-8 pb-32 sm:px-6 lg:pb-20">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10">
-          <div className="flex min-w-0 flex-col gap-8">
-            <JobHeader job={job} />
-            <div className="-mt-4 lg:hidden">
+      <div className="mx-auto max-w-400 px-4 pt-4 pb-32 lg:w-[92%] lg:px-0 lg:pt-6 lg:pb-20">
+        <JobHeader job={job} />
+        <div className="mt-8 grid gap-10 lg:mt-0 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-12">
+          <div className="flex min-w-0 flex-col gap-12 lg:pt-10">
+            <div className="lg:hidden">
               <ShareMenu
                 url={`${env.NEXT_PUBLIC_APP_URL}/jobs/${job.slug}`}
                 text={copy.actions.shareText(job.title)}
@@ -121,12 +121,13 @@ export default async function PublicJobPage({ params }: Props) {
             <JobBusinessCard job={job} />
           </div>
           <aside className="hidden lg:block">
-            <div className="sticky top-24">
+            {/* Pulled up over the band's bottom edge, then sticky as the brief scrolls. */}
+            <div className="sticky top-24 lg:-mt-10">
               <JobActionCard job={job} roleHint={roleHint} />
             </div>
           </aside>
         </div>
-        <div className="mt-14">
+        <div className="mt-16">
           <SimilarJobs jobs={similar} />
         </div>
       </div>
