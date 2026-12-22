@@ -73,6 +73,27 @@ export const jbMono = localFont({
   fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
 });
 
+// Accent faces for headline flourishes: an italic serif and a handwritten script.
+export const fraunces = localFont({
+  src: "../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-italic.woff2",
+  weight: "100 900",
+  style: "italic",
+  display: "swap",
+  preload: false,
+  variable: "--font-fraunces",
+  fallback: ["Georgia", "Times New Roman", "serif"],
+});
+
+export const caveat = localFont({
+  src: "../../node_modules/@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2",
+  weight: "400 700",
+  style: "normal",
+  display: "swap",
+  preload: false,
+  variable: "--font-caveat",
+  fallback: ["Segoe Print", "Comic Sans MS", "cursive"],
+});
+
 /** Apply on `<html>` so every CSS variable is available app-wide. */
 export const fontVariables = [
   inter.variable,
@@ -80,4 +101,6 @@ export const fontVariables = [
   jakarta.variable,
   notoDeva.variable,
   jbMono.variable,
+  fraunces.variable,
+  caveat.variable,
 ].join(" ");

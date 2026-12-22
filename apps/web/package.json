@@ -21,6 +21,8 @@
   },
   "dependencies": {
     "@aurevia/shared": "workspace:*",
+    "@fontsource-variable/caveat": "^5.3.1",
+    "@fontsource-variable/fraunces": "^5.3.2",
     "@hookform/resolvers": "7.0.21",
     "@sentry/nextjs": "11.27.0",
     "@tanstack/react-query": "5.108.7",

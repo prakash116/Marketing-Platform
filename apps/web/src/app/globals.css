@@ -337,6 +337,8 @@
     sans-serif;
   --font-mono:
     var(--font-jbmono), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-serif-accent: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-hand: var(--font-caveat), "Segoe Print", cursive;
 
   --radius-sm: 6px;
   --radius-md: 8px;

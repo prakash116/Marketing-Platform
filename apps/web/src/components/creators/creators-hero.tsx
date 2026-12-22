@@ -84,7 +84,28 @@ export function CreatorsHero({ spotlight, total }: CreatorsHeroProps) {
               className="mt-6 max-w-2xl animate-fade-up font-display text-[clamp(2.4rem,4.2vw,4.25rem)] leading-[1.03] font-extrabold tracking-[-0.02em] text-balance"
               style={stagger(1)}
             >
-              Find a voice that <span className="text-gradient-brand">feels like your brand.</span>
+              Find a voice that{" "}
+              <span className="text-gradient-brand pr-1 font-serif-accent font-semibold tracking-normal whitespace-nowrap italic">
+                feels like
+              </span>{" "}
+              <span className="relative inline-block whitespace-nowrap">
+                your brand.
+                {/* Hand-drawn underline. */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 300 24"
+                  fill="none"
+                  preserveAspectRatio="none"
+                  className="absolute -bottom-2 left-0 h-[0.32em] w-[92%] text-coral-400"
+                >
+                  <path
+                    d="M4 16 C 70 6, 150 4, 296 12 M 30 20 C 110 13, 190 12, 270 17"
+                    stroke="currentColor"
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
             </h1>
             <p
               className="mt-5 max-w-xl animate-fade-up text-base leading-7 text-white/80 sm:text-lg"
@@ -172,6 +193,25 @@ export function CreatorsHero({ spotlight, total }: CreatorsHeroProps) {
               onPointerEnter={(event) => event.pointerType === "mouse" && setHovered(true)}
               onPointerLeave={(event) => event.pointerType === "mouse" && setHovered(false)}
             >
+              {/* Handwritten note pointing at the spotlight card. */}
+              <p
+                aria-hidden="true"
+                className="text-coral-200 absolute -top-12 -left-10 z-10 hidden -rotate-6 items-end gap-1 font-hand text-[26px] leading-none lg:flex"
+              >
+                handpicked for you
+                <svg
+                  viewBox="0 0 60 50"
+                  fill="none"
+                  className="text-coral-200 mb-[-18px] size-12"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M4 8 C 30 4, 48 18, 46 42" />
+                  <path d="M38 34 L 46 43 L 53 33" />
+                </svg>
+              </p>
               <div className="relative">
                 <div className="relative rounded-[2rem] p-0 shadow-2xl ring-1 shadow-indigo-950/40 ring-white/20">
                   <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] bg-indigo-950 sm:aspect-[5/4]">
