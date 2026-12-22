@@ -21,7 +21,7 @@ export async function JobsStrip() {
   return (
     <section
       aria-labelledby="jobs-title"
-      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-8 lg:pt-28"
+      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-0 lg:pt-28"
     >
       <div className="relative isolate overflow-hidden rounded-3xl px-4 py-8 ring-1 ring-accent-900/5 sm:px-8 sm:py-10 lg:px-10 lg:py-12 dark:ring-white/10">
         {/* Backdrop: mint-to-sky wash, two glows, a fading grid, dots and grain. */}

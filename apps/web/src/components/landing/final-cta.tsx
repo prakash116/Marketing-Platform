@@ -21,7 +21,7 @@ export function whatsappHref(number = env.NEXT_PUBLIC_WHATSAPP_NUMBER): string |
 export function FinalCta() {
   const whatsapp = whatsappHref();
   return (
-    <section aria-labelledby="final-cta-title" className="px-4 pt-20 lg:px-8 lg:pt-28">
+    <section aria-labelledby="final-cta-title" className="px-4 pt-20 lg:px-0 lg:pt-28">
       <Reveal
         variant="scale"
         className="relative isolate mx-auto max-w-400 overflow-hidden rounded-3xl px-6 py-16 text-center text-white shadow-[0_40px_80px_-40px_rgb(99_102_241/0.7)] sm:px-10 lg:w-[92%] lg:py-24"

@@ -33,7 +33,7 @@ export function SiteFooter() {
           AUREVIA
         </p>
       </div>
-      <div className="mx-auto max-w-400 px-4 pt-14 pb-8 lg:w-[92%] lg:px-8 lg:pt-20">
+      <div className="mx-auto max-w-400 px-4 pt-14 pb-8 lg:w-[92%] lg:px-0 lg:pt-20">
         <div className="grid grid-cols-2 gap-10 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))] lg:gap-8">
           <div className="col-span-2 lg:col-span-1">
             <Logo />

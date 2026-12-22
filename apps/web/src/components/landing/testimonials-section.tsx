@@ -132,7 +132,7 @@ export async function TestimonialsSection() {
   return (
     <section
       aria-labelledby="testimonials-title"
-      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-8 lg:pt-28"
+      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-0 lg:pt-28"
     >
       <div className="relative isolate overflow-hidden rounded-3xl px-4 py-12 ring-1 ring-accent-900/5 sm:px-8 lg:px-12 lg:py-16 dark:ring-white/10">
         {/* Backdrop: lavender-to-mint wash, glows, dots, grain and soft quote marks. */}

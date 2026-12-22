@@ -104,7 +104,7 @@ export async function IndustriesSection() {
   return (
     <section
       aria-labelledby="industries-title"
-      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-8 lg:pt-28"
+      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-0 lg:pt-28"
     >
       <Reveal className="mx-auto max-w-2xl text-center">
         <p className="inline-flex items-center gap-2 rounded-pill border border-accent-200 bg-accent-50 px-3 py-1 text-[12px] font-bold tracking-wider text-accent-700 uppercase dark:border-white/10 dark:bg-white/5 dark:text-accent-300">

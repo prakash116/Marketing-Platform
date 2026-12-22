@@ -236,7 +236,7 @@ export async function SplitSection() {
   return (
     <section
       aria-label={copy.label}
-      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-8 lg:pt-28"
+      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-0 lg:pt-28"
     >
       <Reveal group step={0.1} className="grid gap-6 lg:grid-cols-2">
         <Panel

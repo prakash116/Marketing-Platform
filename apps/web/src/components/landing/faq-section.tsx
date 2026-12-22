@@ -39,7 +39,7 @@ export function FaqSection() {
   return (
     <section
       aria-labelledby="faq-title"
-      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-8 lg:pt-28"
+      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-0 lg:pt-28"
     >
       <div className="relative isolate grid gap-10 overflow-hidden rounded-3xl px-4 py-12 ring-1 ring-accent-900/5 sm:px-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-14 lg:px-12 lg:py-16 dark:ring-white/10">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">

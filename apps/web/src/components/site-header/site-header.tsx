@@ -27,7 +27,7 @@ export async function SiteHeader() {
       className="sticky top-0 z-30 bg-card transition-shadow duration-200 data-scrolled:shadow-[0_6px_24px_-12px_rgb(15_23_42/0.18)]"
     >
       {/* 1344 - 2×32 padding = the 1280 content width from the design. */}
-      <div className="relative mx-auto flex h-16 w-full max-w-400 items-center gap-3 px-4 sm:gap-6 lg:h-18 lg:w-[92%] lg:px-8">
+      <div className="relative mx-auto flex h-16 w-full max-w-400 items-center gap-3 px-4 sm:gap-6 lg:h-18 lg:w-[92%] lg:px-0">
         <Logo
           size={32}
           markClassName="lg:size-9 lg:[&_svg]:size-5"

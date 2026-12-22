@@ -32,7 +32,7 @@ export async function WorkflowSection() {
     <section
       id="how-it-works"
       aria-labelledby="workflow-title"
-      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-8 lg:pt-28"
+      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-0 lg:pt-28"
     >
       <Reveal className="mx-auto max-w-2xl text-center">
         <p className="text-[13px] font-semibold tracking-wide text-accent-600 uppercase dark:text-accent-300">

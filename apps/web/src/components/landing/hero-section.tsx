@@ -21,7 +21,7 @@ const copy = landingCopy.hero;
 export async function HeroSection() {
   const chips = heroChips(await getLookups());
   return (
-    <section aria-labelledby="hero-title" className="lg:px-8">
+    <section aria-labelledby="hero-title">
       <div className="relative isolate mx-auto max-w-400 overflow-hidden bg-card text-white lg:w-[92%] lg:rounded-3xl lg:shadow-[0_24px_60px_-30px_rgb(49_46_129/0.45)] dark:lg:shadow-none">
         <HeroBackdrop />
         <div className="relative px-4 pt-12 pb-10 sm:px-8 sm:pt-14 lg:px-12 lg:pt-16 lg:pb-14">
