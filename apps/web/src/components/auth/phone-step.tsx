@@ -2,7 +2,7 @@
 
 import { isValidIndianMobile } from "@aurevia/shared";
 import { useMutation } from "@tanstack/react-query";
-import { ShieldCheck, Smartphone } from "lucide-react";
+import { Lock, ShieldCheck, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { useState, type SyntheticEvent } from "react";
 
@@ -52,10 +52,10 @@ export function PhoneStep({ mode, initialPhone, onSent }: PhoneStepProps) {
     <div>
       {/* Phone illustration: mobile only (the desktop has the brand panel). */}
       <div aria-hidden="true" className="relative mx-auto mb-8 size-24 lg:hidden">
-        <span className="flex size-24 items-center justify-center rounded-full bg-primary-soft text-primary">
+        <span className="flex size-24 items-center justify-center rounded-[2rem] bg-linear-to-br from-accent-500 via-violet-500 to-coral-500 text-white shadow-[0_20px_40px_-20px_rgb(124_58_237/0.8)]">
           <Smartphone className="size-9" strokeWidth={1.75} />
         </span>
-        <span className="absolute -top-1 -right-3 flex h-6 items-center gap-0.5 rounded-full bg-success px-2 shadow-md">
+        <span className="absolute -top-1 -right-3 flex h-6 items-center gap-0.5 rounded-pill bg-success px-2 shadow-md">
           {[0, 1, 2].map((dot) => (
             <span key={dot} className="size-1 rounded-full bg-success-foreground" />
           ))}
@@ -64,11 +64,25 @@ export function PhoneStep({ mode, initialPhone, onSent }: PhoneStepProps) {
 
       {isSignup ? <StepProgress step={1} /> : null}
       {isSignup ? (
-        <StepHeading title="Create your free account">
+        <StepHeading
+          title="Create your free account"
+          eyebrow={
+            <>
+              <ShieldCheck className="size-3.5" aria-hidden="true" /> Free forever plan
+            </>
+          }
+        >
           No card needed. Takes 60 seconds.
         </StepHeading>
       ) : (
-        <StepHeading title="Welcome back">
+        <StepHeading
+          title="Welcome back"
+          eyebrow={
+            <>
+              <Lock className="size-3.5" aria-hidden="true" /> Secure OTP login
+            </>
+          }
+        >
           Log in with your mobile number.
           <span className="max-lg:hidden"> We will send a code.</span>
         </StepHeading>
@@ -113,8 +127,10 @@ export function PhoneStep({ mode, initialPhone, onSent }: PhoneStepProps) {
       {isSignup ? null : <EmailLink />}
 
       {isSignup ? null : (
-        <div className="mt-6 hidden gap-3 rounded-lg bg-muted p-3.5 lg:flex">
-          <ShieldCheck className="mt-0.5 size-4.5 shrink-0 text-success" aria-hidden="true" />
+        <div className="mt-6 hidden items-start gap-3 rounded-2xl border border-emerald-200/70 bg-linear-to-br from-emerald-50 to-card p-3.5 lg:flex dark:border-emerald-500/20 dark:from-emerald-500/10">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500 text-white">
+            <ShieldCheck className="size-4" aria-hidden="true" />
+          </span>
           <p className="text-[12.5px] leading-5 text-muted-foreground">
             <span className="block font-semibold text-foreground">
               Same number for login and sign-up.

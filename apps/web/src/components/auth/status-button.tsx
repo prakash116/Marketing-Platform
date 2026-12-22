@@ -40,6 +40,8 @@ export function StatusButton({
       disabled={disabled || busy}
       className={cn(
         "w-full text-[15px]",
+        status !== "success" &&
+          "border-0 bg-linear-to-r from-accent-500 via-violet-500 to-coral-500 text-white shadow-[0_12px_26px_-12px_rgb(124_58_237/0.8)] hover:from-accent-500 hover:via-violet-500 hover:to-coral-500 hover:opacity-95 disabled:shadow-none",
         // Keep the locked button readable; only a truly disabled one fades.
         busy && "disabled:opacity-100",
         status === "success" && "bg-success text-success-foreground hover:bg-success",

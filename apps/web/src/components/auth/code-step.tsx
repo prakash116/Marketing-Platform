@@ -115,9 +115,12 @@ export function CodeStep({ phone, onChangeNumber, onVerified }: CodeStepProps) {
     <div>
       <span
         aria-hidden="true"
-        className="mb-5 flex size-12 items-center justify-center rounded-full bg-success-soft text-success"
+        className="relative mb-5 flex size-14 items-center justify-center rounded-2xl bg-linear-to-br from-emerald-400 to-teal-500 text-white shadow-[0_16px_30px_-16px_rgb(16_185_129/0.8)]"
       >
-        <MessageCircle className="size-5.5" />
+        <MessageCircle className="size-6" />
+        <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-coral-500 text-[9px] font-bold ring-2 ring-card">
+          1
+        </span>
       </span>
       <StepHeading title={`Enter the ${OTP_LENGTH}-digit code`}>
         Sent by SMS to <span className="font-medium text-text-secondary">{sentTo}</span>

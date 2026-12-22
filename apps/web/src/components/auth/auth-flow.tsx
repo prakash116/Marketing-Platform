@@ -52,7 +52,16 @@ export function AuthFlow({ mode }: { mode: AuthVariant }) {
   const isDone = step.name === "loggedIn" || step.name === "ready";
 
   return (
-    <div className="flex min-h-dvh flex-1 flex-col">
+    <div className="relative isolate flex min-h-dvh flex-1 flex-col">
+      {/* Soft backdrop: a glow and a fading dot grid in the top-right corner. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+      >
+        <div className="absolute -top-32 -right-32 size-[420px] rounded-full bg-accent-500/12 blur-3xl" />
+        <div className="absolute -bottom-40 left-1/3 size-[360px] rounded-full bg-coral-500/10 blur-3xl" />
+        <div className="absolute inset-0 bg-dot-grid [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_55%)] opacity-40" />
+      </div>
       <header className="flex h-16 shrink-0 items-center justify-between gap-3 px-4 sm:px-6 lg:h-20 lg:px-10">
         {showBack ? (
           <Button
@@ -86,7 +95,7 @@ export function AuthFlow({ mode }: { mode: AuthVariant }) {
       </header>
 
       <main className="flex flex-1 flex-col px-5 pt-4 pb-6 sm:px-6 lg:justify-center lg:pt-0">
-        <div className="mx-auto w-full max-w-105 animate-fade-up">
+        <div className="mx-auto w-full max-w-105 animate-fade-up lg:max-w-115 lg:rounded-3xl lg:border lg:border-border lg:bg-card/80 lg:p-8 lg:shadow-[0_30px_60px_-40px_rgb(79_70_229/0.45)] lg:backdrop-blur">
           <AnimatePresence mode="wait" custom={direction} initial={false}>
             <m.div
               key={step.name}
