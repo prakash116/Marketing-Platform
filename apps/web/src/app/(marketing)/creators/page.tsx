@@ -84,7 +84,7 @@ export default async function CreatorsPage({ searchParams }: PageProps<"/creator
       <section
         id="explore"
         aria-labelledby="explore-title"
-        className="mx-auto max-w-320 px-4 py-12 sm:py-16 lg:px-8"
+        className="mx-auto max-w-400 px-4 py-12 sm:py-16 lg:w-[92%] lg:px-0"
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
