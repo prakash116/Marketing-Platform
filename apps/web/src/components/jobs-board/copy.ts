@@ -5,7 +5,29 @@ export const jobsBoardCopy = {
     "Open briefs from local businesses on Aurevia: reels, stories, shoots and more. Filter by city, budget and format, then apply in a minute.",
   eyebrow: "Jobs board",
   title: "Paid briefs from local businesses",
+  /** The phrase of `title` set in the italic accent face. */
+  titleAccent: "local businesses",
   intro: "Find work that fits your city, format and rate. Apply in a minute with your portfolio.",
+
+  hero: {
+    note: "new briefs every day",
+    openJobs: (n: number) => `${n.toLocaleString("en-IN")} open`,
+    openJobsLabel: "briefs right now",
+    posters: [
+      { key: "agency", label: "Agencies" },
+      { key: "business", label: "Local businesses" },
+      { key: "customer", label: "Individuals & events" },
+    ],
+    postersLabel: "Who posts here",
+    formats: "Popular formats",
+    browse: "Browse open briefs",
+    steps: [
+      { title: "Pick a brief", body: "Filter by city, format and budget." },
+      { title: "Apply with your work", body: "Your portfolio is your pitch. One tap." },
+      { title: "Deliver and get paid", body: "Milestones and payments stay on Aurevia." },
+    ],
+    stepsTitle: "How it works",
+  },
 
   searchLabel: "Search jobs",
   searchPlaceholder: "Search by title or brief…",
@@ -59,6 +81,8 @@ export const jobsBoardCopy = {
   end: "You've seen every open job.",
 
   card: {
+    budget: "Budget",
+    viewBrief: "View brief",
     remote: "Remote",
     verified: "Verified business",
     new: "New",

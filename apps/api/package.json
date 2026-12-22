@@ -28,6 +28,7 @@
     "db:import:creators": "tsx prisma/import-creators.ts",
     "db:seed:activity": "tsx prisma/seed-activity.ts",
     "db:seed:portfolios": "tsx prisma/seed-portfolios.ts",
+    "db:seed:jobs": "tsx prisma/seed-jobs-board.ts",
     "admin:dev": "tsx scripts/admin-dev.ts"
   },
   "dependencies": {

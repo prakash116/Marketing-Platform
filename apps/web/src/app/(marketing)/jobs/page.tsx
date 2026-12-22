@@ -2,6 +2,7 @@ import { apiPath } from "@aurevia/shared";
 
 import { jobsBoardCopy as copy } from "@/components/jobs-board/copy";
 import { JobBoard } from "@/components/jobs-board/job-board";
+import { JobsHero } from "@/components/jobs-board/jobs-hero";
 import { env } from "@/config/env";
 import { serverEnv } from "@/config/server-env";
 import { type JobBoardPage } from "@/lib/api/public-jobs";
@@ -52,18 +53,11 @@ export default async function JobsBoardPage({ searchParams }: Props) {
 
   return (
     <main className="flex-1 bg-background">
-      <section className="border-b border-border bg-linear-to-b from-primary-soft/60 to-background">
-        <div className="mx-auto max-w-320 px-4 pt-12 pb-8 sm:pt-16 lg:px-8">
-          <p className="text-xs font-bold tracking-[0.15em] text-primary uppercase">
-            {copy.eyebrow}
-          </p>
-          <h1 className="mt-2 max-w-2xl font-display text-3xl font-bold tracking-tight text-foreground sm:text-5xl">
-            {copy.title}
-          </h1>
-          <p className="mt-3 max-w-xl text-[16px] leading-7 text-text-secondary">{copy.intro}</p>
-        </div>
-      </section>
-      <div className="mx-auto max-w-320 px-4 py-8 lg:px-8">
+      <JobsHero openCount={firstPage.meta.total} />
+      <div
+        id="board"
+        className="mx-auto max-w-400 scroll-mt-24 px-4 pt-10 pb-16 lg:w-[92%] lg:px-0 lg:pt-12"
+      >
         <JobBoard filters={filters} initialPage={firstPage} />
       </div>
     </main>
