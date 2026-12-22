@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { type PaymentRates } from "./payments";
+
 // ---------------------------------------------------------------------------------------------
 // Landing page: public, cached, read-only rows for `/`.
 // ---------------------------------------------------------------------------------------------
@@ -31,6 +33,13 @@ export const featuredReviewsQuerySchema = z.object({
     .default(LANDING_LIMITS.featuredReviewsDefault),
 });
 export type FeaturedReviewsQuery = z.infer<typeof featuredReviewsQuerySchema>;
+
+/**
+ * The platform's current rates, for the public pricing page. Percentages only: the business
+ * pays `platformFeePercent` (plus GST on that fee) on top of the agreed amount; the creator's
+ * payout has `creatorCommissionPercent` and `tdsPercent` deducted. Read from the Setting table.
+ */
+export type PublicPricing = PaymentRates;
 
 /** Live counters on the landing page. Money in paise. */
 export interface PublicStats {

@@ -63,6 +63,20 @@ describe("Landing (e2e)", () => {
     expect(before.body.data.creators).toBeGreaterThanOrEqual(1);
   });
 
+  it("pricing exposes the four rate percentages and nothing else", async () => {
+    await app.get(RedisService).cacheDel(CacheKeys.publicPricing());
+    const res = await api().get("/api/v1/public/pricing").expect(200);
+    expect(Object.keys(res.body.data).sort()).toEqual([
+      "creatorCommissionPercent",
+      "gstPercent",
+      "platformFeePercent",
+      "tdsPercent",
+    ]);
+    for (const value of Object.values(res.body.data)) {
+      expect(typeof value).toBe("number");
+    }
+  });
+
   it("featured creators need a ready public avatar and a rate, verified first", async () => {
     await flush();
     const none = await api().get("/api/v1/public/creators/featured?limit=4").expect(200);

@@ -22,6 +22,16 @@ export class PublicLandingController {
     return this.landing.stats();
   }
 
+  @Get("pricing")
+  @ApiOperation({
+    summary: "Current platform rates",
+    description:
+      "Platform fee, GST on the fee, creator commission and TDS as percentages. Cached 5 minutes.",
+  })
+  pricing() {
+    return this.landing.pricing();
+  }
+
   @Get("reviews/featured")
   @ApiOperation({
     summary: "Featured 5-star reviews",
