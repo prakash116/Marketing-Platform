@@ -51,7 +51,7 @@ export function ApplyDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         title={copy.title}
-        className="max-w-xl overflow-hidden rounded-3xl p-6 pt-7 sm:p-7 sm:pt-8 [&>h2]:font-display [&>h2]:text-[22px] [&>h2]:font-extrabold [&>h2]:tracking-tight"
+        className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto overscroll-contain rounded-3xl p-6 pt-7 sm:p-7 sm:pt-8 [&>h2]:font-display [&>h2]:text-[22px] [&>h2]:font-extrabold [&>h2]:tracking-tight"
       >
         <span
           aria-hidden="true"
