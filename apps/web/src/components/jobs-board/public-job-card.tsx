@@ -159,17 +159,23 @@ export function PublicJobCardView({
       animate={hydrated && !inView ? "hidden" : "show"}
       whileHover="hover"
       className={cn(
-        "group relative h-full rounded-3xl bg-border/70 p-0.5 shadow-sm transition-shadow duration-300 focus-within:shadow-[0_24px_50px_-28px_rgb(79_70_229/0.45)] hover:shadow-[0_24px_50px_-28px_rgb(79_70_229/0.45)] dark:bg-white/10",
+        "group relative h-full rounded-3xl shadow-sm transition-shadow duration-300 focus-within:shadow-[0_24px_50px_-28px_rgb(79_70_229/0.45)] hover:shadow-[0_24px_50px_-28px_rgb(79_70_229/0.45)]",
         className,
       )}
     >
-      {/* 1px gradient frame behind the inner card, lit on hover. */}
+      {/* Card fill + border drawn on one element each (padding-box / border-box backgrounds), so the
+          ring is the same width on every side at any zoom. The idle span has the plain border; the
+          gradient span fades in on hover. */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-3xl border-2 border-transparent [background:linear-gradient(var(--color-card),var(--color-card))_padding-box,linear-gradient(var(--color-border),var(--color-border))_border-box]"
+      />
       <m.span
         aria-hidden="true"
         variants={frame}
-        className="pointer-events-none absolute inset-0 rounded-3xl bg-linear-to-br from-accent-500 via-violet-500 to-coral-500"
+        className="pointer-events-none absolute inset-0 rounded-3xl border-2 border-transparent [background:linear-gradient(var(--color-card),var(--color-card))_padding-box,linear-gradient(to_bottom_right,var(--color-accent-500),#8b5cf6,var(--color-coral-500))_border-box]"
       />
-      <div className="relative flex h-full flex-col gap-4 rounded-[calc(1.5rem-2px)] bg-card p-5">
+      <div className="relative flex h-full flex-col gap-4 p-5">
         <div className="flex items-start gap-3">
           <m.span
             variants={logo}
@@ -195,7 +201,7 @@ export function PublicJobCardView({
             <Heading className="text-[16px] leading-6 font-semibold text-foreground">
               <Link
                 href={href ?? `/jobs/${job.slug}`}
-                className="rounded outline-none group-hover:text-primary after:absolute after:inset-0 after:rounded-[calc(1.5rem-2px)] focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
+                className="rounded outline-none group-hover:text-primary after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
               >
                 {job.title}
               </Link>
