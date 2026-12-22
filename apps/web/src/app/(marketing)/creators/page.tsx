@@ -5,11 +5,22 @@ import {
   type PageMeta,
   type PublicCreatorListItem,
 } from "@aurevia/shared";
-import { ArrowRight, BadgeCheck, MapPin, Search, UsersRound } from "lucide-react";
+import {
+  ArrowRight,
+  BadgeCheck,
+  Clock,
+  Flame,
+  MapPin,
+  Search,
+  SlidersHorizontal,
+  UsersRound,
+  X,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
 import { CreatorsHero } from "@/components/creators/creators-hero";
+import { AccentTitle } from "@/components/landing/accent-title";
 import { env } from "@/config/env";
 import { serverEnv } from "@/config/server-env";
 
@@ -53,7 +64,7 @@ function directoryHref(filters: Filters, page: number) {
   if (filters.sort !== "popular") params.set("sort", filters.sort);
   if (page > 1) params.set("page", String(page));
   const query = params.toString();
-  return `/creators${query ? `?${query}` : ""}`;
+  return `/creators${query ? `?${query}` : ""}#explore`;
 }
 
 export default async function CreatorsPage({ searchParams }: PageProps<"/creators">) {
@@ -76,6 +87,15 @@ export default async function CreatorsPage({ searchParams }: PageProps<"/creator
   // The spotlight cycles through creators with photos; unfiltered page 1 lists the rest below.
   const spotlight = (popular?.data ?? []).filter((creator) => creator.avatarUrl).slice(0, 6);
   const remaining = creators;
+  const hasFilters = Boolean(filters.q || filters.city);
+  // City suggestions for the filter: every city seen in this page and the spotlight pool.
+  const cities = [
+    ...new Set(
+      [...creators, ...(popular?.data ?? [])]
+        .map((creator) => creator.city)
+        .filter((city): city is string => Boolean(city)),
+    ),
+  ].sort();
 
   return (
     <main className="flex-1 bg-background">
@@ -84,79 +104,137 @@ export default async function CreatorsPage({ searchParams }: PageProps<"/creator
       <section
         id="explore"
         aria-labelledby="explore-title"
-        className="mx-auto max-w-400 px-4 py-12 sm:py-16 lg:w-[92%] lg:px-0"
+        className="mx-auto max-w-400 scroll-mt-24 px-4 py-12 sm:py-16 lg:w-[92%] lg:px-0"
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold tracking-[0.15em] text-primary uppercase">
+            <p className="inline-flex items-center gap-2 rounded-pill border border-primary-border bg-card px-3 py-1 text-[11px] font-bold tracking-[0.14em] text-primary uppercase shadow-sm">
+              <span
+                aria-hidden="true"
+                className="size-1.5 rounded-full bg-linear-to-r from-accent-500 to-coral-500"
+              />
               Explore the community
             </p>
             <h2
               id="explore-title"
-              className="mt-2 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl"
+              className="mt-3 font-display text-3xl font-extrabold tracking-[-0.02em] text-foreground sm:text-[44px] sm:leading-[52px]"
             >
-              Creators worth meeting
+              <AccentTitle text="Creators worth meeting" accent="worth meeting" />
             </h2>
           </div>
           {result ? (
-            <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-              <UsersRound className="size-4" aria-hidden="true" /> {result.meta.total}{" "}
-              {result.meta.total === 1 ? "creator" : "creators"}
+            <p className="inline-flex items-center gap-2.5 rounded-pill border border-border bg-card py-1.5 pr-4 pl-1.5 text-sm text-text-secondary shadow-sm">
+              <span className="flex size-7 items-center justify-center rounded-full bg-linear-to-br from-accent-500 to-coral-500 text-white">
+                <UsersRound className="size-3.5" aria-hidden="true" />
+              </span>
+              <span>
+                <span className="font-display font-bold text-foreground tabular-nums">
+                  {result.meta.total}
+                </span>{" "}
+                {result.meta.total === 1 ? "creator" : "creators"}
+                {hasFilters ? " match" : " on Aurevia"}
+              </span>
             </p>
           ) : null}
         </div>
 
-        <form
-          action="/creators"
-          method="get"
-          className="mt-8 grid gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,220px)_160px_auto] sm:p-4"
-        >
-          <label className="relative block">
-            <span className="sr-only">Search creators</span>
-            <Search
-              className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <input
-              name="q"
-              defaultValue={filters.q}
-              placeholder="Name, niche, or keyword"
-              maxLength={100}
-              className="h-12 w-full rounded-xl border border-border bg-background pr-4 pl-11 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          </label>
-          <label className="relative block">
-            <span className="sr-only">City</span>
-            <MapPin
-              className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <input
-              name="city"
-              defaultValue={filters.city}
-              placeholder="City"
-              maxLength={80}
-              className="h-12 w-full rounded-xl border border-border bg-background pr-4 pl-11 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          </label>
-          <label className="block">
-            <span className="sr-only">Sort creators</span>
-            <select
-              name="sort"
-              defaultValue={filters.sort}
-              className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <option value="popular">Most followed</option>
-              <option value="newest">Newest</option>
-            </select>
-          </label>
-          <button
-            type="submit"
-            className="h-12 rounded-xl bg-foreground px-6 text-sm font-semibold text-background transition hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        {/* Filter bar: gradient hairline frame around a card. */}
+        <div className="mt-8 rounded-[1.4rem] bg-linear-to-r from-accent-500/40 via-violet-400/30 to-coral-400/40 p-px shadow-[0_18px_40px_-24px_rgb(79_70_229/0.45)]">
+          <form
+            action="/creators#explore"
+            method="get"
+            className="grid gap-3 rounded-[calc(1.4rem-1px)] bg-card p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,240px)_auto_auto]"
           >
-            Find creators
-          </button>
-        </form>
+            <label className="group relative block">
+              <span className="sr-only">Search creators</span>
+              <span className="pointer-events-none absolute top-1/2 left-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg bg-accent-50 text-accent-600 dark:bg-white/10 dark:text-accent-300">
+                <Search className="size-4" aria-hidden="true" />
+              </span>
+              <input
+                type="search"
+                name="q"
+                defaultValue={filters.q}
+                placeholder="Name, niche, or keyword"
+                maxLength={100}
+                className="h-12 w-full rounded-xl border border-border bg-background pr-4 pl-12 text-sm text-foreground transition outline-none placeholder:text-muted-foreground hover:border-accent-300 focus-visible:border-accent-400 focus-visible:ring-4 focus-visible:ring-accent-500/15"
+              />
+            </label>
+            <label className="relative block">
+              <span className="sr-only">City</span>
+              <span className="pointer-events-none absolute top-1/2 left-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg bg-coral-500/10 text-coral-600">
+                <MapPin className="size-4" aria-hidden="true" />
+              </span>
+              <input
+                name="city"
+                list="creator-cities"
+                defaultValue={filters.city}
+                placeholder="Any city"
+                maxLength={80}
+                autoComplete="off"
+                className="h-12 w-full rounded-xl border border-border bg-background pr-4 pl-12 text-sm text-foreground transition outline-none placeholder:text-muted-foreground hover:border-accent-300 focus-visible:border-accent-400 focus-visible:ring-4 focus-visible:ring-accent-500/15"
+              />
+              <datalist id="creator-cities">
+                {cities.map((city) => (
+                  <option key={city} value={city} />
+                ))}
+              </datalist>
+            </label>
+            <fieldset className="flex h-12 items-center gap-1 rounded-xl border border-border bg-muted/60 p-1">
+              <legend className="sr-only">Sort creators</legend>
+              {SORTS.map(({ value, label, icon: Icon }) => (
+                <label
+                  key={value}
+                  className="flex h-full flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition select-none hover:text-foreground has-checked:bg-card has-checked:text-foreground has-checked:shadow-sm has-focus-visible:ring-2 has-focus-visible:ring-ring"
+                >
+                  <input
+                    type="radio"
+                    name="sort"
+                    value={value}
+                    defaultChecked={filters.sort === value}
+                    className="sr-only"
+                  />
+                  <Icon className="size-4" aria-hidden="true" />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
+            <button
+              type="submit"
+              className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-accent-500 via-violet-500 to-coral-500 px-6 text-sm font-semibold text-white shadow-[0_12px_26px_-12px_rgb(124_58_237/0.8)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_30px_-12px_rgb(124_58_237/0.9)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <Search className="size-4" aria-hidden="true" />
+              Find creators
+            </button>
+          </form>
+        </div>
+
+        {hasFilters ? (
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+              <SlidersHorizontal className="size-4" aria-hidden="true" /> Filters:
+            </span>
+            {filters.q ? (
+              <FilterChip
+                label={`“${filters.q}”`}
+                href={directoryHref({ ...filters, q: "" }, 1)}
+                removeLabel={`Remove search ${filters.q}`}
+              />
+            ) : null}
+            {filters.city ? (
+              <FilterChip
+                label={filters.city}
+                href={directoryHref({ ...filters, city: "" }, 1)}
+                removeLabel={`Remove city ${filters.city}`}
+              />
+            ) : null}
+            <Link
+              href="/creators#explore"
+              className="ml-1 font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              Clear all
+            </Link>
+          </div>
+        ) : null}
 
         {!result ? (
           <div className="mt-10 rounded-2xl border border-border bg-card px-6 py-16 text-center">
@@ -175,7 +253,7 @@ export default async function CreatorsPage({ searchParams }: PageProps<"/creator
               Try another city or a broader search.
             </p>
             <Link
-              href="/creators"
+              href="/creators#explore"
               className="mt-5 inline-flex text-sm font-semibold text-primary underline underline-offset-4"
             >
               Clear filters
@@ -218,6 +296,34 @@ export default async function CreatorsPage({ searchParams }: PageProps<"/creator
         )}
       </section>
     </main>
+  );
+}
+
+const SORTS = [
+  { value: "popular", label: "Most followed", icon: Flame },
+  { value: "newest", label: "Newest", icon: Clock },
+] as const;
+
+function FilterChip({
+  label,
+  href,
+  removeLabel,
+}: {
+  label: string;
+  href: string;
+  removeLabel: string;
+}) {
+  return (
+    <span className="inline-flex h-8 items-center gap-1 rounded-pill border border-accent-200 bg-accent-50 pr-1 pl-3 font-medium text-accent-700 dark:border-white/10 dark:bg-white/5 dark:text-accent-300">
+      {label}
+      <Link
+        href={href}
+        aria-label={removeLabel}
+        className="flex size-6 items-center justify-center rounded-full transition hover:bg-accent-100 dark:hover:bg-white/10"
+      >
+        <X className="size-3.5" aria-hidden="true" />
+      </Link>
+    </span>
   );
 }
 
