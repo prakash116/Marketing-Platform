@@ -746,3 +746,11 @@
     }
   }
 }
+
+/* Scrolls as usual but draws no scrollbar (dialogs that scroll inside the viewport). */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
