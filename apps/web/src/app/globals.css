@@ -590,9 +590,8 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Site header over the dark hero                                       */
-/* While transparent (home page, not scrolled, no menu open) the header */
-/* reads in white; the components use these variables, never raw hex.  */
+/* Site header colours. The components use these variables, never raw   */
+/* hex. The header is always solid, so there is no transparent variant. */
 /* ------------------------------------------------------------------ */
 @layer components {
   header[data-site-header] {
@@ -601,13 +600,6 @@
     --header-hover-bg: var(--muted);
     --header-outline: var(--border-strong);
     --header-outline-bg: var(--card);
-  }
-  header[data-site-header][data-transparent]:not(:has([data-state="open"])) {
-    --header-fg: #ffffff;
-    --header-fg-muted: rgb(255 255 255 / 0.85);
-    --header-hover-bg: rgb(255 255 255 / 0.12);
-    --header-outline: rgb(255 255 255 / 0.4);
-    --header-outline-bg: transparent;
   }
 }
 
@@ -625,6 +617,12 @@
 @utility bg-dot-grid {
   background-image: radial-gradient(currentColor 1px, transparent 1px);
   background-size: 24px 24px;
+}
+
+/* Fine monochrome noise (inline SVG turbulence); pair with a low opacity and a blend mode. */
+@utility bg-noise {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background-size: 160px 160px;
 }
 
 /* Skeleton sheen paired with `animate-shimmer`. */

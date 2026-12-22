@@ -28,8 +28,8 @@ export default async function HomePage() {
   // needs it, the JSON-LD block included, even though that one is never executed.
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    // The site header is transparent over the hero; pull the hero up underneath it.
-    <main className="-mt-16 flex-1 lg:-mt-18">
+    // The hero starts below the site header rather than underneath it.
+    <main className="flex-1">
       <script
         type="application/ld+json"
         nonce={nonce}

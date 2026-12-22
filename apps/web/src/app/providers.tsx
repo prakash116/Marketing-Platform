@@ -21,7 +21,7 @@ export function Providers({ children, nonce }: { children: ReactNode; nonce?: st
     // wrong theme on every load.
     <ThemeProvider
       attribute="class"
-      defaultTheme="system"
+      defaultTheme="light"
       enableSystem
       disableTransitionOnChange
       nonce={nonce}

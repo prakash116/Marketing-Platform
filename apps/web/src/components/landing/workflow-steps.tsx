@@ -30,6 +30,86 @@ const TINTS = [
   "bg-tint-rose",
 ] as const;
 
+/** Accent of each step's backdrop glows and rings, matching its tint. */
+const GLOWS = [
+  {
+    a: "bg-[#8089ff]/35",
+    b: "bg-[#ff9a80]/25",
+    ring: "border-[#6366f1]/15",
+    text: "text-[#6366f1]",
+  },
+  {
+    a: "bg-[#34d399]/30",
+    b: "bg-[#60a5fa]/20",
+    ring: "border-[#119c66]/15",
+    text: "text-[#119c66]",
+  },
+  {
+    a: "bg-[#ff9a80]/35",
+    b: "bg-[#fbbf24]/25",
+    ring: "border-[#e8603f]/15",
+    text: "text-[#e8603f]",
+  },
+  {
+    a: "bg-[#60a5fa]/35",
+    b: "bg-[#a78bfa]/25",
+    ring: "border-[#2b7de9]/15",
+    text: "text-[#2b7de9]",
+  },
+  {
+    a: "bg-[#f472b6]/30",
+    b: "bg-[#8089ff]/25",
+    ring: "border-[#d63a74]/15",
+    text: "text-[#d63a74]",
+  },
+] as const;
+
+/** Decorative texture behind a step panel: glows, dot grid, grain, rings and a big step number. */
+function PanelBackdrop({ index, number }: { index: number; number: number }) {
+  const glow = GLOWS[index % GLOWS.length] ?? GLOWS[0];
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+      <div
+        className={cn(
+          "absolute -top-24 -left-20 size-80 rounded-full blur-3xl motion-safe:animate-blob-drift",
+          glow.a,
+        )}
+      />
+      <div
+        className={cn(
+          "absolute -right-16 -bottom-28 size-96 rounded-full blur-3xl motion-safe:animate-blob-drift-slow",
+          glow.b,
+        )}
+      />
+      <div className="absolute inset-0 bg-dot-grid mask-[radial-gradient(ellipse_at_70%_50%,black_10%,transparent_65%)] text-foreground/[0.09] dark:text-white/[0.08]" />
+      <div className="absolute inset-0 bg-[repeating-linear-gradient(135deg,transparent_0_22px,rgb(255_255_255/0.22)_22px_23px)] mask-[linear-gradient(to_right,black,transparent_45%)] dark:bg-[repeating-linear-gradient(135deg,transparent_0_22px,rgb(255_255_255/0.03)_22px_23px)]" />
+      <div className="absolute inset-0 bg-noise opacity-[0.22] mix-blend-soft-light" />
+      {/* Concentric rings centred behind the mock. */}
+      <div className="absolute top-1/2 right-[18%] hidden -translate-y-1/2 lg:block">
+        {[220, 340, 460, 580].map((size) => (
+          <span
+            key={size}
+            className={cn(
+              "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border",
+              glow.ring,
+            )}
+            style={{ width: size, height: size }}
+          />
+        ))}
+      </div>
+      <span
+        className={cn(
+          "absolute -bottom-10 left-4 font-display text-[200px] leading-none font-extrabold tracking-tighter opacity-[0.07] select-none lg:left-10",
+          glow.text,
+        )}
+      >
+        {String(number).padStart(2, "0")}
+      </span>
+      <div className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-white to-transparent dark:via-white/20" />
+    </div>
+  );
+}
+
 /**
  * Where a key press moves the active step: arrows wrap, Home/End jump. Returns `current`
  * for keys the bar does not handle so the caller can let the event through.
@@ -163,12 +243,17 @@ export function WorkflowSteps({ steps, panels }: { steps: WorkflowStep[]; panels
         initial="hidden"
         animate="show"
         className={cn(
-          "mt-6 grid min-h-[520px] gap-8 rounded-3xl p-6 sm:p-8 lg:min-h-[460px] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center lg:gap-12 lg:p-12",
+          "relative isolate mt-6 grid min-h-[520px] gap-8 overflow-hidden rounded-3xl p-6 sm:p-8 lg:min-h-[460px] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center lg:gap-12 lg:p-12",
           TINTS[active % TINTS.length],
         )}
       >
+        <PanelBackdrop index={active} number={active + 1} />
         <div>
-          <p className="text-[13px] font-semibold tracking-wide text-accent-700 uppercase dark:text-accent-300">
+          <p className="inline-flex items-center gap-2 rounded-pill border border-white/70 bg-white/60 px-3 py-1 text-[12px] font-bold tracking-wider text-accent-700 uppercase shadow-sm backdrop-blur-sm dark:border-white/10 dark:bg-white/5 dark:text-accent-300">
+            <span
+              aria-hidden="true"
+              className="size-1.5 rounded-full bg-linear-to-r from-accent-500 to-coral-500"
+            />
             {copy.stepLabel(active + 1, total)}
           </p>
           <h3 className="mt-3 font-display text-[28px] leading-8 font-extrabold tracking-[-0.02em] text-foreground sm:text-[34px] sm:leading-10">

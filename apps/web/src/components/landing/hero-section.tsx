@@ -12,19 +12,25 @@ import { HeroSearch } from "./hero-search";
 const copy = landingCopy.hero;
 
 /**
- * Dark full-bleed hero: eyebrow, display title with the gradient phrase, subtitle, search,
+ * Full-bleed hero: eyebrow, display title with the gradient phrase, subtitle, search,
  * quick-search chips and four featured creators (streamed in behind a same-size skeleton).
- * Inside the 1200 px container it gets a 32 px radius from `lg`; on phones it bleeds.
+ * The backdrop runs dark at the top into the page background at the bottom, so the copy
+ * is white in both themes and the creator cards sit on the light part. Sits below the
+ * site header. Inside the container it gets a 24 px radius from `lg`; on phones it bleeds.
  */
 export async function HeroSection() {
   const chips = heroChips(await getLookups());
   return (
     <section aria-labelledby="hero-title" className="lg:px-8">
-      <div className="relative isolate mx-auto max-w-300 overflow-hidden bg-surface-dark text-white lg:rounded-3xl">
+      <div className="relative isolate mx-auto max-w-400 overflow-hidden bg-card text-white lg:w-[92%] lg:rounded-3xl lg:shadow-[0_24px_60px_-30px_rgb(49_46_129/0.45)] dark:lg:shadow-none">
         <HeroBackdrop />
-        <div className="relative px-4 pt-28 pb-10 sm:px-8 sm:pt-32 lg:px-12 lg:pt-36 lg:pb-14">
+        <div className="relative px-4 pt-12 pb-10 sm:px-8 sm:pt-14 lg:px-12 lg:pt-16 lg:pb-14">
           <HeroEnter step="title">
-            <p className="inline-flex h-8 items-center rounded-pill border border-white/20 bg-white/10 px-3 text-[12px] font-semibold tracking-wide text-white/90 uppercase">
+            <p className="inline-flex h-8 items-center gap-2 rounded-pill border border-white/20 bg-white/10 px-3 text-[12px] font-semibold tracking-wide text-white/90 uppercase backdrop-blur-sm">
+              <span
+                aria-hidden="true"
+                className="size-1.5 rounded-full bg-coral-400 shadow-[0_0_0_3px_rgb(255_154_128/0.25)]"
+              />
               {copy.eyebrow}
             </p>
             <h1
@@ -35,7 +41,7 @@ export async function HeroSection() {
             </h1>
           </HeroEnter>
           <HeroEnter step="subtitle">
-            <p className="mt-4 max-w-2xl text-[16px] leading-6 text-white/80 sm:text-[18px] sm:leading-7">
+            <p className="mt-4 max-w-2xl text-[16px] leading-6 text-white/78 sm:text-[18px] sm:leading-7">
               {copy.subtitle}
             </p>
           </HeroEnter>

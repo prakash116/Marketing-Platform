@@ -32,7 +32,7 @@ function useSignedInRole(): { signedIn: boolean; role: string | null } {
 export interface AuthSwitchProps {
   /** `icon`: round profile picture (header). `button`: full-width button (mobile menu). */
   variant: "icon" | "button";
-  /** Login / Start free, shown to signed-out visitors. */
+  /** Login, shown to signed-out visitors. */
   children: ReactNode;
 }
 

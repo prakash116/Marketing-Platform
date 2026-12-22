@@ -36,8 +36,9 @@ describe("trust section helpers", () => {
       [1234, "count"],
       [56, "count"],
       [7890, "count"],
-      [39_742_950, "inr"],
     ]);
+    // Money is never shown on the landing page.
+    expect(tiles.map((t) => t.key)).not.toContain("paidOut");
   });
 });
 
