@@ -2,6 +2,7 @@ import { landingCopy } from "@/app/(marketing)/copy";
 import { Reveal } from "@/components/motion/reveal";
 import { getFeaturedCreators, getFeaturedReviews, getOpenJobs } from "@/lib/api/landing";
 
+import { AccentTitle } from "./accent-title";
 import { BriefMock, ChatMock, DeliverMock, PayMock, ShortlistMock } from "./workflow-mocks";
 import { WorkflowSteps } from "./workflow-steps";
 
@@ -42,7 +43,7 @@ export async function WorkflowSection() {
           id="workflow-title"
           className="mt-3 font-display text-[32px] leading-10 font-extrabold tracking-[-0.02em] text-foreground sm:text-[44px] sm:leading-[52px]"
         >
-          {copy.title}
+          <AccentTitle text={copy.title} accent={copy.accent} />
         </h2>
         <p className="mt-4 text-[17px] leading-7 text-text-secondary">{copy.subtitle}</p>
       </Reveal>

@@ -6,6 +6,7 @@ import { Reveal } from "@/components/motion/reveal";
 import { authLinks } from "@/components/site-header/nav-config";
 import { cn } from "@/lib/utils";
 
+import { AccentTitle } from "./accent-title";
 import { TimelineRing } from "./timeline-rings";
 
 const copy = landingCopy.timeBack;
@@ -52,7 +53,7 @@ export function TimeBackSection() {
               id="time-back-title"
               className="mt-4 font-display text-[32px] leading-10 font-extrabold tracking-[-0.02em] text-balance sm:text-[44px] sm:leading-[52px]"
             >
-              {copy.title}
+              <AccentTitle text={copy.title} accent={copy.accent} tone="light" />
             </h2>
             <p className="mt-4 max-w-lg text-[16px] leading-7 text-white/75">{copy.subtitle}</p>
             <Link

@@ -32,8 +32,8 @@ describe("SplitSection", () => {
   it("shows both panels with their points and CTAs, plus the featured creator", async () => {
     getFeaturedCreators.mockResolvedValueOnce([creator]);
     render(await SplitSection());
-    expect(screen.getByText(copy.business.title)).toBeInTheDocument();
-    expect(screen.getByText(copy.creator.title)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: copy.business.title })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: copy.creator.title })).toBeInTheDocument();
     for (const point of [...copy.business.points, ...copy.creator.points]) {
       expect(screen.getByText(point)).toBeInTheDocument();
     }
@@ -45,7 +45,7 @@ describe("SplitSection", () => {
     getFeaturedCreators.mockResolvedValueOnce(null);
     render(await SplitSection());
     expect(screen.queryByText("Riya Sharma")).not.toBeInTheDocument();
-    expect(screen.getByText(copy.business.title)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: copy.business.title })).toBeInTheDocument();
   });
 
   it("earnings demo lists the rows as a list", () => {

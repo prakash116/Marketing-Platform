@@ -19,6 +19,7 @@ import { env } from "@/config/env";
 import { getFeaturedCreators, getFeaturedReviews, getPublicStats } from "@/lib/api/landing";
 import { cn } from "@/lib/utils";
 
+import { AccentTitle } from "./accent-title";
 import { CountUp } from "./count-up";
 
 import type { CreatorSearchCard, FeaturedReview, PublicStats } from "@aurevia/shared";
@@ -266,7 +267,7 @@ export async function ProofSection() {
             id="proof-title"
             className="mt-3 font-display text-[32px] leading-10 font-extrabold tracking-[-0.02em] text-foreground sm:text-[40px] sm:leading-12"
           >
-            {copy.title}
+            <AccentTitle text={copy.title} accent={copy.accent} />
           </h2>
           <p className="mt-4 max-w-lg text-[16px] leading-7 text-text-secondary">{copy.subtitle}</p>
           <ul className="mt-6 flex flex-col gap-3 text-left">

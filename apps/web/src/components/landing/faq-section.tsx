@@ -5,6 +5,8 @@ import { landingCopy } from "@/app/(marketing)/copy";
 import { Reveal } from "@/components/motion/reveal";
 import { asRoute } from "@/components/site-header/nav-config";
 
+import { AccentTitle } from "./accent-title";
+
 const copy = landingCopy.faq;
 
 /** `FAQPage` structured data for the six questions (rich results). */
@@ -61,7 +63,7 @@ export function FaqSection() {
             id="faq-title"
             className="mt-4 font-display text-[32px] leading-10 font-extrabold tracking-[-0.02em] text-foreground sm:text-[40px] sm:leading-12"
           >
-            {copy.title}
+            <AccentTitle text={copy.title} accent={copy.accent} />
           </h2>
           <p className="mt-4 max-w-sm text-[16px] leading-7 text-text-secondary">{copy.subtitle}</p>
           <div className="mt-8 hidden max-w-sm rounded-2xl bg-linear-to-br from-[#1e1b4b] via-[#2e1065] to-[#3b1d3a] p-5 text-white shadow-[0_20px_40px_-20px_rgb(49_46_129/0.6)] lg:block">

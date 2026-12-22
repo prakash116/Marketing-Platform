@@ -77,7 +77,7 @@ export function CreatorsHero({ spotlight, total }: CreatorsHeroProps) {
               className="inline-flex animate-fade-up items-center gap-2 rounded-pill border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-white/90 uppercase backdrop-blur"
               style={stagger(0)}
             >
-              <Sparkles className="text-coral-300 size-3.5" aria-hidden="true" /> The creator
+              <Sparkles className="size-3.5 text-[#ffb39c]" aria-hidden="true" /> The creator
               collective
             </span>
             <h1
@@ -196,13 +196,13 @@ export function CreatorsHero({ spotlight, total }: CreatorsHeroProps) {
               {/* Handwritten note pointing at the spotlight card. */}
               <p
                 aria-hidden="true"
-                className="text-coral-200 absolute -top-12 -left-10 z-10 hidden -rotate-6 items-end gap-1 font-hand text-[26px] leading-none lg:flex"
+                className="absolute -top-12 -left-10 z-10 hidden -rotate-6 items-end gap-1 font-hand text-[26px] leading-none text-[#ffc6b3] lg:flex"
               >
                 handpicked for you
                 <svg
                   viewBox="0 0 60 50"
                   fill="none"
-                  className="text-coral-200 mb-[-18px] size-12"
+                  className="mb-[-18px] size-12 text-[#ffc6b3]"
                   stroke="currentColor"
                   strokeWidth="2.5"
                   strokeLinecap="round"
@@ -303,7 +303,7 @@ export function CreatorsHero({ spotlight, total }: CreatorsHeroProps) {
                         className={cn(
                           "relative size-10 overflow-hidden rounded-full ring-2 transition duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
                           index === active
-                            ? "ring-coral-300 scale-110"
+                            ? "scale-110 ring-[#ffb39c]"
                             : "opacity-60 ring-white/30 hover:opacity-100",
                         )}
                       >

@@ -14,6 +14,8 @@ import { Reveal } from "@/components/motion/reveal";
 import { getLookups } from "@/lib/api/landing";
 import { cn } from "@/lib/utils";
 
+import { AccentTitle } from "./accent-title";
+
 import type { LookupsResponse } from "@aurevia/shared";
 import type { LucideIcon } from "lucide-react";
 import type { Route } from "next";
@@ -118,7 +120,7 @@ export async function IndustriesSection() {
           id="industries-title"
           className="mt-4 font-display text-[32px] leading-10 font-extrabold tracking-[-0.02em] text-foreground sm:text-[44px] sm:leading-[52px]"
         >
-          {copy.title}
+          <AccentTitle text={copy.title} accent={copy.accent} />
         </h2>
         <p className="mt-4 text-[16px] leading-7 text-text-secondary">{copy.subtitle}</p>
       </Reveal>

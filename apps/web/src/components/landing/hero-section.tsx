@@ -37,7 +37,10 @@ export async function HeroSection() {
               id="hero-title"
               className="mt-5 max-w-3xl font-display text-[40px] leading-[1.05] font-extrabold tracking-[-0.02em] text-balance sm:text-[56px] lg:text-[64px]"
             >
-              {copy.titleStart} <span className="text-gradient-brand">{copy.titleHighlight}</span>
+              {copy.titleStart}{" "}
+              <span className="text-gradient-brand pr-[0.08em] font-serif-accent font-semibold tracking-normal italic">
+                {copy.titleHighlight}
+              </span>
             </h1>
           </HeroEnter>
           <HeroEnter step="subtitle">

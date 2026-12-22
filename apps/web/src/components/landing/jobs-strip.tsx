@@ -7,6 +7,8 @@ import { PublicJobCardView } from "@/components/jobs-board/public-job-card";
 import { Reveal } from "@/components/motion/reveal";
 import { getOpenJobs } from "@/lib/api/landing";
 
+import { AccentTitle } from "./accent-title";
+
 const copy = landingCopy.jobs;
 const COUNT = 4;
 
@@ -48,7 +50,7 @@ export async function JobsStrip() {
               id="jobs-title"
               className="mt-3 font-display text-[28px] leading-9 font-extrabold tracking-[-0.02em] text-foreground sm:text-[36px] sm:leading-11"
             >
-              {copy.title}
+              <AccentTitle text={copy.title} accent={copy.accent} />
             </h2>
           </div>
           <Link
