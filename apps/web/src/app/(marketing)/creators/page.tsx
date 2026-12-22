@@ -1,27 +1,10 @@
-import {
-  apiPath,
-  formatFollowers,
-  formatINR,
-  type PageMeta,
-  type PublicCreatorListItem,
-} from "@aurevia/shared";
-import {
-  ArrowRight,
-  BadgeCheck,
-  Clock,
-  Flame,
-  MapPin,
-  Search,
-  SlidersHorizontal,
-  UsersRound,
-  X,
-} from "lucide-react";
-import Image from "next/image";
+import { apiPath, type PageMeta, type PublicCreatorListItem } from "@aurevia/shared";
+import { Clock, Flame, MapPin, Search, SlidersHorizontal, UsersRound, X } from "lucide-react";
 import Link from "next/link";
 
 import { CreatorsHero } from "@/components/creators/creators-hero";
+import { DirectoryCard } from "@/components/creators/directory-card";
 import { AccentTitle } from "@/components/landing/accent-title";
-import { env } from "@/config/env";
 import { serverEnv } from "@/config/server-env";
 
 import type { Metadata } from "next";
@@ -262,8 +245,8 @@ export default async function CreatorsPage({ searchParams }: PageProps<"/creator
         ) : (
           <>
             <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {remaining.map((creator) => (
-                <CreatorCard key={creator.username} creator={creator} />
+              {remaining.map((creator, index) => (
+                <DirectoryCard key={creator.username} creator={creator} index={index} />
               ))}
             </div>
             {result.meta.totalPages > 1 ? (
@@ -324,165 +307,5 @@ function FilterChip({
         <X className="size-3.5" aria-hidden="true" />
       </Link>
     </span>
-  );
-}
-
-const PLATFORM_LABELS: Record<string, string> = {
-  INSTAGRAM: "Instagram",
-  YOUTUBE: "YouTube",
-  FACEBOOK: "Facebook",
-  MOJ: "Moj",
-  JOSH: "Josh",
-  LINKEDIN: "LinkedIn",
-  X: "X",
-  SNAPCHAT: "Snapchat",
-  OTHER: "Other",
-};
-
-function platformLabel(platform: string) {
-  return PLATFORM_LABELS[platform] ?? platform;
-}
-
-function CreatorCard({ creator }: { creator: PublicCreatorListItem }) {
-  const href = `/c/${creator.username}`;
-  const tags = [...creator.types, ...creator.categories].slice(0, 3);
-  return (
-    <article className="group relative flex min-w-0 flex-col overflow-hidden rounded-[1.75rem] border border-border bg-card transition duration-300 hover:-translate-y-1 hover:border-primary-border hover:shadow-xl hover:shadow-primary/10 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-      {/* Cover */}
-      <div className="relative aspect-[16/9] overflow-hidden bg-primary-soft">
-        {creator.coverUrl ? (
-          <Image
-            src={creator.coverUrl}
-            alt=""
-            fill
-            unoptimized={env.NEXT_PUBLIC_APP_ENV === "development"}
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            className="object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none"
-          />
-        ) : (
-          <div
-            aria-hidden="true"
-            className="size-full bg-linear-to-br from-primary/70 via-primary/40 to-accent/60"
-          />
-        )}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-linear-to-t from-slate-950/55 via-transparent to-transparent"
-        />
-
-        {creator.city ? (
-          <span className="absolute right-3 bottom-3 inline-flex items-center gap-1 text-xs font-semibold text-white drop-shadow">
-            <MapPin className="size-3.5" aria-hidden="true" />
-            {creator.city}
-          </span>
-        ) : null}
-      </div>
-
-      <div className="relative flex flex-1 flex-col px-5 pb-5">
-        {/* Avatar overlapping the cover */}
-        <div className="-mt-10 flex items-end justify-between gap-3">
-          <div className="relative size-20 shrink-0 overflow-hidden rounded-full bg-primary-soft ring-4 ring-card">
-            {creator.avatarUrl ? (
-              <Image
-                src={creator.avatarUrl}
-                alt=""
-                fill
-                unoptimized={env.NEXT_PUBLIC_APP_ENV === "development"}
-                sizes="80px"
-                className="object-cover"
-              />
-            ) : (
-              <span
-                aria-hidden="true"
-                className="flex size-full items-center justify-center bg-linear-to-br from-primary to-accent font-display text-3xl font-bold text-primary-foreground"
-              >
-                {creator.displayName.slice(0, 1)}
-              </span>
-            )}
-          </div>
-          {creator.isVerified ? (
-            <span className="mb-1 inline-flex items-center gap-1 rounded-full border border-primary-border bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary-soft-foreground">
-              <BadgeCheck className="size-3.5" aria-hidden="true" /> Verified
-            </span>
-          ) : null}
-        </div>
-
-        <h3 className="mt-3 font-display text-xl leading-tight font-bold text-foreground">
-          {/* The stretched link makes the whole card clickable. */}
-          <Link
-            href={href}
-            className="after:absolute after:inset-0 after:rounded-[1.75rem] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
-          >
-            {creator.displayName}
-          </Link>
-        </h3>
-        <p className="mt-0.5 text-sm text-muted-foreground">@{creator.username}</p>
-
-        <p className="mt-3 line-clamp-2 min-h-10 text-sm leading-5 text-text-secondary">
-          {creator.bio ?? "Explore this creator's work, audience, and collaborations."}
-        </p>
-
-        {tags.length ? (
-          <ul className="mt-4 mb-5 flex flex-wrap gap-1.5" aria-label="Niches">
-            {tags.map((tag) => (
-              <li
-                key={tag}
-                className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-text-secondary"
-              >
-                {tag}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-
-        {/* Stats strip */}
-        <dl className="mt-auto grid grid-cols-3 divide-x divide-border rounded-2xl border border-border bg-background/60 text-center">
-          <div className="px-2 py-3">
-            <dt className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-              Reach
-            </dt>
-            <dd className="mt-0.5 font-display text-base font-bold text-foreground tabular-nums">
-              {formatFollowers(creator.totalFollowers)}
-            </dd>
-          </div>
-          <div className="px-2 py-3">
-            <dt className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-              Platforms
-            </dt>
-            <dd
-              className="mt-0.5 font-display text-base font-bold text-foreground tabular-nums"
-              title={creator.platforms.map(platformLabel).join(", ")}
-            >
-              {creator.platforms.length}
-              <span className="sr-only">: {creator.platforms.map(platformLabel).join(", ")}</span>
-            </dd>
-          </div>
-          <div className="px-2 py-3">
-            <dt className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-              From
-            </dt>
-            <dd className="mt-0.5 truncate font-display text-base font-bold text-foreground tabular-nums">
-              {creator.startingPricePaise === null
-                ? "Ask"
-                : formatINR(creator.startingPricePaise).replace(/\.00$/, "")}
-            </dd>
-          </div>
-        </dl>
-
-        {creator.platforms.length ? (
-          <p className="mt-3 truncate text-xs text-muted-foreground" aria-hidden="true">
-            {creator.platforms.map(platformLabel).join(" · ")}
-          </p>
-        ) : null}
-
-        <span
-          aria-hidden="true"
-          className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-foreground px-4 text-sm font-semibold text-background transition group-hover:bg-primary group-hover:text-primary-foreground"
-        >
-          View profile
-          <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-        </span>
-      </div>
-    </article>
   );
 }
