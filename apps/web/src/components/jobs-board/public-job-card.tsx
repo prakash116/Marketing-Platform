@@ -159,7 +159,7 @@ export function PublicJobCardView({
       animate={hydrated && !inView ? "hidden" : "show"}
       whileHover="hover"
       className={cn(
-        "group relative h-full rounded-3xl bg-border/70 p-px shadow-sm transition-shadow duration-300 focus-within:shadow-[0_24px_50px_-28px_rgb(79_70_229/0.45)] hover:shadow-[0_24px_50px_-28px_rgb(79_70_229/0.45)] dark:bg-white/10",
+        "group relative h-full rounded-3xl bg-border/70 p-0.5 shadow-sm transition-shadow duration-300 focus-within:shadow-[0_24px_50px_-28px_rgb(79_70_229/0.45)] hover:shadow-[0_24px_50px_-28px_rgb(79_70_229/0.45)] dark:bg-white/10",
         className,
       )}
     >
@@ -169,7 +169,7 @@ export function PublicJobCardView({
         variants={frame}
         className="pointer-events-none absolute inset-0 rounded-3xl bg-linear-to-br from-accent-500 via-violet-500 to-coral-500"
       />
-      <div className="relative flex h-full flex-col gap-4 rounded-[calc(1.5rem-1px)] bg-card p-5">
+      <div className="relative flex h-full flex-col gap-4 rounded-[calc(1.5rem-2px)] bg-card p-5">
         <div className="flex items-start gap-3">
           <m.span
             variants={logo}
@@ -195,7 +195,7 @@ export function PublicJobCardView({
             <Heading className="text-[16px] leading-6 font-semibold text-foreground">
               <Link
                 href={href ?? `/jobs/${job.slug}`}
-                className="rounded outline-none group-hover:text-primary after:absolute after:inset-0 after:rounded-[calc(1.5rem-1px)] focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
+                className="rounded outline-none group-hover:text-primary after:absolute after:inset-0 after:rounded-[calc(1.5rem-2px)] focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
               >
                 {job.title}
               </Link>
