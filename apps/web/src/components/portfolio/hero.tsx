@@ -332,8 +332,9 @@ export function availabilityPill(profile: PublicCreatorProfile, onCover = false)
   }
   return {
     label: heroCopy.openToWork,
-    className:
-      "bg-success-soft text-success-soft-foreground lg:bg-emerald-400/20 lg:text-emerald-200",
+    className: onCover
+      ? "bg-success-soft text-success-soft-foreground lg:bg-emerald-400/20 lg:text-emerald-200"
+      : "bg-success-soft text-success-soft-foreground",
     icon: (
       <span className="relative flex size-2" aria-hidden="true">
         <span className="absolute inset-0 animate-ping rounded-full bg-current opacity-60 motion-reduce:hidden" />
