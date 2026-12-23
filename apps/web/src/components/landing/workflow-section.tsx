@@ -2,6 +2,7 @@ import { landingCopy } from "@/app/(marketing)/copy";
 import { Reveal } from "@/components/motion/reveal";
 import { getFeaturedCreators, getFeaturedReviews, getOpenJobs } from "@/lib/api/landing";
 
+import { AccentTitle } from "./accent-title";
 import { BriefMock, ChatMock, DeliverMock, PayMock, ShortlistMock } from "./workflow-mocks";
 import { WorkflowSteps } from "./workflow-steps";
 
@@ -32,7 +33,7 @@ export async function WorkflowSection() {
     <section
       id="how-it-works"
       aria-labelledby="workflow-title"
-      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-8 lg:pt-28"
+      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-0 lg:pt-28"
     >
       <Reveal className="mx-auto max-w-2xl text-center">
         <p className="text-[13px] font-semibold tracking-wide text-accent-600 uppercase dark:text-accent-300">
@@ -42,7 +43,7 @@ export async function WorkflowSection() {
           id="workflow-title"
           className="mt-3 font-display text-[32px] leading-10 font-extrabold tracking-[-0.02em] text-foreground sm:text-[44px] sm:leading-[52px]"
         >
-          {copy.title}
+          <AccentTitle text={copy.title} accent={copy.accent} />
         </h2>
         <p className="mt-4 text-[17px] leading-7 text-text-secondary">{copy.subtitle}</p>
       </Reveal>

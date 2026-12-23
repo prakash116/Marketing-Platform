@@ -33,8 +33,10 @@ export function StepProgress({ step }: { step: number }) {
           <span
             key={index}
             className={cn(
-              "h-1 flex-1 rounded-full transition-colors duration-300",
-              index < step ? "bg-primary" : "bg-muted",
+              "h-1.5 flex-1 rounded-full transition-colors duration-300",
+              index < step
+                ? "bg-linear-to-r from-accent-500 via-violet-500 to-coral-500"
+                : "bg-muted",
             )}
           />
         ))}
@@ -43,10 +45,24 @@ export function StepProgress({ step }: { step: number }) {
   );
 }
 
-export function StepHeading({ title, children }: { title: string; children?: ReactNode }) {
+export function StepHeading({
+  title,
+  eyebrow,
+  children,
+}: {
+  title: string;
+  /** Small pill above the title (icon + label). */
+  eyebrow?: ReactNode;
+  children?: ReactNode;
+}) {
   return (
     <div className="mb-6">
-      <h1 className="font-display text-[26px] leading-8 font-bold tracking-[-0.01em] text-foreground lg:text-[30px] lg:leading-9.5">
+      {eyebrow ? (
+        <span className="mb-3 inline-flex h-7 items-center gap-1.5 rounded-pill border border-accent-200 bg-accent-50 px-2.5 text-[11px] font-bold tracking-[0.12em] text-accent-700 uppercase dark:border-accent-500/30 dark:bg-accent-500/15 dark:text-accent-200">
+          {eyebrow}
+        </span>
+      ) : null}
+      <h1 className="font-display text-[28px] leading-9 font-extrabold tracking-[-0.02em] text-foreground lg:text-[34px] lg:leading-10">
         {title}
       </h1>
       {children ? (
@@ -74,7 +90,7 @@ export function GoogleButton() {
     <Button
       variant="secondary"
       size="lg"
-      className="w-full text-[15px]"
+      className="w-full border-border bg-card text-[15px] shadow-sm hover:-translate-y-px hover:border-accent-300 hover:bg-card"
       onClick={comingSoon("Google sign-in")}
     >
       <GoogleIcon className="size-4.5!" />

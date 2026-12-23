@@ -43,21 +43,28 @@ export function RatesSection({ profile }: SectionProps) {
           <section
             key={group.platform}
             aria-label={group.label}
-            className="overflow-hidden rounded-2xl border border-border bg-card"
+            className="overflow-hidden rounded-3xl border border-border bg-card shadow-[0_18px_40px_-30px_rgb(15_23_42/0.35)]"
           >
-            <h3 className="border-b border-border bg-muted/50 px-4 py-2.5 text-[13px] font-semibold tracking-wide text-text-secondary uppercase">
+            <h3 className="flex items-center gap-2 border-b border-border bg-linear-to-r from-accent-50 via-card to-[#fff1ea] px-5 py-3 text-[12px] font-bold tracking-[0.14em] text-foreground uppercase dark:from-accent-500/15 dark:via-card dark:to-coral-500/10">
+              <span
+                aria-hidden="true"
+                className="size-2 rounded-full bg-linear-to-r from-accent-500 to-coral-500"
+              />
               {group.label}
             </h3>
             <ul className="divide-y divide-border">
               {group.rates.map((rate, index) => (
-                <li key={index} className="flex items-center gap-3 px-4 py-3.5">
+                <li
+                  key={index}
+                  className="flex items-center gap-3 px-5 py-4 transition hover:bg-muted/40"
+                >
                   <div className="min-w-0 flex-1">
                     <p className="text-[14px] font-medium text-foreground">{rate.label}</p>
                     {rate.note ? (
                       <p className="mt-0.5 text-[12.5px] text-muted-foreground">{rate.note}</p>
                     ) : null}
                   </div>
-                  <p className="shrink-0 font-display text-[16px] font-bold text-foreground tabular-nums">
+                  <p className="shrink-0 font-display text-[20px] font-extrabold text-foreground tabular-nums">
                     {formatINRCompact(rate.pricePaise)}
                   </p>
                   {showHire ? (

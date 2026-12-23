@@ -109,81 +109,93 @@ export function JobBoard({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <form
-          role="search"
-          className="relative flex-1"
-          onSubmit={(event) => {
-            event.preventDefault();
-            patch({ q: text.trim() || undefined });
-          }}
-        >
-          <label htmlFor="jobs-search" className="sr-only">
-            {copy.searchLabel}
-          </label>
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <input
-            id="jobs-search"
-            type="search"
-            value={text}
-            maxLength={100}
-            onChange={(event) => setText(event.target.value)}
-            placeholder={copy.searchPlaceholder}
-            enterKeyHint="search"
-            className="h-12 w-full rounded-xl border border-border bg-card pr-24 pl-10 text-[15px] text-foreground shadow-sm outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40 [&::-webkit-search-cancel-button]:hidden"
-          />
-          {text ? (
-            <button
-              type="button"
-              aria-label={copy.clearSearch}
-              onClick={() => {
-                setText("");
-                if (filters.q) patch({ q: undefined });
-              }}
-              className="absolute top-1/2 right-[4.75rem] flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+      <div className="rounded-[1.75rem] bg-linear-to-r from-accent-500 via-violet-500 to-coral-500 p-px shadow-[0_24px_50px_-24px_rgb(15_23_42/0.45)]">
+        <div className="flex flex-col gap-3 rounded-[calc(1.75rem-1px)] bg-card p-3 sm:flex-row sm:items-center">
+          <form
+            role="search"
+            className="relative flex-1"
+            onSubmit={(event) => {
+              event.preventDefault();
+              patch({ q: text.trim() || undefined });
+            }}
+          >
+            <label htmlFor="jobs-search" className="sr-only">
+              {copy.searchLabel}
+            </label>
+            <Search
+              className="pointer-events-none absolute top-1/2 left-4 size-4.5 -translate-y-1/2 text-accent-500"
+              aria-hidden="true"
+            />
+            <input
+              id="jobs-search"
+              type="search"
+              value={text}
+              maxLength={100}
+              onChange={(event) => setText(event.target.value)}
+              placeholder={copy.searchPlaceholder}
+              enterKeyHint="search"
+              className="h-12 w-full rounded-2xl border border-transparent bg-muted/60 pr-28 pl-11 text-[15px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-accent-300 focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-accent-500/15 dark:bg-white/[0.04] [&::-webkit-search-cancel-button]:hidden"
+            />
+            {text ? (
+              <button
+                type="button"
+                aria-label={copy.clearSearch}
+                onClick={() => {
+                  setText("");
+                  if (filters.q) patch({ q: undefined });
+                }}
+                className="absolute top-1/2 right-[5.5rem] flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            ) : null}
+            <Button
+              type="submit"
+              size="sm"
+              className="absolute top-1/2 right-1.5 h-9 -translate-y-1/2 rounded-xl border-0 bg-linear-to-r from-accent-500 via-violet-500 to-coral-500 px-4 text-white shadow-md hover:brightness-110"
             >
-              <X className="size-4" aria-hidden="true" />
-            </button>
-          ) : null}
-          <Button type="submit" size="sm" className="absolute top-1/2 right-2 -translate-y-1/2">
-            {copy.search}
-          </Button>
-        </form>
-        <div className="flex gap-2">
-          <Button
-            variant="secondary"
-            className="h-12 flex-1 lg:hidden"
-            onClick={() => setSheetOpen(true)}
-          >
-            <SlidersHorizontal aria-hidden="true" />
-            {filterCount ? copy.filtersCount(filterCount) : copy.filters}
-          </Button>
-          <Select
-            value={filters.sort}
-            onValueChange={(value) => patch({ sort: value as PublicJobSort })}
-          >
-            <SelectTrigger aria-label={copy.sortLabel} className="h-12 flex-1 sm:w-48 sm:flex-none">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {PUBLIC_JOB_SORTS.map((sort) => (
-                <SelectItem key={sort} value={sort}>
-                  {copy.sorts[sort]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+              {copy.search}
+            </Button>
+          </form>
+          <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              className="h-12 flex-1 rounded-2xl lg:hidden"
+              onClick={() => setSheetOpen(true)}
+            >
+              <SlidersHorizontal aria-hidden="true" />
+              {filterCount ? copy.filtersCount(filterCount) : copy.filters}
+            </Button>
+            <Select
+              value={filters.sort}
+              onValueChange={(value) => patch({ sort: value as PublicJobSort })}
+            >
+              <SelectTrigger
+                aria-label={copy.sortLabel}
+                className="h-12 flex-1 rounded-2xl border-transparent bg-muted/60 font-medium sm:w-48 sm:flex-none dark:bg-white/[0.04]"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PUBLIC_JOB_SORTS.map((sort) => (
+                  <SelectItem key={sort} value={sort}>
+                    {copy.sorts[sort]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[264px_minmax(0,1fr)]">
+      <div className="grid gap-6 lg:grid-cols-[272px_minmax(0,1fr)]">
         <aside className="hidden lg:block" aria-label={copy.filters}>
-          <div className="sticky top-20 flex max-h-[calc(100dvh-7rem)] flex-col overflow-y-auto rounded-2xl border border-border bg-card p-4">
+          <div className="sticky top-20 flex max-h-[calc(100dvh-7rem)] flex-col overflow-y-auto rounded-3xl border border-border bg-card p-5 shadow-sm">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-[15px] font-semibold text-foreground">
+              <h2 className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
+                <span className="flex size-7 items-center justify-center rounded-lg bg-linear-to-br from-accent-500 to-coral-500 text-white">
+                  <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+                </span>
                 {filterCount ? copy.filtersCount(filterCount) : copy.filters}
               </h2>
               {filterCount ? (
@@ -202,7 +214,11 @@ export function JobBoard({
           className="flex min-w-0 flex-col gap-4"
         >
           <div className="flex min-h-6 flex-wrap items-center gap-x-3 gap-y-2">
-            <p className="text-[14px] font-semibold text-foreground" aria-live="polite">
+            <p
+              className="inline-flex h-8 items-center gap-2 rounded-pill border border-border bg-card px-3 text-[13px] font-semibold text-foreground shadow-sm"
+              aria-live="polite"
+            >
+              <BriefcaseBusiness className="size-3.5 text-accent-500" aria-hidden="true" />
               {firstLoad ? copy.loadingFirst : copy.count(total)}
             </p>
             {chips.map((chip) => (
@@ -211,7 +227,7 @@ export function JobBoard({
                 type="button"
                 onClick={() => patch(chip.clear)}
                 aria-label={copy.removeFilter(chip.label)}
-                className="inline-flex h-8 items-center gap-1 rounded-full border border-primary/30 bg-primary-soft px-3 text-[12px] font-medium text-primary-soft-foreground transition-colors hover:bg-primary-soft/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="inline-flex h-8 items-center gap-1 rounded-pill bg-linear-to-r from-accent-500 via-violet-500 to-coral-500 px-3 text-[12px] font-semibold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 {chip.label}
                 <X className="size-3.5" aria-hidden="true" />
@@ -223,7 +239,7 @@ export function JobBoard({
             <ul className="grid gap-4 md:grid-cols-2" aria-hidden="true">
               {Array.from({ length: 4 }, (_, i) => (
                 <li key={i}>
-                  <Skeleton className="h-56 w-full rounded-2xl" />
+                  <Skeleton className="h-64 w-full rounded-3xl" />
                 </li>
               ))}
             </ul>
@@ -235,8 +251,12 @@ export function JobBoard({
               </Button>
             </div>
           ) : items.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border px-6 py-14 text-center">
-              <span className="flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary-soft-foreground">
+            <div className="relative flex flex-col items-center gap-3 overflow-hidden rounded-3xl border border-dashed border-border bg-card px-6 py-14 text-center">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-20 left-1/2 size-64 -translate-x-1/2 rounded-full bg-accent-500/10 blur-3xl"
+              />
+              <span className="flex size-14 items-center justify-center rounded-2xl bg-linear-to-br from-accent-500 via-violet-500 to-coral-500 text-white shadow-lg">
                 <BriefcaseBusiness className="size-6" aria-hidden="true" />
               </span>
               <h2 className="font-display text-[18px] font-bold text-foreground">
@@ -254,14 +274,15 @@ export function JobBoard({
               <ul
                 className={
                   pending
-                    ? "grid gap-4 opacity-60 transition-opacity md:grid-cols-2"
-                    : "grid gap-4 transition-opacity md:grid-cols-2"
+                    ? "grid gap-4 opacity-60 transition-opacity md:grid-cols-2 2xl:grid-cols-3"
+                    : "grid gap-4 transition-opacity md:grid-cols-2 2xl:grid-cols-3"
                 }
               >
-                {items.map((job) => (
+                {items.map((job, index) => (
                   <li key={job.id}>
                     <PublicJobCardView
                       job={job}
+                      index={index}
                       headingLevel="h2"
                       href={cardHref?.(job)}
                       action={cardAction?.(job)}
@@ -283,6 +304,7 @@ export function JobBoard({
                     variant="secondary"
                     loading={isFetchingNextPage}
                     onClick={() => void fetchNextPage()}
+                    className="rounded-pill border border-border px-6 shadow-sm"
                   >
                     {isFetchingNextPage ? copy.loading : copy.loadMore}
                   </Button>

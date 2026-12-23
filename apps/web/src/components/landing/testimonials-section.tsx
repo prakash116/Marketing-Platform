@@ -7,6 +7,8 @@ import { env } from "@/config/env";
 import { getTestimonials } from "@/lib/api/landing";
 import { cn } from "@/lib/utils";
 
+import { AccentTitle } from "./accent-title";
+
 import type { Testimonial } from "@aurevia/shared";
 
 const copy = landingCopy.testimonials;
@@ -132,7 +134,7 @@ export async function TestimonialsSection() {
   return (
     <section
       aria-labelledby="testimonials-title"
-      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-8 lg:pt-28"
+      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-0 lg:pt-28"
     >
       <div className="relative isolate overflow-hidden rounded-3xl px-4 py-12 ring-1 ring-accent-900/5 sm:px-8 lg:px-12 lg:py-16 dark:ring-white/10">
         {/* Backdrop: lavender-to-mint wash, glows, dots, grain and soft quote marks. */}
@@ -156,7 +158,7 @@ export async function TestimonialsSection() {
             id="testimonials-title"
             className="mt-4 font-display text-[32px] leading-10 font-extrabold tracking-[-0.02em] text-foreground sm:text-[40px] sm:leading-12"
           >
-            {copy.title}
+            <AccentTitle text={copy.title} accent={copy.accent} />
           </h2>
         </Reveal>
         <Reveal

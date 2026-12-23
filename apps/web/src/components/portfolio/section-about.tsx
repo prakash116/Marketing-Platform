@@ -1,6 +1,6 @@
 import { Globe, MapPin, Plane, Users } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 import { aboutCopy } from "./copy";
 import { SectionHeading } from "./section-heading";
@@ -8,6 +8,12 @@ import { SectionHeading } from "./section-heading";
 import type { SectionProps } from "./sections";
 
 const WORK_MODE_ICON = { REMOTE: Globe, ON_SITE: MapPin, TRAVEL: Plane } as const;
+const CHIP_TONES = [
+  "bg-accent-50 text-accent-700 dark:bg-accent-500/15 dark:text-accent-200",
+  "bg-pink-50 text-pink-700 dark:bg-pink-500/15 dark:text-pink-200",
+  "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-200",
+  "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-200",
+];
 
 /** Bio (line breaks kept), niche chips, languages, work modes, and the audience snapshot. */
 export function AboutSection({ profile }: SectionProps) {
@@ -22,24 +28,38 @@ export function AboutSection({ profile }: SectionProps) {
       <div>
         <SectionHeading sectionKey="about">{aboutCopy.title}</SectionHeading>
         {profile.bio ? (
-          <p className="mt-4 max-w-prose text-[15px] leading-7 whitespace-pre-line text-text-secondary">
-            {profile.bio}
-          </p>
+          <div className="mt-4 max-w-prose">
+            <span
+              aria-hidden="true"
+              className="block font-serif-accent text-[64px] leading-[0.55] font-semibold text-accent-300 italic select-none dark:text-accent-500/40"
+            >
+              “
+            </span>
+            <p className="mt-1 text-[17px] leading-8 whitespace-pre-line text-foreground/85">
+              {profile.bio}
+            </p>
+          </div>
         ) : null}
 
         {chips.length ? (
           <ul className="mt-5 flex flex-wrap gap-2" aria-label={aboutCopy.niche}>
-            {chips.map((item) => (
-              <li key={item.slug}>
-                <Badge variant="primary">{item.name}</Badge>
+            {chips.map((item, index) => (
+              <li
+                key={item.slug}
+                className={cn(
+                  "rounded-pill px-3 py-1.5 text-[13px] font-semibold",
+                  CHIP_TONES[index % CHIP_TONES.length],
+                )}
+              >
+                {item.name}
               </li>
             ))}
           </ul>
         ) : null}
 
-        <dl className="mt-6 grid gap-4 sm:grid-cols-2">
+        <dl className="mt-6 grid gap-3 sm:grid-cols-2">
           {profile.languages.length ? (
-            <div>
+            <div className="rounded-2xl border border-border bg-card px-4 py-3">
               <dt className="text-[12px] font-semibold tracking-wide text-muted-foreground uppercase">
                 {aboutCopy.languages}
               </dt>
@@ -49,7 +69,7 @@ export function AboutSection({ profile }: SectionProps) {
             </div>
           ) : null}
           {profile.workModes.length ? (
-            <div>
+            <div className="rounded-2xl border border-border bg-card px-4 py-3">
               <dt className="text-[12px] font-semibold tracking-wide text-muted-foreground uppercase">
                 {aboutCopy.availableFor}
               </dt>
@@ -73,7 +93,7 @@ export function AboutSection({ profile }: SectionProps) {
       </div>
 
       {hasAudience ? (
-        <aside className="rounded-2xl border border-border bg-primary-soft/40 p-5">
+        <aside className="relative overflow-hidden rounded-3xl border border-border bg-linear-to-br from-accent-50 via-card to-[#ffe9e1] p-5 dark:from-accent-500/10 dark:via-card dark:to-coral-500/10">
           <h3 className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
             <Users className="size-4 text-primary" aria-hidden="true" />
             {aboutCopy.audienceTitle}

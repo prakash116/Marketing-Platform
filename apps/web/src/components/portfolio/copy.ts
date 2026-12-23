@@ -26,6 +26,7 @@ export const heroCopy = {
     `${avg.toFixed(1)} out of 5 from ${count} ${count === 1 ? "review" : "reviews"}`,
   avatarAlt: (name: string) => `${name}'s photo`,
   coverAlt: "",
+  platformsLabel: "Platforms",
 };
 
 export const shareCopy = {
@@ -126,6 +127,21 @@ export const connectionsCopy = {
 };
 
 export const ctaCopy = {
+  eyebrow: "Let's make something",
   title: (name: string) => `Want to work with ${name}?`,
   body: "Send a brief, agree a rate, and pay safely through Aurevia.",
+  assurance: "UPI escrow · released only when you approve",
+};
+
+export const sidebarCopy = {
+  title: "Work with",
+  startingFrom: "Rates start from",
+  perDeliverable: "per deliverable",
+  availability: "Availability",
+  basedIn: "Based in",
+  speaks: "Speaks",
+  worksAs: "Works",
+  reach: "Total reach",
+  jumpTo: "Jump to",
+  rates: "See rate card",
 };

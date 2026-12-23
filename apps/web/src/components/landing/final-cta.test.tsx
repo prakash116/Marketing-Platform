@@ -5,7 +5,7 @@ import { landingCopy } from "@/app/(marketing)/copy";
 import { landingJsonLd, landingMetadata } from "@/app/(marketing)/seo";
 
 import { whatsappHref } from "./final-cta";
-import { SiteFooter } from "./site-footer";
+import { footerStats, SiteFooterView } from "./site-footer-view";
 
 describe("whatsappHref", () => {
   it("is null without a number and a wa.me link with one", () => {
@@ -17,8 +17,25 @@ describe("whatsappHref", () => {
 });
 
 describe("SiteFooter", () => {
+  it("shows the three public counts, skips zeros and never shows money", () => {
+    const stats = footerStats({ creators: 120, businesses: 0, jobsPosted: 7, paidOutPaise: 999 });
+    expect(stats.map((s) => s.key)).toEqual(["creators", "jobsPosted"]);
+    expect(footerStats(null)).toEqual([]);
+  });
+
   it("renders every column as a labelled nav with real links", () => {
-    render(<SiteFooter />);
+    render(
+      <SiteFooterView
+        stats={footerStats({ creators: 120, businesses: 40, jobsPosted: 7, paidOutPaise: 0 })}
+        industries={[]}
+        whatsapp="https://wa.me/919876543210"
+      />,
+    );
+    expect(screen.getByRole("link", { name: landingCopy.footer.whatsapp })).toHaveAttribute(
+      "href",
+      "https://wa.me/919876543210",
+    );
+    expect(screen.getByText(landingCopy.footer.stats.creators)).toBeInTheDocument();
     for (const column of landingCopy.footer.columns) {
       const nav = screen.getByRole("navigation", { name: column.title });
       expect(nav).toBeInTheDocument();

@@ -21,7 +21,7 @@ const copy = landingCopy.hero;
 export async function HeroSection() {
   const chips = heroChips(await getLookups());
   return (
-    <section aria-labelledby="hero-title" className="lg:px-8">
+    <section aria-labelledby="hero-title">
       <div className="relative isolate mx-auto max-w-400 overflow-hidden bg-card text-white lg:w-[92%] lg:rounded-3xl lg:shadow-[0_24px_60px_-30px_rgb(49_46_129/0.45)] dark:lg:shadow-none">
         <HeroBackdrop />
         <div className="relative px-4 pt-12 pb-10 sm:px-8 sm:pt-14 lg:px-12 lg:pt-16 lg:pb-14">
@@ -37,7 +37,10 @@ export async function HeroSection() {
               id="hero-title"
               className="mt-5 max-w-3xl font-display text-[40px] leading-[1.05] font-extrabold tracking-[-0.02em] text-balance sm:text-[56px] lg:text-[64px]"
             >
-              {copy.titleStart} <span className="text-gradient-brand">{copy.titleHighlight}</span>
+              {copy.titleStart}{" "}
+              <span className="text-gradient-brand pr-[0.08em] font-serif-accent font-semibold tracking-normal italic">
+                {copy.titleHighlight}
+              </span>
             </h1>
           </HeroEnter>
           <HeroEnter step="subtitle">

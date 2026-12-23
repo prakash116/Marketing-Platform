@@ -19,6 +19,7 @@ import { env } from "@/config/env";
 import { getFeaturedCreators, getFeaturedReviews, getPublicStats } from "@/lib/api/landing";
 import { cn } from "@/lib/utils";
 
+import { AccentTitle } from "./accent-title";
 import { CountUp } from "./count-up";
 
 import type { CreatorSearchCard, FeaturedReview, PublicStats } from "@aurevia/shared";
@@ -176,9 +177,9 @@ function CreatorCollage({ creators }: { creators: CreatorSearchCard[] }) {
       </div>
       <span
         aria-hidden="true"
-        className="absolute -top-4 -right-2 inline-flex items-center gap-1.5 rounded-pill bg-white px-3 py-1.5 text-[12px] font-bold text-[#119c66] shadow-[0_12px_30px_-12px_rgb(15_23_42/0.4)] motion-safe:animate-blob-drift sm:-right-6"
+        className="absolute -top-4 -right-2 inline-flex items-center gap-1.5 rounded-pill bg-white px-3 py-1.5 text-[12px] font-bold text-[#0d8354] shadow-[0_12px_30px_-12px_rgb(15_23_42/0.4)] motion-safe:animate-blob-drift sm:-right-6"
       >
-        <BadgeCheck className="size-4 fill-[#119c66] text-white" />
+        <BadgeCheck className="size-4 fill-[#0d8354] text-white" />
         {copy.badges.verified}
       </span>
       <span
@@ -223,7 +224,7 @@ export async function ProofSection() {
   return (
     <section
       aria-labelledby="proof-title"
-      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-8 lg:pt-28"
+      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-0 lg:pt-28"
     >
       <div
         className={cn(
@@ -266,7 +267,7 @@ export async function ProofSection() {
             id="proof-title"
             className="mt-3 font-display text-[32px] leading-10 font-extrabold tracking-[-0.02em] text-foreground sm:text-[40px] sm:leading-12"
           >
-            {copy.title}
+            <AccentTitle text={copy.title} accent={copy.accent} />
           </h2>
           <p className="mt-4 max-w-lg text-[16px] leading-7 text-text-secondary">{copy.subtitle}</p>
           <ul className="mt-6 flex flex-col gap-3 text-left">

@@ -5,6 +5,8 @@ import { landingCopy } from "@/app/(marketing)/copy";
 import { Reveal } from "@/components/motion/reveal";
 import { cn } from "@/lib/utils";
 
+import { AccentTitle } from "./accent-title";
+
 import type { Route } from "next";
 
 const copy = landingCopy.pricing;
@@ -27,7 +29,7 @@ export function PricingTeaser() {
   return (
     <section
       aria-labelledby="pricing-title"
-      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-8 lg:pt-28"
+      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-0 lg:pt-28"
     >
       <div className="relative isolate overflow-hidden rounded-3xl px-4 py-12 ring-1 ring-accent-900/5 sm:px-8 lg:px-12 lg:py-16 dark:ring-white/10">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
@@ -49,7 +51,7 @@ export function PricingTeaser() {
             id="pricing-title"
             className="mt-4 font-display text-[32px] leading-10 font-extrabold tracking-[-0.02em] text-foreground sm:text-[44px] sm:leading-[52px]"
           >
-            {copy.title}
+            <AccentTitle text={copy.title} accent={copy.accent} />
           </h2>
           <p className="mt-4 text-[16px] leading-7 text-text-secondary">{copy.subtitle}</p>
         </Reveal>

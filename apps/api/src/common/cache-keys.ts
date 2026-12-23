@@ -15,6 +15,7 @@ export const CacheKeys = {
   publicStats: () => "landing:stats:v1",
   featuredReviews: (limit: number) => `landing:reviews:v1:${limit}`,
   testimonials: () => "landing:testimonials:v1",
+  publicPricing: () => "landing:pricing:v1",
 } as const;
 
 export const CacheTtl = {
@@ -28,4 +29,5 @@ export const CacheTtl = {
   publicStats: 10 * 60,
   featuredReviews: 5 * 60,
   testimonials: 10 * 60,
+  publicPricing: 5 * 60,
 } as const;

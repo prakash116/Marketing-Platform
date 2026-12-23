@@ -4,6 +4,7 @@ import {
   type FeaturedReview,
   type LookupsResponse,
   type PublicJobCard,
+  type PublicPricing,
   type PublicStats,
   type Testimonial,
 } from "@aurevia/shared";
@@ -33,6 +34,8 @@ export const getFeaturedCreators = (limit = 4) =>
   read<CreatorSearchCard[]>(`/public/creators/featured?limit=${limit}`, 300);
 
 export const getPublicStats = () => read<PublicStats>("/public/stats", 600);
+
+export const getPublicPricing = () => read<PublicPricing>("/public/pricing", 300);
 
 export const getOpenJobs = (limit = 4) =>
   read<PublicJobCard[]>(`/public/jobs?limit=${limit}&sort=newest`, 120);

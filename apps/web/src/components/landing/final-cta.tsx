@@ -6,6 +6,8 @@ import { Reveal } from "@/components/motion/reveal";
 import { authLinks } from "@/components/site-header/nav-config";
 import { env } from "@/config/env";
 
+import { AccentTitle } from "./accent-title";
+
 const copy = landingCopy.finalCta;
 
 /** `https://wa.me/<number>?text=` for the configured business number, or null when unset. */
@@ -21,7 +23,7 @@ export function whatsappHref(number = env.NEXT_PUBLIC_WHATSAPP_NUMBER): string |
 export function FinalCta() {
   const whatsapp = whatsappHref();
   return (
-    <section aria-labelledby="final-cta-title" className="px-4 pt-20 lg:px-8 lg:pt-28">
+    <section aria-labelledby="final-cta-title" className="px-4 pt-20 lg:px-0 lg:pt-28">
       <Reveal
         variant="scale"
         className="relative isolate mx-auto max-w-400 overflow-hidden rounded-3xl px-6 py-16 text-center text-white shadow-[0_40px_80px_-40px_rgb(99_102_241/0.7)] sm:px-10 lg:w-[92%] lg:py-24"
@@ -57,7 +59,7 @@ export function FinalCta() {
             id="final-cta-title"
             className="mx-auto max-w-2xl font-display text-[32px] leading-10 font-extrabold tracking-[-0.02em] text-balance sm:text-[44px] sm:leading-[52px]"
           >
-            {copy.title}
+            <AccentTitle text={copy.title} accent={copy.accent} tone="light" />
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-[16px] leading-7 text-white/85 sm:text-[18px]">
             {copy.subtitle}

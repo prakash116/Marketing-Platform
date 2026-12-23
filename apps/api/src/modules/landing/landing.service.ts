@@ -1,8 +1,14 @@
-import { type FeaturedReview, type PublicStats, type Testimonial } from "@aurevia/shared";
+import {
+  type FeaturedReview,
+  type PublicPricing,
+  type PublicStats,
+  type Testimonial,
+} from "@aurevia/shared";
 import { Injectable } from "@nestjs/common";
 import { CacheKeys, CacheTtl } from "../../common/cache-keys";
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import { RedisService } from "../../infra/redis/redis.service";
+import { SettingsService } from "../../infra/settings/settings.service";
 import { MediaService } from "../media/media.service";
 
 /**
@@ -16,7 +22,15 @@ export class LandingService {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly media: MediaService,
+    private readonly settings: SettingsService,
   ) {}
+
+  /** Current fee percentages for /pricing. Only rates, never amounts. */
+  pricing(): Promise<PublicPricing> {
+    return this.redis.cacheWrap(CacheKeys.publicPricing(), CacheTtl.publicPricing, () =>
+      this.settings.paymentRates(),
+    );
+  }
 
   /** Live counters. The paid-out figure is the sum of payouts marked PAID, in paise. */
   stats(): Promise<PublicStats> {

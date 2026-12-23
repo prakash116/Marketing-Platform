@@ -1,12 +1,20 @@
 "use client";
 
 import { formatINRCompact, type PublicJobDetail } from "@aurevia/shared";
-import { Bookmark, BookmarkCheck, CalendarClock, CheckCircle2, Settings2 } from "lucide-react";
+import {
+  Bookmark,
+  BookmarkCheck,
+  CalendarClock,
+  CheckCircle2,
+  Settings2,
+  ShieldCheck,
+} from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { closesLabel } from "@/components/jobs-board/public-job-card";
+import { closesLabel, daysLeft } from "@/components/jobs-board/public-job-card";
+import { GRADIENT_BUTTON } from "@/components/portfolio/hero";
 import { ShareMenu } from "@/components/portfolio/share-menu";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -67,7 +75,7 @@ function PrimaryAction({
       return <Skeleton className={cn("h-12 rounded-lg", className)} />;
     case "anonymous":
       return (
-        <Button size="lg" className={className} asChild>
+        <Button size="lg" className={cn(GRADIENT_BUTTON, className)} asChild>
           <Link href={loginNext} prefetch={false}>
             {copy.loginToApply}
           </Link>
@@ -91,7 +99,7 @@ function PrimaryAction({
       );
     case "apply":
       return (
-        <Button size="lg" className={className} onClick={onApply}>
+        <Button size="lg" className={cn(GRADIENT_BUTTON, className)} onClick={onApply}>
           {copy.apply}
         </Button>
       );
@@ -156,42 +164,66 @@ export function JobActionCard({
   const [applyOpen, setApplyOpen] = useState(false);
   const pageUrl = `${env.NEXT_PUBLIC_APP_URL}/jobs/${job.slug}`;
   const note = hint(mode);
+  const urgent = daysLeft(job.applyBy) <= 2;
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
-      <div>
-        <p className="text-[12px] font-medium tracking-wide text-muted-foreground uppercase">
-          {jobPageCopy.budget}
-        </p>
-        <p className="font-display text-[24px] leading-8 font-bold text-foreground tabular-nums">
-          {jobPageCopy.budgetRange(
-            formatINRCompact(job.budgetMinPaise),
-            formatINRCompact(job.budgetMaxPaise),
-          )}
-        </p>
-        <p
-          suppressHydrationWarning
-          className="mt-1 inline-flex items-center gap-1 text-[13px] font-semibold text-warning-soft-foreground"
-        >
-          <CalendarClock className="size-4" aria-hidden="true" />
-          {closesLabel(job.applyBy)}
-        </p>
-      </div>
-      <PrimaryAction
-        job={job}
-        mode={mode}
-        loginNext={loginNext}
-        onApply={() => setApplyOpen(true)}
-        className="w-full"
+    <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-[0_30px_60px_-40px_rgb(79_70_229/0.45)]">
+      <div
+        aria-hidden="true"
+        className="h-1.5 bg-linear-to-r from-accent-500 via-violet-500 to-coral-500"
       />
-      {note ? <p className="text-[13px] text-text-secondary">{note}</p> : null}
-      <div className="flex gap-2 [&>*]:flex-1">
-        {isCreator && mode !== "loading" ? <SaveButton jobId={job.id} saved={saved} /> : null}
-        <ShareMenu url={pageUrl} text={copy.shareText(job.title)} />
+      <div className="flex flex-col gap-4 p-5">
+        <div>
+          <p className="text-[11px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+            {jobPageCopy.budget}
+          </p>
+          <p className="mt-1 font-display text-[30px] leading-9 font-extrabold tracking-tight text-foreground tabular-nums">
+            {jobPageCopy.budgetRange(
+              formatINRCompact(job.budgetMinPaise),
+              formatINRCompact(job.budgetMaxPaise),
+            )}
+          </p>
+          <p className="mt-0.5 text-[12.5px] text-muted-foreground">{jobPageCopy.budgetHint}</p>
+          <p
+            suppressHydrationWarning
+            className={cn(
+              "mt-3 inline-flex h-8 items-center gap-1.5 rounded-pill px-3 text-[13px] font-semibold",
+              urgent
+                ? "bg-coral-500/10 text-coral-600 dark:text-[#ffb39c]"
+                : "bg-accent-50 text-accent-700 dark:bg-accent-500/15 dark:text-accent-200",
+            )}
+          >
+            {urgent ? (
+              <span aria-hidden="true" className="relative flex size-2">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-coral-500 opacity-60" />
+                <span className="relative inline-flex size-2 rounded-full bg-coral-500" />
+              </span>
+            ) : (
+              <CalendarClock className="size-4" aria-hidden="true" />
+            )}
+            {closesLabel(job.applyBy)}
+          </p>
+        </div>
+        <PrimaryAction
+          job={job}
+          mode={mode}
+          loginNext={loginNext}
+          onApply={() => setApplyOpen(true)}
+          className="w-full"
+        />
+        {note ? <p className="text-[13px] text-text-secondary">{note}</p> : null}
+        <div className="flex gap-2 [&>*]:flex-1">
+          {isCreator && mode !== "loading" ? <SaveButton jobId={job.id} saved={saved} /> : null}
+          <ShareMenu url={pageUrl} text={copy.shareText(job.title)} />
+        </div>
+        <p className="flex items-start gap-2 rounded-2xl bg-muted/70 px-3.5 py-3 text-[12.5px] leading-5 text-muted-foreground dark:bg-white/[0.04]">
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-500" aria-hidden="true" />
+          {copy.assurance}
+        </p>
+        {mode === "apply" ? (
+          <ApplyDialog job={job} open={applyOpen} onOpenChange={setApplyOpen} />
+        ) : null}
       </div>
-      {mode === "apply" ? (
-        <ApplyDialog job={job} open={applyOpen} onOpenChange={setApplyOpen} />
-      ) : null}
     </div>
   );
 }
@@ -203,7 +235,7 @@ export function JobMobileBar({ job, roleHint }: { job: PublicJobDetail; roleHint
   if (mode === "business") return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-16px_40px_-24px_rgb(15_23_42/0.35)] backdrop-blur lg:hidden">
       <div className="mx-auto flex max-w-3xl items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-[16px] font-bold text-foreground tabular-nums">

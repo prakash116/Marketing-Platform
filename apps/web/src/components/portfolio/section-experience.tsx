@@ -23,12 +23,12 @@ export function ExperienceSection({ profile }: SectionProps) {
   return (
     <div>
       <SectionHeading sectionKey="experience">{experienceCopy.title}</SectionHeading>
-      <ol className="mt-6 flex flex-col border-l border-border pl-6 sm:pl-8">
+      <ol className="relative mt-6 flex flex-col pl-6 before:absolute before:inset-y-1 before:left-0 before:w-px before:bg-linear-to-b before:from-accent-500 before:via-violet-400 before:to-coral-500/30 sm:pl-8">
         {profile.experience.map((item, index) => (
           <li key={index} className="relative pb-8 last:pb-0">
             <span
               aria-hidden="true"
-              className="absolute top-1 -left-6 flex size-9 -translate-x-1/2 items-center justify-center overflow-hidden rounded-full bg-card ring-1 ring-border sm:-left-8"
+              className="absolute top-1 -left-6 flex size-9 -translate-x-1/2 items-center justify-center overflow-hidden rounded-full bg-card shadow-sm ring-2 ring-accent-200 sm:-left-8 dark:ring-accent-500/40"
             >
               {item.logoUrl ? (
                 <Image
@@ -81,7 +81,7 @@ export function TrainingSection({ profile }: SectionProps) {
         {profile.training.map((item, index) => (
           <li
             key={index}
-            className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4"
+            className="flex items-start gap-3 rounded-3xl border border-border bg-card p-4 transition hover:-translate-y-0.5 hover:shadow-[0_18px_30px_-20px_rgb(79_70_229/0.45)]"
           >
             {item.certificateThumbUrl ? (
               <span className="relative size-14 shrink-0 overflow-hidden rounded-lg ring-1 ring-border">

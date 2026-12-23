@@ -6,6 +6,7 @@ import { Reveal } from "@/components/motion/reveal";
 import { authLinks } from "@/components/site-header/nav-config";
 import { cn } from "@/lib/utils";
 
+import { AccentTitle } from "./accent-title";
 import { TimelineRing } from "./timeline-rings";
 
 const copy = landingCopy.timeBack;
@@ -24,7 +25,7 @@ const STEP_TONES = [
  */
 export function TimeBackSection() {
   return (
-    <section aria-labelledby="time-back-title" className="px-4 pt-20 lg:px-8 lg:pt-28">
+    <section aria-labelledby="time-back-title" className="px-4 pt-20 lg:px-0 lg:pt-28">
       <div className="relative isolate mx-auto max-w-400 overflow-hidden rounded-3xl px-6 py-12 text-white ring-1 ring-white/10 sm:px-10 lg:w-[92%] lg:px-16 lg:py-20">
         {/* Backdrop: indigo-to-plum wash, glows, grid, dots, grain and a big clock face. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
@@ -52,7 +53,7 @@ export function TimeBackSection() {
               id="time-back-title"
               className="mt-4 font-display text-[32px] leading-10 font-extrabold tracking-[-0.02em] text-balance sm:text-[44px] sm:leading-[52px]"
             >
-              {copy.title}
+              <AccentTitle text={copy.title} accent={copy.accent} tone="light" />
             </h2>
             <p className="mt-4 max-w-lg text-[16px] leading-7 text-white/75">{copy.subtitle}</p>
             <Link

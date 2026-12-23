@@ -16,6 +16,10 @@ const icons: Record<SelfAssignableRole, LucideIcon> = {
   [UserRole.CREATOR]: Clapperboard,
   [UserRole.BUSINESS]: Store,
 };
+const tones: Record<SelfAssignableRole, string> = {
+  [UserRole.CREATOR]: "from-pink-500 to-violet-500",
+  [UserRole.BUSINESS]: "from-emerald-400 to-sky-500",
+};
 
 /**
  * Step 2 for a brand-new phone number: the spec's 2-card Creator/Business
@@ -59,16 +63,17 @@ export function RoleStep({ onDone }: { onDone: (role: SelfAssignableRole) => voi
                 assign.mutate(option.role);
               }}
               className={cn(
-                "relative flex flex-col items-start gap-2.5 rounded-xl border border-input bg-card p-4 text-left",
-                "transition-[border-color,background-color] duration-150 hover:border-border-strong hover:bg-muted",
+                "relative flex flex-col items-start gap-3 rounded-2xl border border-input bg-card p-4 text-left shadow-sm",
+                "transition duration-200 hover:-translate-y-0.5 hover:border-accent-300 hover:shadow-[0_18px_30px_-20px_rgb(79_70_229/0.5)]",
                 "disabled:cursor-not-allowed",
-                isSelected && "border-primary bg-primary-soft",
+                isSelected &&
+                  "border-transparent bg-accent-50 ring-2 ring-accent-500 dark:bg-accent-500/10",
               )}
             >
               <span
                 className={cn(
-                  "flex size-10 items-center justify-center rounded-full bg-primary-soft text-primary",
-                  isSelected && "bg-primary text-primary-foreground",
+                  "flex size-11 items-center justify-center rounded-xl bg-linear-to-br text-white shadow-md",
+                  tones[option.role],
                 )}
               >
                 {isBusy ? (

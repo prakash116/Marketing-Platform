@@ -8,6 +8,7 @@ import { authLinks } from "@/components/site-header/nav-config";
 import { getFeaturedCreators } from "@/lib/api/landing";
 import { cn } from "@/lib/utils";
 
+import { AccentTitle } from "./accent-title";
 import { CreatorMediaCard } from "./creator-media-card";
 import { TiltOnHover } from "./tilt-on-hover";
 
@@ -181,12 +182,14 @@ function Panel({
   dark,
   eyebrow,
   title,
+  accent,
   children,
   mock,
 }: {
   dark?: boolean;
   eyebrow: string;
   title: string;
+  accent?: string;
   children: ReactNode;
   mock: ReactNode;
 }) {
@@ -217,7 +220,7 @@ function Panel({
           {eyebrow}
         </p>
         <h3 className="mt-3 font-display text-[28px] leading-8 font-extrabold tracking-[-0.02em] sm:text-[32px] sm:leading-10">
-          {title}
+          <AccentTitle text={title} accent={accent} tone={dark ? "light" : "brand"} />
         </h3>
         {children}
       </div>
@@ -236,12 +239,13 @@ export async function SplitSection() {
   return (
     <section
       aria-label={copy.label}
-      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-8 lg:pt-28"
+      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-0 lg:pt-28"
     >
       <Reveal group step={0.1} className="grid gap-6 lg:grid-cols-2">
         <Panel
           eyebrow={copy.business.eyebrow}
           title={copy.business.title}
+          accent={copy.business.accent}
           mock={
             featured ? (
               <TiltOnHover className="w-56">
@@ -260,6 +264,7 @@ export async function SplitSection() {
           dark
           eyebrow={copy.creator.eyebrow}
           title={copy.creator.title}
+          accent={copy.creator.accent}
           mock={
             <TiltOnHover>
               <EarningsMock />

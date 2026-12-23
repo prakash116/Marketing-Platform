@@ -62,7 +62,7 @@ export async function TrustSection() {
   return (
     <section
       aria-label={copy.statsLabel}
-      className="mx-auto max-w-400 px-4 pt-12 lg:w-[92%] lg:px-8 lg:pt-16"
+      className="mx-auto max-w-400 px-4 pt-12 lg:w-[92%] lg:px-0 lg:pt-16"
     >
       <div className="flex items-center justify-center gap-4">
         <span

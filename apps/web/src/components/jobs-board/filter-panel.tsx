@@ -23,8 +23,8 @@ const chipClass = (active: boolean) =>
   cn(
     "inline-flex h-9 items-center rounded-full border px-3 text-[13px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
     active
-      ? "border-primary bg-primary-soft text-primary-soft-foreground"
-      : "border-border bg-card text-text-secondary hover:bg-muted hover:text-foreground",
+      ? "border-transparent bg-linear-to-r from-accent-500 via-violet-500 to-coral-500 text-white shadow-sm"
+      : "border-border bg-card text-text-secondary hover:border-accent-300 hover:text-foreground",
   );
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -35,7 +35,10 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
       aria-labelledby={headingId}
       className="flex flex-col gap-3 border-t border-border pt-4 first:border-t-0 first:pt-0"
     >
-      <h3 id={headingId} className="text-[13px] font-semibold text-foreground">
+      <h3
+        id={headingId}
+        className="text-[11px] font-bold tracking-[0.12em] text-muted-foreground uppercase"
+      >
         {title}
       </h3>
       {children}

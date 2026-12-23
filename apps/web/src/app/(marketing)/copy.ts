@@ -70,6 +70,7 @@ export const landingCopy = {
   workflow: {
     eyebrow: "How it works",
     title: "From first search to paid work in five steps",
+    accent: "paid work",
     subtitle: "Everything happens inside Aurevia, so nothing gets lost in DMs.",
     tabsLabel: "Workflow steps",
     stepLabel: (n: number, total: number) => `Step ${n} of ${total}`,
@@ -145,6 +146,7 @@ export const landingCopy = {
     business: {
       eyebrow: "For businesses & agencies",
       title: "Hire creators your customers already trust",
+      accent: "already trust",
       points: [
         "Search verified local creators by city, niche and budget",
         "Pay by UPI into escrow, released only when you approve",
@@ -156,6 +158,7 @@ export const landingCopy = {
     creator: {
       eyebrow: "For creators",
       title: "Get paid work from brands near you",
+      accent: "near you",
       points: [
         "Free portfolio link with your rates and best content",
         "Apply to local jobs or receive direct offers",
@@ -176,6 +179,7 @@ export const landingCopy = {
   proof: {
     eyebrow: "Social proof",
     title: "Real reviews from real collaborations",
+    accent: "real collaborations",
     subtitle:
       "Every review on Aurevia comes from a paid contract that was delivered on the platform. Creators choose whether theirs can be shown here.",
     stackLabel: "Recent five-star reviews",
@@ -204,6 +208,7 @@ export const landingCopy = {
     explore: "Explore creators",
     eyebrow: "Industries",
     title: "Built for the businesses on your street",
+    accent: "on your street",
     subtitle: "Pick your industry to see creators who already make content like yours.",
     gridLabel: "Browse creators by industry",
     items: [
@@ -249,6 +254,7 @@ export const landingCopy = {
   timeBack: {
     eyebrow: "Get your time back",
     title: "One week of DMs, done in an afternoon",
+    accent: "in an afternoon",
     subtitle:
       "Finding, briefing and paying creators used to mean chasing people across apps. On Aurevia the whole collaboration is one timeline.",
     timelineLabel: "A typical collaboration on Aurevia",
@@ -280,6 +286,7 @@ export const landingCopy = {
   testimonials: {
     eyebrow: "Testimonials",
     title: "What local businesses say",
+    accent: "local businesses",
     listLabel: "Testimonials from businesses",
     rating: (rating: number) => `Rated ${rating} out of 5`,
     byline: (role: string, business: string, city: string) => `${role}, ${business} · ${city}`,
@@ -288,6 +295,7 @@ export const landingCopy = {
   pricing: {
     eyebrow: "Pricing",
     title: "Creator rates for every budget",
+    accent: "every budget",
     subtitle:
       "Creators set their own rates. These bands help you plan; you only pay when you hire.",
     popular: "Most popular",
@@ -334,6 +342,7 @@ export const landingCopy = {
     },
     eyebrow: "FAQ",
     title: "Questions, answered",
+    accent: "answered",
     items: [
       {
         q: "Is Aurevia free for businesses?",
@@ -366,6 +375,7 @@ export const landingCopy = {
     eyebrow: "Ready when you are",
     assurances: ["Free to sign up", "No card needed", "Pay only when you hire"],
     title: "Ready to work with local creators?",
+    accent: "local creators",
     subtitle: "Free to search, free to post a job. Pay only when you hire.",
     primary: "Start free",
     browse: "Browse creators",
@@ -415,6 +425,12 @@ export const landingCopy = {
     ],
     madeIn: "Made in India",
     copyright: (year: number) => `© ${year} Aurevia. All rights reserved.`,
+    whatsapp: "Chat on WhatsApp",
+    whatsappNote: "Mon–Sat, 10am–7pm IST",
+    liveLabel: "Live on Aurevia",
+    stats: { creators: "creators", businesses: "businesses", jobsPosted: "jobs posted" },
+    industriesLabel: "Popular searches",
+    themeLabel: "Theme",
   },
 
   mobileBar: {
@@ -426,6 +442,7 @@ export const landingCopy = {
   jobs: {
     eyebrow: "Live jobs",
     title: "Businesses hiring right now",
+    accent: "right now",
     seeAll: "See all jobs",
     listLabel: "Newest open jobs",
   },

@@ -337,6 +337,8 @@
     sans-serif;
   --font-mono:
     var(--font-jbmono), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-serif-accent: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-hand: var(--font-caveat), "Segoe Print", cursive;
 
   --radius-sm: 6px;
   --radius-md: 8px;
@@ -373,6 +375,24 @@
   --animate-panel-in: panel-in 400ms var(--ease-expo) both;
   --animate-wiggle: wiggle 500ms var(--ease-expo) both;
   --animate-marquee-slow: marquee 60s linear infinite;
+  --animate-flow-dot: flow-dot 3.2s ease-in-out infinite;
+
+  @keyframes flow-dot {
+    0% {
+      top: 0;
+      opacity: 0;
+    }
+    12% {
+      opacity: 1;
+    }
+    88% {
+      opacity: 1;
+    }
+    100% {
+      top: 100%;
+      opacity: 0;
+    }
+  }
 
   @keyframes blob-drift {
     0%,
@@ -742,5 +762,13 @@
       opacity: 1;
       transform: none;
     }
+  }
+}
+
+/* Scrolls as usual but draws no scrollbar (dialogs that scroll inside the viewport). */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
