@@ -16,14 +16,14 @@ const rates = {
 };
 
 describe("PricingHero", () => {
-  it("shows the live percentages and hides the card without them", () => {
-    const { rerender } = render(<PricingHero rates={rates} />);
-    const aside = screen.getByRole("complementary");
-    expect(aside).toHaveTextContent("10%");
-    expect(aside).toHaveTextContent(copy.hero.feeNote(18));
-    expect(aside).toHaveTextContent(copy.hero.commissionNote(1));
-    rerender(<PricingHero rates={null} />);
-    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+  it("illustrates the ₹10,000 example with the real breakdown at the given rates", () => {
+    render(<PricingHero rates={rates} />);
+    const aside = screen.getByRole("complementary", { name: copy.hero.flow.label });
+    expect(aside).toHaveTextContent("₹10,000");
+    expect(aside).toHaveTextContent("₹11,180");
+    expect(aside).toHaveTextContent("₹8,900");
+    expect(aside).toHaveTextContent(copy.hero.flow.business.fee(10));
+    expect(aside).toHaveTextContent(copy.hero.flow.creator.tds(1));
   });
 });
 

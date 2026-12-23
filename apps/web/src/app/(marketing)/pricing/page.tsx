@@ -25,8 +25,8 @@ export default async function PricingPage() {
     getPublicPricing(),
     headers().then((h) => h.get("x-nonce") ?? undefined),
   ]);
-  // The hero shows percentages only when they are live; the calculator always needs a set of
-  // rates, and the defaults are the same ones the API falls back to when a setting is missing.
+  // The defaults are the same ones the API falls back to when a setting is missing, so the page
+  // still shows a correct picture if the rates endpoint is unreachable.
   const rates = live ?? DEFAULT_PAYMENT_RATES;
   return (
     <main className="flex-1 bg-background pb-20 lg:pb-28">
@@ -38,7 +38,7 @@ export default async function PricingPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(pricingJsonLd()) }}
       />
       <RevealObserver />
-      <PricingHero rates={live} />
+      <PricingHero rates={rates} />
       <PricingCalculator rates={rates} />
       <IncludedSection />
       <BandsSection />

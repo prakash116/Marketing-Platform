@@ -1,24 +1,25 @@
-import { ArrowRight, CheckCircle2, Percent, Tag, Wallet } from "lucide-react";
+import { ArrowRight, CheckCircle2, Tag } from "lucide-react";
 import Link from "next/link";
 
 import { AccentTitle } from "@/components/landing/accent-title";
 import { authLinks } from "@/components/site-header/nav-config";
 
 import { pricingCopy as copy } from "./copy";
+import { PricingFlow } from "./pricing-flow";
 
 import type { PublicPricing } from "@aurevia/shared";
 
 /**
  * Top of /pricing: the shared textured panel with the promise, four assurance pills, two CTAs
- * and, when the rates endpoint answered, the two live percentages in a glass card.
+ * and, on the right, an illustrated example of one brief being paid at the current rates.
  */
-export function PricingHero({ rates }: { rates: PublicPricing | null }) {
+export function PricingHero({ rates }: { rates: PublicPricing }) {
   return (
     <section className="relative px-4 lg:px-0">
       <div className="relative isolate mx-auto max-w-400 overflow-hidden rounded-b-3xl text-white lg:w-[92%] lg:rounded-3xl lg:shadow-[0_24px_60px_-30px_rgb(49_46_129/0.45)] dark:lg:shadow-none">
         <Backdrop />
 
-        <div className="relative grid gap-10 px-5 pt-12 pb-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-center lg:gap-14 lg:px-14 lg:pt-16 lg:pb-16">
+        <div className="relative grid gap-10 px-5 pt-12 pb-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:items-center lg:gap-16 lg:px-14 lg:pt-16 lg:pb-16 xl:grid-cols-[minmax(0,1fr)_480px]">
           <div className="max-w-2xl">
             <span className="inline-flex h-8 items-center gap-2 rounded-pill border border-white/20 bg-white/10 px-3.5 text-[11px] font-bold tracking-[0.14em] uppercase backdrop-blur-sm">
               <Tag className="size-3.5 text-[#ffb39c]" aria-hidden="true" />
@@ -64,61 +65,10 @@ export function PricingHero({ rates }: { rates: PublicPricing | null }) {
             </div>
           </div>
 
-          {rates ? (
-            <aside aria-label={copy.hero.eyebrow} className="relative">
-              <div className="rounded-3xl border border-white/15 bg-white/10 p-5 shadow-[0_30px_60px_-30px_rgb(2_6_23/0.7)] backdrop-blur-md sm:p-6">
-                <RateRow
-                  icon={Percent}
-                  tone="from-accent-500 to-violet-500"
-                  value={rates.platformFeePercent}
-                  label={copy.hero.feeLabel}
-                  note={copy.hero.feeNote(rates.gstPercent)}
-                />
-                <div aria-hidden="true" className="my-4 h-px bg-white/10" />
-                <RateRow
-                  icon={Wallet}
-                  tone="from-pink-500 to-coral-500"
-                  value={rates.creatorCommissionPercent}
-                  label={copy.hero.commissionLabel}
-                  note={copy.hero.commissionNote(rates.tdsPercent)}
-                />
-              </div>
-            </aside>
-          ) : null}
+          <PricingFlow rates={rates} />
         </div>
       </div>
     </section>
-  );
-}
-
-function RateRow({
-  icon: Icon,
-  tone,
-  value,
-  label,
-  note,
-}: {
-  icon: typeof Percent;
-  tone: string;
-  value: number;
-  label: string;
-  note: string;
-}) {
-  return (
-    <div className="flex items-center gap-4">
-      <span
-        className={`flex size-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br text-white shadow-md ${tone}`}
-      >
-        <Icon className="size-5" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <p className="font-display text-[34px] leading-none font-extrabold tracking-tight tabular-nums">
-          {value}%
-        </p>
-        <p className="mt-1 text-[14px] font-semibold">{label}</p>
-        <p className="text-[12px] text-white/65">{note}</p>
-      </div>
-    </div>
   );
 }
 

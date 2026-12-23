@@ -16,10 +16,29 @@ export const pricingCopy = {
     primary: "Start free",
     secondary: "Browse creators",
     pills: ["No subscription", "No listing fee", "GST invoice on every payment", "Pay by UPI"],
-    feeLabel: "Platform fee",
-    feeNote: (gst: number) => `+${gst}% GST on the fee only`,
-    commissionLabel: "Creator commission",
-    commissionNote: (tds: number) => `${tds}% TDS deducted as per law`,
+    /** The illustrated example on the right of the hero. The amount is only an example. */
+    flow: {
+      label: "Example: how a ₹10,000 brief is paid",
+      exampleRupees: 10_000,
+      brief: {
+        eyebrow: "Brief agreed",
+        deliverable: "Instagram Reel · 60s",
+        parties: "Business + creator",
+      },
+      business: {
+        eyebrow: "Business pays by UPI",
+        fee: (pct: number) => `Fee ${pct}%`,
+        gst: (pct: number) => `GST ${pct}%`,
+        badge: "Held until approved",
+      },
+      creator: {
+        eyebrow: "Creator receives",
+        commission: (pct: number) => `Commission ${pct}%`,
+        tds: (pct: number) => `TDS ${pct}%`,
+        badge: "Paid to bank",
+      },
+      floating: ["GST invoice", "No subscription", "Approve, then release"],
+    },
   },
 
   calculator: {
