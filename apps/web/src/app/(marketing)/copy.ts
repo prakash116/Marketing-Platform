@@ -425,6 +425,12 @@ export const landingCopy = {
     ],
     madeIn: "Made in India",
     copyright: (year: number) => `© ${year} Aurevia. All rights reserved.`,
+    whatsapp: "Chat on WhatsApp",
+    whatsappNote: "Mon–Sat, 10am–7pm IST",
+    liveLabel: "Live on Aurevia",
+    stats: { creators: "creators", businesses: "businesses", jobsPosted: "jobs posted" },
+    industriesLabel: "Popular searches",
+    themeLabel: "Theme",
   },
 
   mobileBar: {
