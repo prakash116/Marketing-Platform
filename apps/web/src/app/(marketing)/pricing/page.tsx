@@ -42,7 +42,7 @@ export default async function PricingPage() {
       <PricingCalculator rates={rates} />
       <IncludedSection />
       <BandsSection />
-      <PricingFaqSection />
+      <PricingFaqSection rates={rates} />
       <FinalCta />
     </main>
   );

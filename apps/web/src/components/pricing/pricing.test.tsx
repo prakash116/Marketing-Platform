@@ -66,7 +66,7 @@ describe("pricing sections", () => {
       <>
         <IncludedSection />
         <BandsSection />
-        <PricingFaqSection />
+        <PricingFaqSection rates={rates} />
       </>,
     );
     expect(screen.getByRole("link", { name: copy.included.business.cta })).toHaveAttribute(
@@ -77,6 +77,11 @@ describe("pricing sections", () => {
     for (const item of copy.faq.items) {
       expect(screen.getByText(item.q)).toBeInTheDocument();
     }
+    expect(screen.getByText(copy.faq.facts.rows.fee(10)[0]).nextSibling).toHaveTextContent("10%");
+    expect(screen.getByRole("link", { name: copy.faq.facts.calculator })).toHaveAttribute(
+      "href",
+      "#pricing-calc-title",
+    );
   });
 
   it("emits a WebPage and a FAQPage", () => {

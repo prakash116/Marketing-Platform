@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   Building2,
+  Calculator,
   Check,
   Crown,
   Gift,
@@ -22,6 +23,7 @@ import { cn } from "@/lib/utils";
 
 import { pricingCopy as copy } from "./copy";
 
+import type { PublicPricing } from "@aurevia/shared";
 import type { Route } from "next";
 
 const TIER_STYLE: Record<string, { icon: LucideIcon; tile: string }> = {
@@ -255,46 +257,130 @@ export function pricingFaqJsonLd() {
 }
 
 /** Pricing FAQ as native details, numbered like the landing FAQ. */
-export function PricingFaqSection() {
+export function PricingFaqSection({ rates }: { rates: PublicPricing }) {
+  const facts = copy.faq.facts;
+  const rows: ReadonlyArray<readonly [string, string]> = [
+    facts.rows.monthly,
+    facts.rows.listing,
+    facts.rows.fee(rates.platformFeePercent),
+    facts.rows.gst(rates.gstPercent),
+    facts.rows.commission(rates.creatorCommissionPercent),
+    facts.rows.tds(rates.tdsPercent),
+  ];
+
   return (
     <section
       aria-labelledby="pricing-faq-title"
       className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-0 lg:pt-28"
     >
-      <Heading
-        id="pricing-faq-title"
-        eyebrow={copy.faq.eyebrow}
-        title={copy.faq.title}
-        accent={copy.faq.accent}
-        icon={HelpCircle}
-      />
-      <Reveal group step={0.06} className="mx-auto mt-10 flex max-w-3xl flex-col gap-3">
-        {copy.faq.items.map((item, index) => (
-          <Reveal key={item.q}>
-            <details className="group rounded-2xl border border-border bg-card shadow-[0_18px_40px_-30px_rgb(15_23_42/0.4)] open:border-accent-500/50">
-              <summary className="flex cursor-pointer list-none items-center gap-4 rounded-2xl px-5 py-4 text-[16px] leading-6 font-semibold text-foreground focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "grid size-8 shrink-0 place-items-center rounded-xl bg-linear-to-br text-[12px] font-bold text-white shadow-sm",
-                    BADGES[index % BADGES.length],
-                  )}
+      <div className="to-coral-50/60 relative isolate overflow-hidden rounded-3xl border border-border bg-linear-to-br from-accent-50 via-background px-5 py-12 sm:px-8 lg:px-14 lg:py-16 dark:border-white/10 dark:from-white/[0.04] dark:via-transparent dark:to-white/[0.03]">
+        <FaqBackdrop />
+
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-16">
+          <Reveal className="lg:sticky lg:top-28 lg:self-start">
+            <p className="inline-flex items-center gap-2 rounded-pill border border-border bg-card px-3 py-1 text-[12px] font-bold tracking-wider text-accent-700 uppercase shadow-sm dark:text-accent-300">
+              <HelpCircle aria-hidden="true" className="size-3.5 text-coral-500" />
+              {copy.faq.eyebrow}
+            </p>
+            <h2
+              id="pricing-faq-title"
+              className="mt-4 font-display text-[32px] leading-10 font-extrabold tracking-[-0.02em] text-balance text-foreground sm:text-[44px] sm:leading-[52px]"
+            >
+              <AccentTitle text={copy.faq.title} accent={copy.faq.accent} />
+            </h2>
+            <p className="mt-4 max-w-sm text-[16px] leading-7 text-text-secondary">
+              {copy.faq.subtitle}
+            </p>
+
+            <div className="relative mt-8 overflow-hidden rounded-3xl bg-linear-to-br from-[#161436] via-[#2b2a6e] to-[#5b3fd0] p-6 text-white shadow-[0_30px_60px_-30px_rgb(49_46_129/0.7)]">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-16 -right-12 size-48 rounded-full bg-coral-500/40 blur-3xl"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-20 -left-10 size-48 rounded-full bg-sky-400/30 blur-3xl"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-noise opacity-[0.18] mix-blend-overlay"
+              />
+              <p className="relative font-display text-[18px] font-bold">{facts.title}</p>
+              <dl className="relative mt-4 divide-y divide-white/10">
+                {rows.map(([label, value]) => (
+                  <div key={label} className="flex items-center justify-between gap-4 py-2.5">
+                    <dt className="text-[14px] text-white/75">{label}</dt>
+                    <dd className="font-display text-[20px] leading-none font-extrabold tabular-nums">
+                      {value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="relative mt-5 flex flex-wrap gap-2.5">
+                <a
+                  href="#pricing-calc-title"
+                  className="inline-flex h-10 items-center gap-2 rounded-pill bg-white px-4 text-[14px] font-semibold text-accent-900 transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:outline-none"
                 >
-                  {index + 1}
-                </span>
-                <span className="flex-1">{item.q}</span>
-                <span
-                  aria-hidden="true"
-                  className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-50 text-accent-700 transition-[transform,background-color,color] duration-250 ease-expo group-open:rotate-45 group-open:bg-accent-600 group-open:text-white dark:bg-white/10 dark:text-accent-300"
+                  <Calculator className="size-4" aria-hidden="true" />
+                  {facts.calculator}
+                </a>
+                <Link
+                  href="/signup"
+                  className="inline-flex h-10 items-center gap-2 rounded-pill border border-white/30 bg-white/10 px-4 text-[14px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:outline-none"
                 >
-                  <Plus className="size-4" />
-                </span>
-              </summary>
-              <p className="px-5 pb-5 pl-17 text-[15px] leading-7 text-text-secondary">{item.a}</p>
-            </details>
+                  {facts.start}
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
           </Reveal>
-        ))}
-      </Reveal>
+
+          <Reveal group step={0.06} className="flex flex-col gap-3">
+            {copy.faq.items.map((item, index) => (
+              <Reveal key={item.q}>
+                <details
+                  open={index === 0}
+                  className="group rounded-2xl border border-border bg-card/90 shadow-[0_18px_40px_-30px_rgb(15_23_42/0.4)] backdrop-blur-sm transition-[border-color,box-shadow,transform] duration-300 ease-expo open:border-accent-500/50 open:shadow-[0_24px_50px_-28px_rgb(99_102_241/0.5)] hover:-translate-y-0.5 hover:border-accent-300 dark:bg-white/[0.04] dark:hover:border-white/20"
+                >
+                  <summary className="flex cursor-pointer list-none items-center gap-4 rounded-2xl px-5 py-4 text-[16px] leading-6 font-semibold text-foreground focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "grid size-9 shrink-0 place-items-center rounded-xl bg-linear-to-br text-[12px] font-bold text-white shadow-sm",
+                        BADGES[index % BADGES.length],
+                      )}
+                    >
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span className="flex-1">{item.q}</span>
+                    <span
+                      aria-hidden="true"
+                      className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-50 text-accent-700 transition-[transform,background-color,color] duration-250 ease-expo group-open:rotate-45 group-open:bg-accent-600 group-open:text-white dark:bg-white/10 dark:text-accent-300"
+                    >
+                      <Plus className="size-4" />
+                    </span>
+                  </summary>
+                  <div className="px-5 pb-5 sm:pl-[4.6rem]">
+                    <p className="border-l-2 border-accent-200 pl-4 text-[15px] leading-7 text-text-secondary dark:border-accent-500/40">
+                      {item.a}
+                    </p>
+                  </div>
+                </details>
+              </Reveal>
+            ))}
+          </Reveal>
+        </div>
+      </div>
     </section>
+  );
+}
+
+function FaqBackdrop() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+      <div className="absolute inset-0 bg-dot-grid mask-[radial-gradient(ellipse_at_top_right,black,transparent_65%)] text-accent-500/25" />
+      <div className="absolute -top-32 -right-24 size-[420px] rounded-full bg-accent-500/15 blur-3xl motion-safe:animate-blob-drift-slow" />
+      <div className="absolute -bottom-32 -left-20 size-[380px] rounded-full bg-coral-500/15 blur-3xl motion-safe:animate-blob-drift" />
+    </div>
   );
 }

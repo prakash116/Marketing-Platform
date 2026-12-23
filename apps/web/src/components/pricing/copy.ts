@@ -118,6 +118,21 @@ export const pricingCopy = {
     eyebrow: "Pricing questions",
     title: "Straight answers on fees",
     accent: "Straight answers",
+    subtitle:
+      "No fine print. If a number is not on this page, it is not charged. The quick facts update with the live rates.",
+    facts: {
+      title: "Quick facts",
+      rows: {
+        monthly: ["Monthly charge", "₹0"],
+        listing: ["Listing a brief or portfolio", "₹0"],
+        fee: (pct: number): [string, string] => ["Platform fee when you hire", `${pct}%`],
+        gst: (pct: number): [string, string] => ["GST, on the fee only", `${pct}%`],
+        commission: (pct: number): [string, string] => ["Creator commission", `${pct}%`],
+        tds: (pct: number): [string, string] => ["TDS on the creator's payout", `${pct}%`],
+      },
+      calculator: "Try the calculator",
+      start: "Start free",
+    },
     items: [
       {
         q: "Is there any monthly charge?",
