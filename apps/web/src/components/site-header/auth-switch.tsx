@@ -12,6 +12,7 @@ import { useCreatorMe } from "@/lib/api/creator";
 import { readRoleCookie } from "@/lib/auth/role-cookie";
 import { roleHomePath } from "@/lib/auth/role-routes";
 
+import { headerCopy as copy } from "./copy";
 import { asRoute } from "./nav-config";
 
 import type { ReactNode } from "react";
@@ -47,7 +48,7 @@ export function AuthSwitch({ variant, children }: AuthSwitchProps) {
     return (
       <Button className="h-12 w-full" asChild>
         <Link href={href} prefetch={false}>
-          Open dashboard
+          {copy.openDashboard}
         </Link>
       </Button>
     );
@@ -56,8 +57,8 @@ export function AuthSwitch({ variant, children }: AuthSwitchProps) {
     <Link
       href={href}
       prefetch={false}
-      aria-label="Open dashboard"
-      title="Open dashboard"
+      aria-label={copy.openDashboard}
+      title={copy.openDashboard}
       className="rounded-full ring-2 ring-primary-border transition-shadow hover:ring-primary focus-visible:ring-ring focus-visible:outline-none"
     >
       <Avatar className="size-11">

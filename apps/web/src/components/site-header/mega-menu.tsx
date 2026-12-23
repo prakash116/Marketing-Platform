@@ -35,7 +35,7 @@ const tones = [
   "bg-[#e0f7f8] text-[#0e9aa7] ring-[#0e9aa7]/15 dark:bg-[#0e9aa7]/15 dark:text-[#5fd8e2]",
 ] as const;
 
-const toneFor = (index: number) => tones[index % tones.length] ?? tones[0];
+export const toneFor = (index: number) => tones[index % tones.length] ?? tones[0];
 
 /** Body of a desktop mega menu panel. Rendered inside NavigationMenu.Content. */
 export function MegaMenu({ menu, pathname, collapsedItems = [], collapsedFooter }: MegaMenuProps) {

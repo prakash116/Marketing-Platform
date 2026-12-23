@@ -10,6 +10,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 import type { SiteLink, SiteNavItem } from "@/types/site";
 
+import { headerCopy as copy } from "./copy";
 import { MegaMenu } from "./mega-menu";
 import { asRoute, isActivePath } from "./nav-config";
 
@@ -60,12 +61,12 @@ export function DesktopNav({ nav, about, className }: DesktopNavProps) {
 
   return (
     <NavigationMenu.Root
-      aria-label="Main"
+      aria-label={copy.mainNav}
       value={value}
       onValueChange={setValue}
       className={cn("flex justify-center", className)}
     >
-      <NavigationMenu.List className="flex items-center gap-0.5 rounded-pill border border-border/70 bg-muted/60 p-1">
+      <NavigationMenu.List className="flex items-center gap-0.5 rounded-pill border border-border/70 bg-muted/50 p-1 shadow-[inset_0_1px_0_rgb(255_255_255/0.6)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]">
         {nav.map((item) => {
           if (item.kind === "link") {
             const isAbout = item.href === about.href;
