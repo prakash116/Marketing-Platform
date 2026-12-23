@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { LogIn } from "lucide-react";
 import Link from "next/link";
 
 import { Logo } from "@/components/brand/logo";
@@ -14,8 +14,8 @@ import { ScrollStateHeader } from "./scroll-state";
 
 /**
  * C02 · Website header. A translucent, blurred bar that hides while scrolling down and returns
- * on the first scroll up. Signed-in visitors get a profile icon instead of Login / Start free.
- * ≥1280 full menu + theme + Login + Start free · 1024–1279 About and theme move into
+ * on the first scroll up. Signed-in visitors get a profile icon instead of Login.
+ * ≥1280 full menu + theme + Login · 1024–1279 About and theme move into
  * Resources · <1024 logo and the menu sheet (theme sits in its bottom bar).
  * Menu content comes from `getSiteHeader()`.
  */
@@ -52,23 +52,10 @@ export async function SiteHeader() {
             <Link
               href={authLinks.login}
               prefetch={false}
-              className="hidden h-10 items-center rounded-pill px-4 text-[14px] font-semibold text-(--header-fg-muted) transition-colors hover:bg-(--header-hover-bg) hover:text-(--header-fg) focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:inline-flex"
+              className="hidden h-10 items-center gap-2 rounded-pill border border-(--header-outline) bg-(--header-outline-bg) px-4 text-[14px] font-semibold text-(--header-fg) transition-colors hover:border-accent-300 hover:bg-accent-50 hover:text-accent-800 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:inline-flex dark:hover:bg-white/10 dark:hover:text-white"
             >
+              <LogIn aria-hidden="true" className="size-4" />
               {copy.login}
-            </Link>
-            <Link
-              href={authLinks.signup}
-              className="group relative hidden h-10 items-center gap-1.5 overflow-hidden rounded-pill bg-linear-to-r from-accent-500 via-violet-500 to-coral-500 px-4.5 text-[14px] font-semibold text-white shadow-[0_10px_24px_-12px_rgb(124_58_237/0.8)] transition-[transform,box-shadow,filter] duration-300 ease-expo hover:-translate-y-px hover:shadow-[0_14px_28px_-12px_rgb(124_58_237/0.9)] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none lg:inline-flex"
-            >
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 ease-expo group-hover:translate-x-full"
-              />
-              {copy.startFree}
-              <ArrowRight
-                aria-hidden="true"
-                className="size-4 transition-transform duration-300 group-hover:translate-x-0.5"
-              />
             </Link>
           </AuthSwitch>
           <div className="-mr-2 lg:hidden">
