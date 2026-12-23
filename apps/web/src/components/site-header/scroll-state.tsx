@@ -51,8 +51,8 @@ export function ScrollStateHeader({ className, ...props }: ComponentPropsWithout
 
   return (
     <header
-      data-scrolled={state & SCROLLED ? "" : undefined}
-      data-hidden={state & HIDDEN ? "" : undefined}
+      data-scrolled={(state & SCROLLED) !== 0 || undefined}
+      data-hidden={(state & HIDDEN) !== 0 || undefined}
       className={cn(
         "transition-[background-color,box-shadow,border-color,transform] duration-300 ease-out-soft",
         "data-hidden:-translate-y-full data-hidden:shadow-none data-hidden:focus-within:translate-y-0 motion-reduce:transition-none",

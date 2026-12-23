@@ -177,9 +177,9 @@ function CreatorCollage({ creators }: { creators: CreatorSearchCard[] }) {
       </div>
       <span
         aria-hidden="true"
-        className="absolute -top-4 -right-2 inline-flex items-center gap-1.5 rounded-pill bg-white px-3 py-1.5 text-[12px] font-bold text-[#119c66] shadow-[0_12px_30px_-12px_rgb(15_23_42/0.4)] motion-safe:animate-blob-drift sm:-right-6"
+        className="absolute -top-4 -right-2 inline-flex items-center gap-1.5 rounded-pill bg-white px-3 py-1.5 text-[12px] font-bold text-[#0d8354] shadow-[0_12px_30px_-12px_rgb(15_23_42/0.4)] motion-safe:animate-blob-drift sm:-right-6"
       >
-        <BadgeCheck className="size-4 fill-[#119c66] text-white" />
+        <BadgeCheck className="size-4 fill-[#0d8354] text-white" />
         {copy.badges.verified}
       </span>
       <span

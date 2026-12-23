@@ -156,7 +156,9 @@ test.describe("site header · mobile 390", () => {
     await expect(features).toHaveAttribute("aria-expanded", "false");
     await features.click();
     await expect(features).toHaveAttribute("aria-expanded", "true");
-    await expect(sheet.getByRole("link", { name: "WhatsApp", exact: true })).toBeVisible();
+    // Like the desktop mega menu, each row now carries a description, so the
+    // accessible name is "<title> <description>".
+    await expect(sheet.getByRole("link", { name: /^WhatsApp / })).toBeVisible();
     await expect(sheet.getByRole("link", { name: "Chat on WhatsApp" })).toBeVisible();
 
     await page.keyboard.press("Escape");
