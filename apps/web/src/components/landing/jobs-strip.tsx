@@ -14,8 +14,8 @@ const COUNT = 4;
 
 /**
  * The newest open jobs as the real board cards, on a textured mint-to-sky band with a live
- * badge: a snap-scrolling row on phones, a four-up grid from `lg`; each card gets a gradient
- * frame on hover. Renders nothing when there are no open jobs or the API is down.
+ * badge: a snap-scrolling row on phones, a four-up grid from `lg`. The cards carry their own
+ * hover border and lift. Renders nothing when there are no open jobs or the API is down.
  */
 export async function JobsStrip() {
   const jobs = await getOpenJobs(COUNT);
@@ -76,12 +76,16 @@ export async function JobsStrip() {
             <Reveal
               key={job.id}
               role="listitem"
-              className="w-[85vw] max-w-sm shrink-0 snap-start lg:w-auto lg:max-w-none"
+              className="h-full w-[85vw] max-w-sm shrink-0 snap-start lg:w-auto lg:max-w-none"
             >
-              {/* Gradient frame that lights up on hover around the shared board card. */}
-              <div className="h-full rounded-[1.1rem] bg-white/60 p-[2px] shadow-[0_14px_32px_-20px_rgb(15_23_42/0.45)] transition-[transform,background-color,box-shadow] duration-300 hover:-translate-y-1 hover:bg-linear-to-br hover:from-[#34d399] hover:via-accent-400 hover:to-coral-400 hover:shadow-[0_22px_40px_-20px_rgb(99_102_241/0.5)] dark:bg-white/10 [&>*]:h-full">
-                <PublicJobCardView job={job} isNew={isNewJob(job.createdAt)} />
-              </div>
+              {/* The board card already paints an even border, lights it on hover and lifts
+                  itself, so the strip only deepens the resting shadow to lift the cards off
+                  the tinted panel. Wrapping it in a second frame used to double the ring. */}
+              <PublicJobCardView
+                job={job}
+                isNew={isNewJob(job.createdAt)}
+                className="shadow-[0_14px_32px_-20px_rgb(15_23_42/0.45)]"
+              />
             </Reveal>
           ))}
         </Reveal>
