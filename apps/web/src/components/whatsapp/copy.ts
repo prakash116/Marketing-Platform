@@ -117,6 +117,10 @@ export const whatsappCopy = {
         text: "We go live with a small group first, then everyone. After that we watch message quality, fix flows and add campaigns every month.",
       },
     ],
+    photo: {
+      alt: "Three colleagues looking at a screen together while one of them points at it",
+      caption: "We build the flow with you, then keep it running every month.",
+    },
     note: "Meta reviews every template and the display name. We write them to pass the first time, but the timing is theirs, not ours.",
   },
 

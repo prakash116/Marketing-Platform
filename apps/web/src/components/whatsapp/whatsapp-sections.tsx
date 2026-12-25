@@ -13,6 +13,7 @@ import {
   Unlock,
   Workflow,
 } from "lucide-react";
+import Image from "next/image";
 
 import { AccentTitle } from "@/components/landing/accent-title";
 import { Reveal } from "@/components/motion/reveal";
@@ -206,26 +207,46 @@ export function StepsSection() {
           icon={Workflow}
         />
 
-        <Reveal group step={0.08} role="list" className="mt-10 grid gap-5 lg:grid-cols-4">
-          {copy.steps.items.map((item, index) => (
-            <Reveal
-              key={item.title}
-              role="listitem"
-              className="relative h-full rounded-2xl border border-white/80 bg-white/75 p-5 shadow-[0_10px_30px_-24px_rgb(15_23_42/0.5)] backdrop-blur-md dark:border-white/10 dark:bg-white/5"
-            >
-              <span
-                aria-hidden="true"
-                className="grid size-9 place-items-center rounded-xl bg-linear-to-br from-accent-500 to-violet-500 font-display text-[13px] font-extrabold text-white shadow-sm"
+        <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-12">
+          <Reveal className="lg:sticky lg:top-28 lg:self-start">
+            <div className="overflow-hidden rounded-3xl shadow-[0_24px_50px_-28px_rgb(15_23_42/0.6)] ring-1 ring-black/5 dark:ring-white/10">
+              <Image
+                src="/images/landing/hero-tech-v2.webp"
+                alt={copy.steps.photo.alt}
+                width={1448}
+                height={1086}
+                sizes="(min-width: 1024px) 380px, 100vw"
+                className="h-56 w-full object-cover sm:h-72 lg:h-80"
+              />
+            </div>
+            <p className="mt-4 text-[14.5px] leading-6 text-text-secondary">
+              {copy.steps.photo.caption}
+            </p>
+          </Reveal>
+
+          <Reveal group step={0.08} role="list" className="flex flex-col gap-3">
+            {copy.steps.items.map((item, index) => (
+              <Reveal
+                key={item.title}
+                role="listitem"
+                className="flex gap-4 rounded-2xl border border-white/80 bg-white/75 p-5 shadow-[0_10px_30px_-24px_rgb(15_23_42/0.5)] backdrop-blur-md dark:border-white/10 dark:bg-white/5"
               >
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <h3 className="mt-4 font-display text-[17px] leading-6 font-bold text-foreground">
-                {item.title}
-              </h3>
-              <p className="mt-2 text-[14.5px] leading-6 text-text-secondary">{item.text}</p>
-            </Reveal>
-          ))}
-        </Reveal>
+                <span
+                  aria-hidden="true"
+                  className="grid size-9 shrink-0 place-items-center rounded-xl bg-linear-to-br from-accent-500 to-violet-500 font-display text-[13px] font-extrabold text-white shadow-sm"
+                >
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <div className="min-w-0">
+                  <h3 className="font-display text-[17px] leading-6 font-bold text-foreground">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1.5 text-[14.5px] leading-6 text-text-secondary">{item.text}</p>
+                </div>
+              </Reveal>
+            ))}
+          </Reveal>
+        </div>
 
         <Reveal className="mt-8 flex justify-center">
           <p className="inline-flex max-w-2xl items-start gap-3 rounded-2xl border border-warning-border bg-warning-soft px-4 py-3 text-[14px] leading-6 text-warning-soft-foreground">

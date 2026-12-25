@@ -81,6 +81,15 @@ describe("StepsSection", () => {
     expect(steps[0]).toHaveTextContent("01");
     expect(screen.getByText(copy.steps.note)).toBeInTheDocument();
   });
+
+  it("pairs the steps with a captioned photo", () => {
+    render(<StepsSection />);
+    expect(screen.getByRole("img", { name: copy.steps.photo.alt })).toHaveAttribute(
+      "src",
+      expect.stringContaining("hero-tech-v2"),
+    );
+    expect(screen.getByText(copy.steps.photo.caption)).toBeInTheDocument();
+  });
 });
 
 describe("WhatsappFaqSection", () => {
