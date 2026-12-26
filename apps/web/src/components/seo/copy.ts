@@ -12,58 +12,57 @@ export const seoCopy = {
 
   hero: {
     eyebrow: "SEO + Google Profile",
-    title: "Be the one they find nearby",
-    accent: "find nearby",
+    title: "Someone nearby is searching right now",
+    accent: "right now",
     intro:
-      "When someone searches for what you sell, in your area, you should be on that map. We set up your Google Business Profile properly, keep it alive and fix the pages behind it.",
-    pills: [
-      "Your profile, your name",
-      "Google Maps and Search",
-      "Every review answered",
-      "Real reviews only",
-    ],
+      "They will call whoever looks open, complete and answered. We make that your shop — on the map, in your own profile, in your own name.",
+    searchLabel: "What a customer types",
+    searchQuery: "mithai shop near me",
+    searchHint: "Open now · Lajpat Nagar",
     primary: "Start free",
     secondary: "See what we work on",
+    assurances: ["Your profile, your name", "Real reviews only", "Nothing posted without approval"],
   },
 
-  preview: {
-    label: "Example of a Google Business Profile we keep up to date",
-    eyebrow: "Google profile",
-    business: "Sharma Sweets · Lajpat Nagar",
-    rowsLabel: "Kept complete and current",
-    rows: [
-      { name: "Category and services", detail: "Sweet shop · Mithai, namkeen, gifting" },
-      { name: "Hours and festival timings", detail: "Updated before every festival" },
-      { name: "Photos", detail: "Fresh counter and shop photos each month" },
-      { name: "Questions", detail: "Answered before a customer has to ask twice" },
+  map: {
+    label: "An illustration of a local search result, not a real listing",
+    youLabel: "You",
+    resultsLabel: "Results nearby",
+    results: [
+      { name: "Sharma Sweets", meta: "Sweet shop · Open until 9 pm", highlight: true },
+      { name: "Gupta Mithai Bhandar", meta: "Sweet shop · Closes soon", highlight: false },
+      { name: "Anand Namkeen", meta: "Sweet shop · Hours not listed", highlight: false },
     ],
-    reviewLabel: "A customer wrote",
-    reviewStars: "Rated 5 out of 5",
-    reviewText: "Mithai fresh thi aur packing bahut achhi. Diwali ke rush me bhi staff polite tha.",
-    replyLabel: "Replied the same day",
-    replyText: "Shukriya Priya ji 🙏 Diwali par aapka bharosa hi hamari asli mithaas hai.",
-    badge: "Answered in your voice, from your own profile",
+    note: "The third one is not worse. It is just not filled in.",
   },
 
-  ownership: {
-    eyebrow: "Ownership",
-    title: "The profile stays yours",
-    accent: "stays yours",
+  audit: {
+    eyebrow: "The first thing we do",
+    title: "We look you up the way a customer would",
+    accent: "a customer would",
     subtitle:
-      "Your Google Business Profile is one of the most valuable things your business owns. It stays in your name, and we are only a manager on it.",
-    items: [
+      "Before anything else, we search for your business on a phone and write down exactly what is wrong. This is a real audit list, shortened.",
+    foundLabel: "What we usually find",
+    fixedLabel: "What it becomes",
+    rows: [
       {
-        title: "Verified in your name",
-        text: "The profile is claimed and verified as your business, at your address. We are added as a manager through Google's own settings, so we never need your password.",
+        found: "No profile, or one claimed by someone who left",
+        fixed: "Verified in your name, at your address",
       },
       {
-        title: "Your reviews, from real customers",
-        text: "We never write, buy or incentivise a review. We help you ask the customers you actually served, in the moment they are happiest — which is the only method that lasts.",
+        found: "Wrong category, so you never appear",
+        fixed: "Right primary category and every service listed",
       },
       {
-        title: "Access you can take back",
-        text: "Remove our manager access in a few clicks. The profile, the reviews, the photos and the ranking you have built all stay exactly where they are.",
+        found: "Old hours, closed on a festival you were open",
+        fixed: "Hours updated before every festival",
       },
+      {
+        found: "Three different phone numbers across the internet",
+        fixed: "One name, address and number everywhere",
+      },
+      { found: "Last photo uploaded four years ago", fixed: "Fresh photos every month" },
+      { found: "Eleven reviews, none answered", fixed: "Every review answered, in your voice" },
     ],
   },
 
@@ -75,30 +74,67 @@ export const seoCopy = {
       "Local search is less mysterious than it looks. Most of it is upkeep nobody has time for.",
     items: [
       {
-        title: "Profile set up properly",
+        title: "Your profile, set up properly",
         text: "The right primary category, every service listed, the area you actually serve, and a description written for a customer rather than for a search engine.",
+        detail: "Category · Services · Area · Hours · Photos · Q&A",
       },
       {
-        title: "Your details, the same everywhere",
+        title: "The same details everywhere",
         text: "Name, address and phone matched across Google, Justdial, Facebook and the directories that already list you. Google trusts a business it can confirm.",
+        detail: "Google · Justdial · Facebook · Apple Maps · Bing",
       },
       {
         title: "Photos and posts that keep it alive",
-        text: "A profile that has not been touched in a year looks shut. Fresh photos and a post before each festival or offer tell Google and customers you are open.",
-      },
-      {
-        title: "Every review answered",
-        text: "Good ones thanked by name, hard ones answered calmly and in public. We draft them in your voice and you approve before anything is posted.",
+        text: "A profile nobody has touched in a year looks shut. Fresh photos and a post before each festival or offer tell Google and customers that you are open.",
+        detail: "Monthly photos · Festival posts · Offers",
       },
       {
         title: "Pages people actually search",
         text: "The words your customers type — not the ones you would use — turned into real pages on your site, one for each thing you sell and each area you serve.",
+        detail: "One page per service · One per area",
       },
       {
         title: "The technical basics",
-        text: "A site that loads on a slow phone, works on a small screen, and tells Google what your business is. Not clever tricks — the basics, done.",
+        text: "A site that loads on a slow phone, works on a small screen and tells Google what your business is. Not clever tricks — the basics, done.",
+        detail: "Speed · Mobile · Business schema",
       },
     ],
+  },
+
+  reviews: {
+    eyebrow: "Reviews",
+    title: "Every review answered, including the bad one",
+    accent: "including the bad one",
+    subtitle:
+      "Most customers judge a shop by how it answers, not by its worst review. We draft the replies in your voice and you approve them.",
+    starsLabel: (count: number) => `Rated ${count} out of 5`,
+    replyLabel: "Your reply",
+    items: [
+      {
+        author: "Priya S.",
+        when: "2 days ago",
+        stars: 5,
+        text: "Mithai fresh thi aur packing bahut achhi. Diwali ke rush me bhi staff polite tha.",
+        reply: "Shukriya Priya ji 🙏 Diwali par aapka bharosa hi hamari asli mithaas hai.",
+      },
+      {
+        author: "Rohit K.",
+        when: "1 week ago",
+        stars: 2,
+        text: "Order ready nahi tha jab pahuncha. 20 minute wait karna pada, koi batane wala bhi nahi tha.",
+        reply:
+          "Rohit ji, wait ke liye maafi. Us din counter par ek hi staff tha — ab festival days par do rakhte hain. Agli baar order se pehle call kar dijiye, ready milega.",
+      },
+      {
+        author: "Meera T.",
+        when: "3 weeks ago",
+        stars: 5,
+        text: "Gift packing ke liye best. Office ke liye 40 boxes banwaye, sab time par mile.",
+        reply: "Bahut shukriya Meera ji — bulk orders ke liye hamesha ek din pehle bata dijiyega.",
+      },
+    ],
+    policy:
+      "We never write, buy or incentivise a review. We help you ask the customers you actually served — the only method that lasts.",
   },
 
   steps: {
@@ -109,22 +145,34 @@ export const seoCopy = {
     items: [
       {
         title: "Audit",
-        text: "We look up your business the way a customer would and write down what is wrong — missing profile, wrong hours, old address, reviews nobody answered, pages that do not exist.",
+        text: "We search for you on a phone and write down everything that is wrong.",
       },
       {
         title: "Claim and clean up",
-        text: "The profile is claimed or verified in your name and we are added as a manager. Categories, services, hours and photos are fixed, and your details are corrected everywhere else.",
+        text: "The profile is verified in your name and we are added as a manager. Categories, hours, services and photos fixed — and your details corrected everywhere else.",
       },
       {
         title: "Pages and reviews",
-        text: "We build the pages for what people search and set up a way to ask real customers for reviews, so there is something to reply to every week.",
+        text: "Pages built for what people search, and a way to ask real customers for reviews so there is something to reply to every week.",
       },
       {
         title: "Upkeep and a monthly read",
-        text: "Posts, photos, replies and new pages as the year goes on — plus a monthly note on what you are showing up for and what we changed.",
+        text: "Posts, photos, replies and new pages through the year, plus a monthly note on what you are showing up for and what we changed.",
       },
     ],
     note: "Nothing is posted to your profile before you approve it, and we never write a review for your business.",
+  },
+
+  ownership: {
+    title: "The profile stays yours",
+    items: [
+      { title: "Verified in your name", text: "At your address, as your business." },
+      {
+        title: "Manager access, never your password",
+        text: "Granted through Google's own settings.",
+      },
+      { title: "Removable in a few clicks", text: "Everything you built stays where it is." },
+    ],
   },
 
   faq: {

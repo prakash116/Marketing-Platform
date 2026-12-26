@@ -4,7 +4,9 @@ import { FinalCta } from "@/components/landing/final-cta";
 import { RevealObserver } from "@/components/motion/reveal-observer";
 import { SeoHero } from "@/components/seo/seo-hero";
 import {
-  OwnershipSection,
+  AuditSection,
+  OwnershipStrip,
+  ReviewsSection,
   SeoFaqSection,
   StepsSection,
   WorkSection,
@@ -21,6 +23,9 @@ export function generateMetadata(): Metadata {
 /**
  * `/features/seo` — the local search and Google Business Profile page, linked
  * from the "SEO + Google Profile" row of the header's Features menu.
+ *
+ * Ordered as the work itself runs: the search, the audit, what gets fixed, the
+ * reviews that follow, and how it starts.
  */
 export default async function SeoFeaturePage() {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
@@ -35,9 +40,11 @@ export default async function SeoFeaturePage() {
       />
       <RevealObserver />
       <SeoHero />
-      <OwnershipSection />
+      <AuditSection />
       <WorkSection />
+      <ReviewsSection />
       <StepsSection />
+      <OwnershipStrip />
       <SeoFaqSection />
       <FinalCta />
     </main>

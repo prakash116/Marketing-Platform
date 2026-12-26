@@ -1,19 +1,4 @@
-import {
-  BadgeCheck,
-  Building2,
-  Camera,
-  FileText,
-  Gauge,
-  ListChecks,
-  MessageSquare,
-  Plus,
-  Search,
-  ShieldCheck,
-  Sparkles,
-  Star,
-  Unlock,
-  Workflow,
-} from "lucide-react";
+import { ArrowRight, Check, MapPin, Plus, Quote, Search, ShieldCheck, Star, X } from "lucide-react";
 
 import { AccentTitle } from "@/components/landing/accent-title";
 import { Reveal } from "@/components/motion/reveal";
@@ -23,7 +8,7 @@ import { seoCopy as copy } from "./copy";
 
 import type { LucideIcon } from "lucide-react";
 
-/** Shared section heading: eyebrow pill, accented title, optional subtitle. */
+/** Shared section heading. Left-aligned here, unlike the centred feature pages. */
 function Heading({
   id,
   eyebrow,
@@ -31,6 +16,7 @@ function Heading({
   accent,
   subtitle,
   icon: Icon,
+  align = "center",
 }: {
   id: string;
   eyebrow: string;
@@ -38,16 +24,17 @@ function Heading({
   accent: string;
   subtitle?: string;
   icon: LucideIcon;
+  align?: "center" | "left";
 }) {
   return (
-    <Reveal className="mx-auto max-w-2xl text-center">
-      <p className="inline-flex items-center gap-2 rounded-pill border border-border bg-card px-3 py-1 text-[12px] font-bold tracking-wider text-accent-700 uppercase dark:text-accent-300">
+    <Reveal className={cn("max-w-2xl", align === "center" ? "mx-auto text-center" : "")}>
+      <p className="inline-flex items-center gap-2 rounded-pill border border-emerald-600/20 bg-emerald-50 px-3 py-1 text-[12px] font-bold tracking-wider text-emerald-800 uppercase dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
         <Icon aria-hidden="true" className="size-3.5" />
         {eyebrow}
       </p>
       <h2
         id={id}
-        className="mt-4 font-display text-[32px] leading-10 font-extrabold tracking-[-0.02em] text-balance text-foreground sm:text-[44px] sm:leading-[52px]"
+        className="mt-4 font-display text-[30px] leading-9 font-extrabold tracking-[-0.02em] text-balance text-foreground sm:text-[40px] sm:leading-[48px]"
       >
         <AccentTitle text={title} accent={accent} />
       </h2>
@@ -58,76 +45,81 @@ function Heading({
   );
 }
 
-const OWNERSHIP_ICONS: readonly LucideIcon[] = [BadgeCheck, Star, Unlock];
-
-/** Whose profile and whose reviews — the two things a local business is right to guard. */
-export function OwnershipSection() {
+/**
+ * The audit, as the sheet it really is: what we found on the left, what it becomes
+ * on the right. Six rows is enough to make the point without reading like a contract.
+ */
+export function AuditSection() {
   return (
     <section
-      aria-labelledby="seo-ownership-title"
-      className="mx-auto max-w-400 px-4 pt-24 lg:w-[92%] lg:px-0 lg:pt-32"
+      aria-labelledby="seo-audit-title"
+      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-0 lg:pt-28"
     >
       <Heading
-        id="seo-ownership-title"
-        eyebrow={copy.ownership.eyebrow}
-        title={copy.ownership.title}
-        accent={copy.ownership.accent}
-        subtitle={copy.ownership.subtitle}
-        icon={ShieldCheck}
+        id="seo-audit-title"
+        eyebrow={copy.audit.eyebrow}
+        title={copy.audit.title}
+        accent={copy.audit.accent}
+        subtitle={copy.audit.subtitle}
+        icon={Search}
+        align="left"
       />
-      <Reveal group step={0.1} role="list" className="mt-10 grid gap-5 lg:grid-cols-3">
-        {copy.ownership.items.map((item, index) => {
-          const Icon = OWNERSHIP_ICONS[index] ?? BadgeCheck;
-          return (
+
+      <Reveal className="mt-10 overflow-hidden rounded-3xl border border-border bg-card shadow-[0_24px_50px_-34px_rgb(15_23_42/0.5)]">
+        <div className="bg-surface-muted grid grid-cols-2 border-b border-border">
+          <p className="px-5 py-3 text-[11px] font-bold tracking-[0.12em] text-rose-700 uppercase dark:text-rose-300">
+            {copy.audit.foundLabel}
+          </p>
+          <p className="border-l border-border px-5 py-3 text-[11px] font-bold tracking-[0.12em] text-emerald-800 uppercase dark:text-emerald-300">
+            {copy.audit.fixedLabel}
+          </p>
+        </div>
+
+        <Reveal group step={0.06} role="list">
+          {copy.audit.rows.map((row, index) => (
             <Reveal
-              key={item.title}
+              key={row.found}
               role="listitem"
-              className="relative overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-[0_18px_40px_-28px_rgb(15_23_42/0.4)] sm:p-7"
+              className={cn(
+                "grid grid-cols-2 items-stretch",
+                index > 0 ? "border-t border-border" : "",
+              )}
             >
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-accent-500 to-teal-500"
-              />
-              <span className="flex size-12 items-center justify-center rounded-2xl bg-linear-to-br from-accent-500 to-teal-500 text-white shadow-md">
-                <Icon className="size-6" aria-hidden="true" />
-              </span>
-              <h3 className="mt-5 font-display text-[20px] leading-7 font-extrabold tracking-tight text-foreground">
-                {item.title}
-              </h3>
-              <p className="mt-2 text-[15px] leading-7 text-text-secondary">{item.text}</p>
+              <p className="flex items-start gap-2.5 px-5 py-4 text-[14.5px] leading-6 text-text-secondary">
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
+                >
+                  <X className="size-3" />
+                </span>
+                {row.found}
+              </p>
+              <p className="flex items-start gap-2.5 border-l border-border bg-emerald-50/40 px-5 py-4 text-[14.5px] leading-6 font-medium text-foreground dark:bg-emerald-400/[0.06]">
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+                >
+                  <Check className="size-3" />
+                </span>
+                {row.fixed}
+              </p>
             </Reveal>
-          );
-        })}
+          ))}
+        </Reveal>
       </Reveal>
     </section>
   );
 }
 
-const WORK_ICONS: readonly LucideIcon[] = [
-  Building2,
-  ListChecks,
-  Camera,
-  MessageSquare,
-  FileText,
-  Gauge,
-];
-
-/** Card tints, cycled so six cards never sit next to a twin. */
-const WORK_TONES = [
-  "from-[#34d399] to-[#119c66]",
-  "from-[#60a5fa] to-[#2b7de9]",
-  "from-[#fbbf24] to-[#e08b1f]",
-  "from-[#a78bfa] to-[#7c3aed]",
-  "from-[#2dd4bf] to-[#0d9488]",
-  "from-[#f472b6] to-[#d63a74]",
-] as const;
-
-/** The six things local search actually turns on. */
+/**
+ * The five areas of work as an alternating list rather than a card grid: each one
+ * gets a full line to itself, with the moving parts named on the right.
+ */
 export function WorkSection() {
   return (
     <section
       aria-labelledby="seo-work-title"
-      className="mx-auto max-w-400 px-4 pt-24 lg:w-[92%] lg:px-0 lg:pt-32"
+      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-0 lg:pt-28"
     >
       <Heading
         id="seo-work-title"
@@ -135,107 +127,123 @@ export function WorkSection() {
         title={copy.work.title}
         accent={copy.work.accent}
         subtitle={copy.work.subtitle}
-        icon={Sparkles}
+        icon={MapPin}
+        align="left"
       />
-      <Reveal
-        group
-        step={0.07}
-        role="list"
-        className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-      >
-        {copy.work.items.map((item, index) => {
-          const Icon = WORK_ICONS[index] ?? Building2;
-          const tone = WORK_TONES[index % WORK_TONES.length] ?? WORK_TONES[0];
-          return (
-            <Reveal
-              key={item.title}
-              role="listitem"
-              className="group relative h-full overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-[0_18px_40px_-28px_rgb(15_23_42/0.4)] transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_26px_50px_-28px_rgb(99_102_241/0.5)]"
+
+      <Reveal group step={0.07} role="list" className="mt-10 flex flex-col">
+        {copy.work.items.map((item, index) => (
+          <Reveal
+            key={item.title}
+            role="listitem"
+            className="group hover:bg-surface-muted/60 grid gap-3 border-t border-border py-7 transition-colors last:border-b md:grid-cols-[auto_minmax(0,1fr)_minmax(0,16rem)] md:items-start md:gap-8 md:px-4"
+          >
+            <span
+              aria-hidden="true"
+              className="font-display text-[13px] font-extrabold tracking-[0.1em] text-emerald-700 tabular-nums dark:text-emerald-400"
             >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "absolute -top-16 -right-16 size-40 rounded-full bg-linear-to-br opacity-[0.12] blur-2xl transition-opacity duration-300 group-hover:opacity-25",
-                  tone,
-                )}
-              />
-              <span
-                className={cn(
-                  "relative flex size-12 items-center justify-center rounded-2xl bg-linear-to-br text-white shadow-md",
-                  tone,
-                )}
-              >
-                <Icon className="size-6" aria-hidden="true" />
-              </span>
-              <h3 className="relative mt-5 font-display text-[20px] leading-7 font-extrabold tracking-tight text-foreground">
+              {String(index + 1).padStart(2, "0")}
+            </span>
+            <div className="min-w-0">
+              <h3 className="font-display text-[20px] leading-7 font-extrabold tracking-tight text-foreground sm:text-[22px]">
                 {item.title}
               </h3>
-              <p className="relative mt-2 text-[15px] leading-7 text-text-secondary">{item.text}</p>
-            </Reveal>
-          );
-        })}
+              <p className="mt-2 max-w-xl text-[15px] leading-7 text-text-secondary">{item.text}</p>
+            </div>
+            <p className="text-[13px] leading-6 font-medium text-text-secondary md:text-right">
+              {item.detail}
+            </p>
+          </Reveal>
+        ))}
       </Reveal>
     </section>
   );
 }
 
-/** Four steps from the audit to monthly upkeep, then the approval note. */
-export function StepsSection() {
+/** Stars as one decorative row plus a single sr-only sentence, never five labels. */
+function Stars({ count }: { count: number }) {
+  return (
+    <>
+      <span aria-hidden="true" className="flex gap-0.5">
+        {[1, 2, 3, 4, 5].map((index) => (
+          <Star
+            key={index}
+            className={cn(
+              "size-3.5",
+              index <= count ? "fill-current text-amber-400" : "text-slate-300 dark:text-slate-600",
+            )}
+          />
+        ))}
+      </span>
+      <span className="sr-only">{copy.reviews.starsLabel(count)}</span>
+    </>
+  );
+}
+
+/**
+ * The review feed. The two-star review is in the middle on purpose: a page that
+ * only shows five-star reviews is a page nobody believes.
+ */
+export function ReviewsSection() {
   return (
     <section
-      aria-labelledby="seo-steps-title"
-      className="mx-auto max-w-400 px-4 pt-24 lg:w-[92%] lg:px-0 lg:pt-32"
+      aria-labelledby="seo-reviews-title"
+      className="relative isolate overflow-hidden py-20 lg:py-28"
     >
-      <div className="relative isolate overflow-hidden rounded-3xl px-4 py-12 ring-1 ring-accent-900/5 sm:px-8 lg:px-12 lg:py-16 dark:ring-white/10">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute inset-0 bg-linear-to-br from-[#ecfeff] via-[#eef2ff] to-[#f0fdf4] dark:from-[#10212e] dark:via-[#161c3a] dark:to-[#122a24]" />
-          <div className="absolute -top-28 -left-20 size-96 rounded-full bg-[#5eead4]/40 blur-3xl motion-safe:animate-blob-drift dark:bg-[#14b8a6]/20" />
-          <div className="absolute -right-24 -bottom-32 size-[26rem] rounded-full bg-[#a5b4fc]/45 blur-3xl motion-safe:animate-blob-drift-slow dark:bg-[#6366f1]/15" />
-          <div className="absolute inset-0 bg-dot-grid mask-[radial-gradient(ellipse_at_10%_90%,black_5%,transparent_55%)] text-accent-900/[0.08] dark:text-white/[0.08]" />
-          <div className="absolute inset-0 bg-noise opacity-[0.2] mix-blend-soft-light" />
-        </div>
-
+      <div aria-hidden="true" className="bg-surface-muted/70 absolute inset-0 -z-10" />
+      <div className="mx-auto max-w-400 px-4 lg:w-[92%] lg:px-0">
         <Heading
-          id="seo-steps-title"
-          eyebrow={copy.steps.eyebrow}
-          title={copy.steps.title}
-          accent={copy.steps.accent}
-          subtitle={copy.steps.subtitle}
-          icon={Workflow}
+          id="seo-reviews-title"
+          eyebrow={copy.reviews.eyebrow}
+          title={copy.reviews.title}
+          accent={copy.reviews.accent}
+          subtitle={copy.reviews.subtitle}
+          icon={Quote}
         />
 
-        <Reveal
-          group
-          step={0.08}
-          role="list"
-          className="mx-auto mt-10 grid max-w-5xl gap-4 md:grid-cols-2"
-        >
-          {copy.steps.items.map((item, index) => (
+        <Reveal group step={0.1} role="list" className="mt-10 grid gap-5 md:grid-cols-3">
+          {copy.reviews.items.map((item) => (
             <Reveal
-              key={item.title}
+              key={item.author}
               role="listitem"
-              className="flex h-full gap-4 rounded-2xl border border-white/80 bg-white/75 p-5 shadow-[0_10px_30px_-24px_rgb(15_23_42/0.5)] backdrop-blur-md dark:border-white/10 dark:bg-white/5"
+              className="flex flex-col rounded-3xl border border-border bg-card p-5 shadow-[0_18px_40px_-30px_rgb(15_23_42/0.45)]"
             >
-              <span
-                aria-hidden="true"
-                className="grid size-9 shrink-0 place-items-center rounded-xl bg-linear-to-br from-accent-500 to-teal-500 font-display text-[13px] font-extrabold text-white shadow-sm"
-              >
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <div className="min-w-0">
-                <h3 className="font-display text-[17px] leading-6 font-bold text-foreground">
-                  {item.title}
-                </h3>
-                <p className="mt-1.5 text-[14.5px] leading-6 text-text-secondary">{item.text}</p>
+              <div className="flex items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="grid size-9 shrink-0 place-items-center rounded-full bg-linear-to-br from-emerald-500 to-teal-600 font-display text-[13px] font-bold text-white"
+                >
+                  {item.author.slice(0, 1)}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[14px] font-bold text-foreground">
+                    {item.author}
+                  </span>
+                  <span className="block text-[12px] text-text-secondary">{item.when}</span>
+                </span>
+              </div>
+
+              <div className="mt-3 flex items-center">
+                <Stars count={item.stars} />
+              </div>
+
+              <p className="mt-2.5 text-[14.5px] leading-6 text-text-secondary">{item.text}</p>
+
+              <div className="bg-surface-muted mt-4 rounded-2xl p-3.5 ring-1 ring-border">
+                <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.1em] text-emerald-800 uppercase dark:text-emerald-300">
+                  <ArrowRight aria-hidden="true" className="size-3" />
+                  {copy.reviews.replyLabel}
+                </p>
+                <p className="mt-1.5 text-[14px] leading-6 text-foreground">{item.reply}</p>
               </div>
             </Reveal>
           ))}
         </Reveal>
 
         <Reveal className="mt-8 flex justify-center">
-          <p className="inline-flex max-w-2xl items-start gap-3 rounded-2xl border border-info-border bg-info-soft px-4 py-3 text-[14px] leading-6 text-info-soft-foreground">
+          <p className="inline-flex max-w-2xl items-start gap-3 rounded-2xl border border-emerald-600/20 bg-emerald-50 px-4 py-3 text-[14px] leading-6 text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-200">
             <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            {copy.steps.note}
+            {copy.reviews.policy}
           </p>
         </Reveal>
       </div>
@@ -243,22 +251,100 @@ export function StepsSection() {
   );
 }
 
-/** Number badge colours, cycled per question. */
-const FAQ_BADGES = [
-  "from-[#34d399] to-[#119c66]",
-  "from-[#60a5fa] to-[#2b7de9]",
-  "from-[#fbbf24] to-[#e08b1f]",
-  "from-[#a78bfa] to-[#7c3aed]",
-  "from-[#2dd4bf] to-[#0d9488]",
-  "from-[#f472b6] to-[#d63a74]",
-] as const;
+/** The four steps as a route: pins down a line, the way a map draws a journey. */
+export function StepsSection() {
+  return (
+    <section
+      aria-labelledby="seo-steps-title"
+      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-0 lg:pt-28"
+    >
+      <Heading
+        id="seo-steps-title"
+        eyebrow={copy.steps.eyebrow}
+        title={copy.steps.title}
+        accent={copy.steps.accent}
+        subtitle={copy.steps.subtitle}
+        icon={MapPin}
+        align="left"
+      />
 
-/** Six questions as native `<details>`: no client JavaScript, keyboard and screen-reader friendly. */
+      <Reveal group step={0.1} role="list" className="relative mt-10 max-w-3xl">
+        {/* the route line the pins sit on */}
+        <span
+          aria-hidden="true"
+          className="absolute top-2 bottom-2 left-[1.0625rem] w-px border-l-2 border-dashed border-emerald-500/40"
+        />
+        {copy.steps.items.map((item, index) => (
+          <Reveal key={item.title} role="listitem" className="relative flex gap-5 pb-8 last:pb-0">
+            <span
+              aria-hidden="true"
+              className="relative z-10 grid size-9 shrink-0 place-items-center rounded-full border-2 border-white bg-linear-to-br from-emerald-500 to-teal-600 font-display text-[12px] font-extrabold text-white shadow-md dark:border-background"
+            >
+              {index + 1}
+            </span>
+            <div className="min-w-0 pt-1">
+              <h3 className="font-display text-[18px] leading-6 font-bold text-foreground">
+                {item.title}
+              </h3>
+              <p className="mt-1.5 text-[15px] leading-7 text-text-secondary">{item.text}</p>
+            </div>
+          </Reveal>
+        ))}
+      </Reveal>
+
+      <Reveal className="mt-8 max-w-3xl">
+        <p className="flex items-start gap-3 rounded-2xl border border-info-border bg-info-soft px-4 py-3 text-[14px] leading-6 text-info-soft-foreground">
+          <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          {copy.steps.note}
+        </p>
+      </Reveal>
+    </section>
+  );
+}
+
+/** Ownership as a quiet strip, not three more big cards. */
+export function OwnershipStrip() {
+  return (
+    <section
+      aria-labelledby="seo-ownership-title"
+      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-0 lg:pt-28"
+    >
+      <Reveal className="rounded-3xl border border-border bg-card p-6 sm:p-8">
+        <h2
+          id="seo-ownership-title"
+          className="font-display text-[22px] leading-7 font-extrabold tracking-tight text-foreground"
+        >
+          {copy.ownership.title}
+        </h2>
+        <Reveal group step={0.08} role="list" className="mt-5 grid gap-5 sm:grid-cols-3">
+          {copy.ownership.items.map((item) => (
+            <Reveal key={item.title} role="listitem" className="flex gap-3">
+              <span
+                aria-hidden="true"
+                className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+              >
+                <Check className="size-3.5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[15px] font-bold text-foreground">{item.title}</span>
+                <span className="mt-0.5 block text-[14px] leading-6 text-text-secondary">
+                  {item.text}
+                </span>
+              </span>
+            </Reveal>
+          ))}
+        </Reveal>
+      </Reveal>
+    </section>
+  );
+}
+
+/** Six questions as native `<details>`, in two columns so the page does not end in a long stack. */
 export function SeoFaqSection() {
   return (
     <section
       aria-labelledby="seo-faq-title"
-      className="mx-auto max-w-400 px-4 pt-24 lg:w-[92%] lg:px-0 lg:pt-32"
+      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-0 lg:pt-28"
     >
       <Heading
         id="seo-faq-title"
@@ -267,32 +353,22 @@ export function SeoFaqSection() {
         accent={copy.faq.accent}
         subtitle={copy.faq.subtitle}
         icon={Search}
+        align="left"
       />
-      <Reveal group step={0.05} className="mx-auto mt-10 flex max-w-3xl flex-col gap-3">
-        {copy.faq.items.map((item, index) => (
+      <Reveal group step={0.05} className="mt-10 grid gap-3 md:grid-cols-2 md:items-start">
+        {copy.faq.items.map((item) => (
           <Reveal key={item.q}>
-            <details className="group rounded-2xl border border-border bg-card shadow-[0_10px_30px_-24px_rgb(15_23_42/0.5)] transition-[background-color,box-shadow,border-color] duration-200 open:border-accent-200 open:shadow-[0_20px_40px_-24px_rgb(99_102_241/0.45)] hover:border-accent-200 dark:open:border-white/20">
-              <summary className="flex cursor-pointer list-none items-center gap-4 rounded-2xl px-5 py-4 text-[16px] leading-6 font-semibold text-foreground focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "grid size-8 shrink-0 place-items-center rounded-xl bg-linear-to-br text-[12px] font-bold text-white shadow-sm",
-                    FAQ_BADGES[index % FAQ_BADGES.length] ?? FAQ_BADGES[0],
-                  )}
-                >
-                  {String(index + 1).padStart(2, "0")}
-                </span>
+            <details className="group rounded-2xl border border-border bg-card transition-colors duration-200 open:border-emerald-600/30 hover:border-emerald-600/30">
+              <summary className="flex cursor-pointer list-none items-start gap-3 rounded-2xl px-5 py-4 text-[15.5px] leading-6 font-semibold text-foreground focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
                 <span className="flex-1">{item.q}</span>
                 <span
                   aria-hidden="true"
-                  className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-50 text-accent-700 transition-[transform,background-color,color] duration-250 ease-expo group-open:rotate-45 group-open:bg-accent-600 group-open:text-white dark:bg-white/10 dark:text-accent-300"
+                  className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700 transition-transform duration-250 ease-expo group-open:rotate-45 dark:bg-emerald-400/10 dark:text-emerald-300"
                 >
                   <Plus className="size-4" />
                 </span>
               </summary>
-              <p className="pr-5 pb-5 pl-[4.25rem] text-[15px] leading-7 text-text-secondary">
-                {item.a}
-              </p>
+              <p className="px-5 pb-5 text-[14.5px] leading-7 text-text-secondary">{item.a}</p>
             </details>
           </Reveal>
         ))}
