@@ -1,4 +1,5 @@
 import { CalendarDays, Check, FileText, ListChecks, Plus, ShieldCheck, Table } from "lucide-react";
+import Image from "next/image";
 
 import { AccentTitle } from "@/components/landing/accent-title";
 import { Reveal } from "@/components/motion/reveal";
@@ -65,42 +66,63 @@ export function AnatomySection() {
         icon={ListChecks}
       />
 
-      {/* capped at a readable measure: this panel is meant to look like a page, not a banner */}
-      <Reveal className="mt-10 max-w-4xl overflow-hidden rounded-3xl border border-border bg-card shadow-[0_24px_50px_-36px_rgb(15_23_42/0.5)]">
-        <Reveal group step={0.07} role="list">
-          {copy.anatomy.items.map((item, index) => (
-            <Reveal
-              key={item.title}
-              role="listitem"
-              className={cn(
-                "grid gap-x-5 gap-y-2 px-5 py-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:px-8",
-                index > 0 ? "border-t border-dashed border-border" : "",
-                index === last ? "bg-rose-50/60 dark:bg-rose-500/[0.07]" : "",
-              )}
-            >
-              <span
-                aria-hidden="true"
+      {/* the contents list keeps a readable measure; the photograph takes the
+          space that would otherwise sit empty beside it on a wide screen */}
+      <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] lg:items-start lg:gap-8">
+        <Reveal className="overflow-hidden rounded-3xl border border-border bg-card shadow-[0_24px_50px_-36px_rgb(15_23_42/0.5)]">
+          <Reveal group step={0.07} role="list">
+            {copy.anatomy.items.map((item, index) => (
+              <Reveal
+                key={item.title}
+                role="listitem"
                 className={cn(
-                  "font-display text-[13px] leading-6 font-extrabold tracking-[0.1em] tabular-nums",
-                  index === last
-                    ? "text-rose-700 dark:text-rose-300"
-                    : "text-amber-800 dark:text-amber-300",
+                  "grid gap-x-5 gap-y-2 px-5 py-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:px-8",
+                  index > 0 ? "border-t border-dashed border-border" : "",
+                  index === last ? "bg-rose-50/60 dark:bg-rose-500/[0.07]" : "",
                 )}
               >
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <span className="min-w-0">
-                <span className="block font-display text-[19px] leading-6 font-bold text-foreground">
-                  {item.title}
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "font-display text-[13px] leading-6 font-extrabold tracking-[0.1em] tabular-nums",
+                    index === last
+                      ? "text-rose-700 dark:text-rose-300"
+                      : "text-amber-800 dark:text-amber-300",
+                  )}
+                >
+                  {String(index + 1).padStart(2, "0")}
                 </span>
-                <span className="mt-2 block max-w-2xl text-[15px] leading-7 text-text-secondary">
-                  {item.text}
+                <span className="min-w-0">
+                  <span className="block font-display text-[19px] leading-6 font-bold text-foreground">
+                    {item.title}
+                  </span>
+                  <span className="mt-2 block max-w-2xl text-[15px] leading-7 text-text-secondary">
+                    {item.text}
+                  </span>
                 </span>
-              </span>
-            </Reveal>
-          ))}
+              </Reveal>
+            ))}
+          </Reveal>
         </Reveal>
-      </Reveal>
+
+        <div className="lg:sticky lg:top-28">
+          <Reveal className="overflow-hidden rounded-3xl ring-1 ring-black/5 dark:ring-white/10">
+            <Image
+              src="/images/features/reports-read.webp"
+              alt={copy.anatomy.photo.alt}
+              width={1448}
+              height={1086}
+              sizes="(min-width: 1024px) 19rem, 100vw"
+              className="h-56 w-full object-cover object-center sm:h-72 lg:h-[26rem]"
+            />
+          </Reveal>
+          <Reveal>
+            <p className="mt-3 text-[14px] leading-6 text-text-secondary">
+              {copy.anatomy.photo.caption}
+            </p>
+          </Reveal>
+        </div>
+      </div>
     </section>
   );
 }

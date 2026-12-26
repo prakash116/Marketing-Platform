@@ -82,6 +82,15 @@ describe("AnatomySection", () => {
     });
   });
 
+  it("pairs the contents list with a captioned photo", () => {
+    render(<AnatomySection />);
+    expect(screen.getByRole("img", { name: copy.anatomy.photo.alt })).toHaveAttribute(
+      "src",
+      expect.stringContaining("reports-read"),
+    );
+    expect(screen.getByText(copy.anatomy.photo.caption)).toBeInTheDocument();
+  });
+
   it("keeps what did not work as a section of the report, not a footnote", () => {
     render(<AnatomySection />);
     const items = screen.getAllByRole("listitem");

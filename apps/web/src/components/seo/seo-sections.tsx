@@ -1,4 +1,5 @@
 import { ArrowRight, Check, MapPin, Plus, Quote, Search, ShieldCheck, Star, X } from "lucide-react";
+import Image from "next/image";
 
 import { AccentTitle } from "@/components/landing/accent-title";
 import { Reveal } from "@/components/motion/reveal";
@@ -267,6 +268,20 @@ export function StepsSection() {
         icon={MapPin}
         align="left"
       />
+
+      <Reveal className="mt-10 overflow-hidden rounded-3xl ring-1 ring-black/5 dark:ring-white/10">
+        <Image
+          src="/images/features/seo-shopfront.webp"
+          alt={copy.steps.photo.alt}
+          width={1448}
+          height={1086}
+          sizes="(min-width: 1024px) 92vw, 100vw"
+          className="h-52 w-full object-cover object-center sm:h-64 lg:h-80"
+        />
+      </Reveal>
+      <Reveal>
+        <p className="mt-3 text-[14px] leading-6 text-text-secondary">{copy.steps.photo.caption}</p>
+      </Reveal>
 
       <Reveal group step={0.1} role="list" className="relative mt-10 max-w-3xl">
         {/* the route line the pins sit on */}

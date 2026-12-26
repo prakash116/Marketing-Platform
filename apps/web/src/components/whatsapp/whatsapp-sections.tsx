@@ -142,12 +142,14 @@ export function StepsSection() {
 
       <Reveal className="mt-10 overflow-hidden rounded-3xl ring-1 ring-black/5 dark:ring-white/10">
         <Image
-          src="/images/landing/hero-tech-v2.webp"
+          src="/images/features/whatsapp-counter.webp"
           alt={copy.steps.photo.alt}
           width={1448}
           height={1086}
           sizes="(min-width: 1024px) 92vw, 100vw"
-          className="h-52 w-full object-cover object-center sm:h-64 lg:h-80"
+          // The wide band would otherwise cut her off at the chin: hold the crop
+          // high enough to keep her face and the phone in her hands together.
+          className="h-52 w-full object-cover object-[50%_28%] sm:h-72 lg:h-[25rem]"
         />
       </Reveal>
       <Reveal>

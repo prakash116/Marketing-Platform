@@ -86,7 +86,7 @@ describe("StepsSection", () => {
     expect(screen.getByText(copy.steps.note)).toBeInTheDocument();
     expect(screen.getByRole("img", { name: copy.steps.photo.alt })).toHaveAttribute(
       "src",
-      expect.stringContaining("hero-agencies-v2"),
+      expect.stringContaining("social-shoot"),
     );
     expect(screen.getByText(copy.steps.photo.caption)).toBeInTheDocument();
   });

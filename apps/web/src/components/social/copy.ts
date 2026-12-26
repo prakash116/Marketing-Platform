@@ -152,7 +152,7 @@ export const socialCopy = {
       },
     ],
     photo: {
-      alt: "A team around a table with laptops, printed photos and colour swatches",
+      alt: "A shop owner photographing a plated dessert on her phone across the counter",
       caption: "Every month is planned and designed with you before it is published.",
     },
     note: "Nothing goes out without your approval. You see the whole month before it starts.",

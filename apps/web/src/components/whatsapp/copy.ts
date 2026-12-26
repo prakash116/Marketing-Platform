@@ -138,8 +138,8 @@ export const whatsappCopy = {
       },
     ],
     photo: {
-      alt: "Three colleagues looking at a screen together while one of them points at it",
-      caption: "We build the flow with you, then keep it running every month.",
+      alt: "A shop manager behind a counter answering a message on her phone while a customer waits",
+      caption: "The replies still come from your counter. We only build what sends them.",
     },
     note: "Meta reviews every template and the display name. We write them to pass the first time, but the timing is theirs, not ours.",
   },

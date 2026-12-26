@@ -103,7 +103,7 @@ describe("StepsSection", () => {
     render(<StepsSection />);
     expect(screen.getByRole("img", { name: copy.steps.photo.alt })).toHaveAttribute(
       "src",
-      expect.stringContaining("hero-tech-v2"),
+      expect.stringContaining("whatsapp-counter"),
     );
     expect(screen.getByText(copy.steps.photo.caption)).toBeInTheDocument();
   });

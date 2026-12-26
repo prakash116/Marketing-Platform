@@ -160,6 +160,10 @@ export const seoCopy = {
         text: "Posts, photos, replies and new pages through the year, plus a monthly note on what you are showing up for and what we changed.",
       },
     ],
+    photo: {
+      alt: "A lit shopfront on a quiet street at dusk with a customer walking in",
+      caption: "The whole point of the map listing is the moment after it: somebody walks in.",
+    },
     note: "Nothing is posted to your profile before you approve it, and we never write a review for your business.",
   },
 

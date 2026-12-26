@@ -200,7 +200,7 @@ export function StepsSection() {
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Reveal className="overflow-hidden rounded-3xl ring-1 ring-black/5 sm:col-span-2 lg:col-span-1 lg:row-span-2 dark:ring-white/10">
           <Image
-            src="/images/landing/hero-agencies-v2.webp"
+            src="/images/features/social-shoot.webp"
             alt={copy.steps.photo.alt}
             width={1448}
             height={1086}

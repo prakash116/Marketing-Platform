@@ -80,6 +80,10 @@ export const reportsCopy = {
         text: "Its own section, same type size as the rest. A month with nothing in this section is a month we were not paying attention.",
       },
     ],
+    photo: {
+      alt: "A business owner at her desk reading a single printed page",
+      caption: "One page, read in the time it takes to finish a coffee.",
+    },
   },
 
   sources: {

@@ -111,6 +111,15 @@ describe("StepsSection", () => {
     expect(steps[0]).toHaveTextContent("1");
     expect(screen.getByText(copy.steps.note)).toBeInTheDocument();
   });
+
+  it("opens the route with a captioned photo of the thing it leads to", () => {
+    render(<StepsSection />);
+    expect(screen.getByRole("img", { name: copy.steps.photo.alt })).toHaveAttribute(
+      "src",
+      expect.stringContaining("seo-shopfront"),
+    );
+    expect(screen.getByText(copy.steps.photo.caption)).toBeInTheDocument();
+  });
 });
 
 describe("OwnershipStrip", () => {
