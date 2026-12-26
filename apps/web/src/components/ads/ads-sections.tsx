@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   BadgeCheck,
   Clapperboard,
   CreditCard,
@@ -55,6 +56,90 @@ function Heading({
         <p className="mt-4 text-[16px] leading-7 text-text-secondary">{subtitle}</p>
       ) : null}
     </Reveal>
+  );
+}
+
+/** Each stage is narrower than the one before it, because that is what a funnel does. */
+const FUNNEL_WIDTH = ["w-full", "w-[88%]", "w-[76%]", "w-[64%]"] as const;
+const FUNNEL_TONE = [
+  "from-[#818cf8] to-[#6366f1]",
+  "from-[#60a5fa] to-[#2b7de9]",
+  "from-[#34d399] to-[#119c66]",
+  "from-[#fb923c] to-[#e8603f]",
+] as const;
+
+/**
+ * The four stages between a budget and an enquiry, drawn as a narrowing stack.
+ *
+ * Each row names what goes wrong and what we do about it. No counts and no
+ * percentages: a funnel with invented numbers on it is a promise, not a diagram.
+ */
+export function FunnelSection() {
+  return (
+    <section
+      aria-labelledby="ads-funnel-title"
+      className="relative isolate overflow-hidden py-20 lg:py-28"
+    >
+      <div aria-hidden="true" className="bg-surface-muted/70 absolute inset-0 -z-10" />
+      <div className="mx-auto max-w-400 px-4 lg:w-[92%] lg:px-0">
+        <Heading
+          id="ads-funnel-title"
+          eyebrow={copy.funnel.eyebrow}
+          title={copy.funnel.title}
+          accent={copy.funnel.accent}
+          subtitle={copy.funnel.subtitle}
+          icon={Gauge}
+        />
+
+        <Reveal
+          group
+          step={0.1}
+          role="list"
+          className="mx-auto mt-10 flex max-w-3xl flex-col items-center gap-3"
+        >
+          {copy.funnel.stages.map((stage, index) => (
+            <Reveal
+              key={stage.stage}
+              role="listitem"
+              className={cn(
+                "w-full rounded-2xl border border-border bg-card p-5 shadow-[0_14px_34px_-26px_rgb(15_23_42/0.5)] sm:p-6",
+                FUNNEL_WIDTH[index] ?? FUNNEL_WIDTH[0],
+              )}
+            >
+              <div className="flex items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "grid size-8 shrink-0 place-items-center rounded-lg bg-linear-to-br font-display text-[12px] font-extrabold text-white",
+                    FUNNEL_TONE[index] ?? FUNNEL_TONE[0],
+                  )}
+                >
+                  {index + 1}
+                </span>
+                <h3 className="font-display text-[18px] leading-6 font-extrabold tracking-tight text-foreground">
+                  {stage.stage}
+                </h3>
+              </div>
+              <p className="mt-2.5 text-[14.5px] leading-6 text-text-secondary">{stage.text}</p>
+              <p className="mt-2.5 flex items-start gap-2 text-[14px] leading-6 font-medium text-foreground">
+                <ArrowRight
+                  aria-hidden="true"
+                  className="mt-1 size-3.5 shrink-0 text-accent-600 dark:text-accent-400"
+                />
+                {stage.fix}
+              </p>
+            </Reveal>
+          ))}
+        </Reveal>
+
+        <Reveal className="mt-8 flex justify-center">
+          <p className="inline-flex max-w-2xl items-start gap-3 rounded-2xl border border-info-border bg-info-soft px-4 py-3 text-[14px] leading-6 text-info-soft-foreground">
+            <Gauge aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            {copy.funnel.note}
+          </p>
+        </Reveal>
+      </div>
+    </section>
   );
 }
 
@@ -137,12 +222,7 @@ export function SetupSection() {
         subtitle={copy.setup.subtitle}
         icon={Sparkles}
       />
-      <Reveal
-        group
-        step={0.07}
-        role="list"
-        className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-      >
+      <Reveal group step={0.07} role="list" className="mt-10 grid gap-x-10 md:grid-cols-2">
         {copy.setup.items.map((item, index) => {
           const Icon = SETUP_ICONS[index] ?? CreditCard;
           const tone = SETUP_TONES[index % SETUP_TONES.length] ?? SETUP_TONES[0];
@@ -150,27 +230,22 @@ export function SetupSection() {
             <Reveal
               key={item.title}
               role="listitem"
-              className="group relative h-full overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-[0_18px_40px_-28px_rgb(15_23_42/0.4)] transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_26px_50px_-28px_rgb(99_102_241/0.5)]"
+              className="flex gap-4 border-b border-border py-6 last:border-b-0 md:not-nth-last-2:border-b"
             >
               <span
-                aria-hidden="true"
                 className={cn(
-                  "absolute -top-16 -right-16 size-40 rounded-full bg-linear-to-br opacity-[0.12] blur-2xl transition-opacity duration-300 group-hover:opacity-25",
-                  tone,
-                )}
-              />
-              <span
-                className={cn(
-                  "relative flex size-12 items-center justify-center rounded-2xl bg-linear-to-br text-white shadow-md",
+                  "mt-0.5 grid size-10 shrink-0 place-items-center rounded-xl bg-linear-to-br text-white shadow-sm",
                   tone,
                 )}
               >
-                <Icon className="size-6" aria-hidden="true" />
+                <Icon className="size-5" aria-hidden="true" />
               </span>
-              <h3 className="relative mt-5 font-display text-[20px] leading-7 font-extrabold tracking-tight text-foreground">
-                {item.title}
-              </h3>
-              <p className="relative mt-2 text-[15px] leading-7 text-text-secondary">{item.text}</p>
+              <div className="min-w-0">
+                <h3 className="font-display text-[18px] leading-6 font-extrabold tracking-tight text-foreground">
+                  {item.title}
+                </h3>
+                <p className="mt-1.5 text-[14.5px] leading-6 text-text-secondary">{item.text}</p>
+              </div>
             </Reveal>
           );
         })}

@@ -4,6 +4,7 @@ import { FinalCta } from "@/components/landing/final-cta";
 import { RevealObserver } from "@/components/motion/reveal-observer";
 import { SocialHero } from "@/components/social/social-hero";
 import {
+  CropsSection,
   HandleSection,
   OwnershipSection,
   SocialFaqSection,
@@ -35,9 +36,10 @@ export default async function SocialFeaturePage() {
       />
       <RevealObserver />
       <SocialHero />
-      <OwnershipSection />
+      <CropsSection />
       <HandleSection />
       <StepsSection />
+      <OwnershipSection />
       <SocialFaqSection />
       <FinalCta />
     </main>

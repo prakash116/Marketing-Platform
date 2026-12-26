@@ -26,24 +26,50 @@ export const socialCopy = {
     secondary: "See what we handle",
   },
 
-  preview: {
-    label: "Example of one post published to four channels",
-    eyebrow: "Composer",
-    postTitle: "Diwali gift boxes",
+  calendar: {
+    label: "An illustration of one month's posting plan",
+    month: "October",
+    weekdays: ["M", "T", "W", "T", "F", "S", "S"],
+    legendLabel: "Planned for",
+    legend: [
+      { channel: "Instagram", tone: "ig" },
+      { channel: "Facebook", tone: "fb" },
+      { channel: "YouTube", tone: "yt" },
+    ],
+    // day → the channels posting that day. Everything else is a quiet day.
+    plan: [
+      { day: 2, tones: ["ig"] },
+      { day: 4, tones: ["ig", "fb"] },
+      { day: 7, tones: ["yt"] },
+      { day: 9, tones: ["ig"] },
+      { day: 11, tones: ["ig", "fb"] },
+      { day: 14, tones: ["ig", "yt"] },
+      { day: 16, tones: ["fb"] },
+      { day: 18, tones: ["ig"] },
+      { day: 20, tones: ["ig", "fb", "yt"] },
+      { day: 23, tones: ["ig"] },
+      { day: 25, tones: ["fb"] },
+      { day: 28, tones: ["ig", "yt"] },
+      { day: 30, tones: ["ig", "fb"] },
+    ],
+    highlightDay: 20,
+    highlightLabel: "Diwali",
+    footnote: "Festivals first, quiet days left quiet. You see the whole month before it starts.",
+  },
+
+  crops: {
+    eyebrow: "One post, every channel",
+    title: "Written once, then cut to fit",
+    accent: "cut to fit",
+    subtitle:
+      "The same idea, resized properly for each place it lands — not one square stretched three ways.",
     caption: "Diwali gift boxes ready hain 🪔 Order aaj — delivery pure Delhi NCR me.",
-    cropsLabel: "Resized automatically",
-    crops: [
-      { ratio: "9:16", use: "Reel · Story" },
-      { ratio: "1:1", use: "Feed" },
-      { ratio: "16:9", use: "Short" },
+    items: [
+      { ratio: "9:16", use: "Reel and Story", where: "Instagram · Facebook" },
+      { ratio: "1:1", use: "Feed post", where: "Instagram · Facebook" },
+      { ratio: "16:9", use: "Short and cover", where: "YouTube · Google profile" },
     ],
-    channels: [
-      { mark: "IG", name: "Instagram", detail: "Reel + Story", status: "Published" },
-      { mark: "FB", name: "Facebook", detail: "Page post", status: "Published" },
-      { mark: "YT", name: "YouTube", detail: "Short", status: "Published" },
-      { mark: "GB", name: "Google profile", detail: "Offer post", status: "6:30 pm" },
-    ],
-    badge: "One upload, four formats, no re-cropping",
+    note: "Same words, same photo, three different crops — so nothing important gets cut off.",
   },
 
   ownership: {

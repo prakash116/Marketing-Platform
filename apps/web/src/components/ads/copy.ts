@@ -30,20 +30,59 @@ export const adsCopy = {
     secondary: "See what we set up",
   },
 
-  preview: {
-    label: "Example of a campaign set up in a business's own ad account",
-    eyebrow: "Campaign setup",
-    business: "Gupta Dental · Rohini",
-    rowsLabel: "Ready before anything goes live",
-    rows: [
-      { name: "Ad account", detail: "In your business name" },
-      { name: "Conversion tracking", detail: "Pixel and Google tag firing" },
-      { name: "Audiences", detail: "Rohini + 6 km, Hindi and English" },
-      { name: "Creatives", detail: "6 images, 2 short videos" },
+  ads: {
+    label: "Illustrations of the two ad formats we run, drawn rather than screenshotted",
+    feed: {
+      kind: "Feed and Reels",
+      platform: "Meta",
+      business: "Gupta Dental · Rohini",
+      sponsored: "Sponsored",
+      headline: "Braces consultation, Rohini",
+      body: "Book a check-up this week. Sector 7, open till 8 pm.",
+      cta: "Book now",
+    },
+    search: {
+      kind: "Search",
+      platform: "Google",
+      query: "dentist near me rohini",
+      badge: "Ad",
+      url: "guptadental.in › braces",
+      headline: "Braces & Aligners in Rohini — Open Till 8 pm",
+      body: "Same-week consultation. Walk in or book on WhatsApp. Sector 7, Rohini.",
+      links: ["Call", "Directions", "WhatsApp"],
+    },
+    note: "One wants attention. The other is already looking for you. They are written differently.",
+  },
+
+  funnel: {
+    eyebrow: "Where the money goes",
+    title: "Four places an ad budget quietly leaks",
+    accent: "quietly leaks",
+    subtitle:
+      "Each stage loses people. We work on the stages, not on the ad alone — that is why tracking comes before spending.",
+    stages: [
+      {
+        stage: "Shown",
+        text: "Wrong area, wrong language, wrong hours — and the budget is gone before anyone relevant sees it.",
+        fix: "Audiences built for your locality and the languages your customers search in",
+      },
+      {
+        stage: "Clicked",
+        text: "One tired creative stops working within days, and the cost per click climbs quietly.",
+        fix: "Several creatives and headlines, rotated and replaced before they go stale",
+      },
+      {
+        stage: "Landed",
+        text: "A slow page, or one that answers a different question than the ad asked.",
+        fix: "The page matched to the ad, and fast on a cheap phone",
+      },
+      {
+        stage: "Enquired",
+        text: "The form goes to an inbox nobody opens, and the lead is cold by the time it is seen.",
+        fix: "The enquiry sent where you will actually answer it, with the details attached",
+      },
     ],
-    leadLabel: "New enquiry",
-    leadText: "Asked about braces — sent to your WhatsApp",
-    badge: "Built in your account, not ours",
+    note: "Without conversion tracking, none of these four can be told apart. That is why we install it first.",
   },
 
   ownership: {

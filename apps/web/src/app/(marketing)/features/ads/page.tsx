@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { AdsHero } from "@/components/ads/ads-hero";
 import {
   AdsFaqSection,
+  FunnelSection,
   OwnershipSection,
   PracticeSection,
   SetupSection,
@@ -36,10 +37,11 @@ export default async function AdsFeaturePage() {
       />
       <RevealObserver />
       <AdsHero />
-      <OwnershipSection />
+      <FunnelSection />
       <SetupSection />
       <StepsSection />
       <PracticeSection />
+      <OwnershipSection />
       <AdsFaqSection />
       <FinalCta />
     </main>

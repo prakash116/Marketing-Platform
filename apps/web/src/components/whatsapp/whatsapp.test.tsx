@@ -65,11 +65,28 @@ describe("AutomateSection", () => {
       "id",
       "whatsapp-automate-title",
     );
-    const cards = screen.getAllByRole("listitem");
+    const cards = screen.getAllByRole("article");
     expect(cards).toHaveLength(6);
     for (const item of copy.automate.items) {
       expect(screen.getByRole("heading", { level: 3, name: item.title })).toBeInTheDocument();
     }
+  });
+
+  it("shows each capability as the message it actually sends", () => {
+    render(<AutomateSection />);
+    const cards = screen.getAllByRole("article");
+    copy.automate.items.forEach((item, index) => {
+      expect(cards[index]).toHaveTextContent(item.outgoing);
+      // Only some start with the customer writing in; the rest the business sends.
+      if (item.incoming) expect(cards[index]).toHaveTextContent(item.incoming);
+      for (const chip of item.chips ?? []) expect(cards[index]).toHaveTextContent(chip);
+    });
+  });
+
+  it("keeps at least one capability that the business starts itself", () => {
+    // OTP, campaigns and follow-ups are outbound: a page where every card begins
+    // with a customer message would misrepresent half the product.
+    expect(copy.automate.items.some((item) => item.incoming === null)).toBe(true);
   });
 });
 

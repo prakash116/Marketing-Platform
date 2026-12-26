@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AccentTitle } from "@/components/landing/accent-title";
 import { authLinks } from "@/components/site-header/nav-config";
 
-import { CampaignPreview } from "./campaign-preview";
+import { AdPreviews } from "./ad-previews";
 import { adsCopy } from "./copy";
 
 const copy = adsCopy.hero;
@@ -36,18 +36,6 @@ export function AdsHero() {
               {copy.intro}
             </p>
 
-            <ul className="mt-6 flex flex-wrap gap-2">
-              {copy.pills.map((pill) => (
-                <li
-                  key={pill}
-                  className="inline-flex h-9 items-center gap-2 rounded-pill border border-white/15 bg-white/10 px-3.5 text-[13px] font-medium backdrop-blur-sm"
-                >
-                  <CheckCircle2 className="size-4 text-[#86efac]" aria-hidden="true" />
-                  {pill}
-                </li>
-              ))}
-            </ul>
-
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
                 href={`${authLinks.signup}?ref=ads`}
@@ -66,9 +54,21 @@ export function AdsHero() {
                 {copy.secondary}
               </a>
             </div>
+
+            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
+              {copy.pills.map((pill) => (
+                <li
+                  key={pill}
+                  className="inline-flex items-center gap-2 text-[13.5px] font-medium text-white/70"
+                >
+                  <CheckCircle2 className="size-4 text-[#86efac]" aria-hidden="true" />
+                  {pill}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <CampaignPreview />
+          <AdPreviews />
         </div>
       </div>
     </section>

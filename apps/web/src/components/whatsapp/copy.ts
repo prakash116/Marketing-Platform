@@ -64,31 +64,51 @@ export const whatsappCopy = {
     title: "Six things your WhatsApp can handle on its own",
     accent: "on its own",
     subtitle:
-      "Set up once for your business, then watched and improved every month. Nothing goes out to a customer without your approval first.",
+      "Shown the way a customer would actually see them. Set up once, then watched and improved every month — and nothing goes out without your approval first.",
+    // Each one is a real exchange rather than a feature bullet: on this page the
+    // product *is* the conversation, so the card should look like one.
     items: [
       {
         title: "Chatbot",
-        text: "A menu, FAQ answers, bookings and order links — with buttons, so customers tap instead of typing. Anything the bot cannot answer goes straight to a human.",
+        text: "A menu, FAQ answers, bookings and order links — with buttons, so customers tap instead of typing. Anything the bot cannot answer goes to a human.",
+        incoming: "Aaj open ho kya?",
+        outgoing: "Haan ji, 9 pm tak khula hai 🙏 Kya dekhna chahenge?",
+        chips: ["Menu", "Order karein", "Call back"],
       },
       {
         title: "OTP and alerts",
         text: "Login codes, order confirmations, delivery updates and booking reminders, sent the moment they happen instead of being typed by hand.",
+        incoming: null,
+        outgoing: "Order #4821 pack ho gaya hai. Aaj 6–8 pm ke beech delivery.",
+        chips: ["Track order"],
       },
       {
         title: "Campaigns",
         text: "Offers, festival messages and new arrivals, sent only to contacts who opted in. You see the cost before it goes out, and STOP removes a contact at once.",
+        incoming: null,
+        outgoing: "Diwali hampers aa gaye 🪔 Pre-book aaj, pickup 28 ko.",
+        chips: ["Dekhiye", "STOP"],
       },
       {
         title: "Team inbox",
         text: "Every chat in one list for your whole team. Assign to staff, add labels and notes, and reply with saved answers so nobody waits.",
+        incoming: "Bulk order ke liye rate?",
+        outgoing: "Assigned to Ankit · Sales — reply in a minute.",
+        chips: null,
       },
       {
         title: "Follow-ups",
         text: "A welcome message for new contacts, a reminder before a visit, a review request after it, and a gentle nudge for customers who went quiet.",
+        incoming: null,
+        outgoing: "Kal ka order kaisa laga? Ek line likh dijiye to khushi hogi 🙏",
+        chips: ["Review likhein"],
       },
       {
         title: "Reports",
         text: "Delivered, read, replied and clicked for every message, plus which flows and campaigns actually brought customers back.",
+        incoming: null,
+        outgoing: "This week: 412 chats answered, 38 by a human, 0 missed.",
+        chips: null,
       },
     ],
   },

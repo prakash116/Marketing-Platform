@@ -1,57 +1,46 @@
-import { ArrowRight, CheckCircle2, CalendarDays } from "lucide-react";
+import { ArrowRight, Check, CalendarDays } from "lucide-react";
 import Link from "next/link";
 
 import { AccentTitle } from "@/components/landing/accent-title";
 import { authLinks } from "@/components/site-header/nav-config";
 
 import { socialCopy } from "./copy";
-import { PublishPreview } from "./publish-preview";
+import { PostCalendar } from "./post-calendar";
 
 const copy = socialCopy.hero;
 
 /**
- * Top of /features/social: the textured brand panel used across the public site, with the
- * promise, four assurance pills, the one primary CTA, and the publish illustration.
+ * Top of /features/social.
  *
- * `?ref=` on the sign-up link records which CTA sent the visitor, as the CTA component spec
- * in the design file requires, so positions can be compared later.
+ * The right-hand side is a month, not a product card: what a shop is really
+ * buying is knowing on the 1st what goes out on the 20th.
+ *
+ * `?ref=` on the sign-up link records which CTA sent the visitor.
  */
 export function SocialHero() {
   return (
     <section className="relative px-4 lg:px-0">
-      <div className="relative isolate mx-auto max-w-400 overflow-hidden rounded-b-3xl text-white lg:w-[92%] lg:rounded-3xl lg:shadow-[0_24px_60px_-30px_rgb(49_46_129/0.45)] dark:lg:shadow-none">
+      <div className="relative isolate mx-auto max-w-400 overflow-hidden rounded-b-3xl text-white lg:w-[92%] lg:rounded-3xl">
         <Backdrop />
 
-        <div className="relative grid gap-14 px-5 pt-12 pb-16 sm:px-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-center lg:gap-16 lg:px-14 lg:pt-16 lg:pb-16 xl:grid-cols-[minmax(0,1fr)_440px]">
+        <div className="relative grid gap-12 px-5 pt-12 pb-14 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-center lg:gap-16 lg:px-14 lg:pt-16 lg:pb-16">
           <div className="max-w-2xl">
             <span className="inline-flex h-8 items-center gap-2 rounded-pill border border-white/20 bg-white/10 px-3.5 text-[11px] font-bold tracking-[0.14em] uppercase backdrop-blur-sm">
               <CalendarDays className="size-3.5 text-[#fcd34d]" aria-hidden="true" />
               {copy.eyebrow}
             </span>
 
-            <h1 className="mt-5 font-display text-[40px] leading-[1.02] font-extrabold tracking-[-0.03em] text-balance sm:text-[56px] lg:text-[64px]">
+            <h1 className="mt-5 font-display text-[40px] leading-[1.02] font-extrabold tracking-[-0.03em] text-balance sm:text-[54px] lg:text-[60px]">
               <AccentTitle text={copy.title} accent={copy.accent} tone="light" />
             </h1>
-            <p className="mt-6 max-w-xl text-[16px] leading-7 text-white/80 sm:text-[18px] sm:leading-8">
+            <p className="mt-6 max-w-xl text-[16px] leading-7 text-white/75 sm:text-[18px] sm:leading-8">
               {copy.intro}
             </p>
-
-            <ul className="mt-6 flex flex-wrap gap-2">
-              {copy.pills.map((pill) => (
-                <li
-                  key={pill}
-                  className="inline-flex h-9 items-center gap-2 rounded-pill border border-white/15 bg-white/10 px-3.5 text-[13px] font-medium backdrop-blur-sm"
-                >
-                  <CheckCircle2 className="size-4 text-[#86efac]" aria-hidden="true" />
-                  {pill}
-                </li>
-              ))}
-            </ul>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
                 href={`${authLinks.signup}?ref=social`}
-                className="group inline-flex h-12 items-center gap-2 rounded-pill bg-linear-to-r from-accent-500 via-violet-500 to-coral-500 px-6 text-[15px] font-semibold text-white shadow-[0_16px_30px_-14px_rgb(124_58_237/0.9)] transition hover:-translate-y-px hover:brightness-110 focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-dark focus-visible:outline-none"
+                className="group inline-flex h-12 items-center gap-2 rounded-pill bg-white px-6 text-[15px] font-semibold text-violet-900 shadow-[0_16px_30px_-14px_rgb(0_0_0/0.6)] transition hover:-translate-y-px focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#2a0f3f] focus-visible:outline-none"
               >
                 {copy.primary}
                 <ArrowRight
@@ -66,9 +55,21 @@ export function SocialHero() {
                 {copy.secondary}
               </a>
             </div>
+
+            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
+              {copy.pills.map((pill) => (
+                <li
+                  key={pill}
+                  className="inline-flex items-center gap-2 text-[13.5px] font-medium text-white/70"
+                >
+                  <Check className="size-4 text-[#f0abfc]" aria-hidden="true" />
+                  {pill}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <PublishPreview />
+          <PostCalendar />
         </div>
       </div>
     </section>
@@ -78,21 +79,12 @@ export function SocialHero() {
 function Backdrop() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-      <div className="absolute inset-0 bg-linear-to-br from-[#1b1338] via-[#3a2a72] via-55% to-[#6d4bd8]" />
-      <div className="absolute -top-32 right-[18%] size-[440px] rounded-full bg-coral-500/30 blur-3xl motion-safe:animate-blob-drift" />
-      <div className="absolute -bottom-40 -left-20 size-[420px] rounded-full bg-accent-500/30 blur-3xl motion-safe:animate-blob-drift-slow" />
-      <div className="absolute inset-0 bg-[repeating-linear-gradient(135deg,rgb(255_255_255/0.045)_0_1px,transparent_1px_14px)] [mask-image:linear-gradient(to_bottom,black,transparent_55%)]" />
-      <div className="absolute inset-y-0 left-0 w-2/3 bg-[radial-gradient(rgb(255_255_255/0.35)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_70%)] bg-size-[22px_22px] opacity-60" />
-      <div className="absolute top-1/2 right-[12%] hidden -translate-y-1/2 lg:block">
-        {[640, 480, 320].map((size) => (
-          <span
-            key={size}
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.07]"
-            style={{ width: size, height: size }}
-          />
-        ))}
-      </div>
-      <div className="absolute inset-0 bg-noise opacity-[0.18] mix-blend-overlay" />
+      <div className="absolute inset-0 bg-linear-to-br from-[#2a0f3f] via-[#5b1d78] via-50% to-[#c026d3]" />
+      <div className="absolute -top-28 right-[14%] size-[420px] rounded-full bg-[#fb7185]/30 blur-3xl motion-safe:animate-blob-drift" />
+      <div className="absolute -bottom-36 -left-16 size-[400px] rounded-full bg-[#818cf8]/30 blur-3xl motion-safe:animate-blob-drift-slow" />
+      {/* a faint grid, echoing the calendar beside it */}
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,rgb(255_255_255/0.07)_1px,transparent_1px),linear-gradient(to_bottom,rgb(255_255_255/0.07)_1px,transparent_1px)] [mask-image:linear-gradient(to_bottom_right,black,transparent_70%)] bg-size-[44px_44px]" />
+      <div className="absolute inset-0 bg-noise opacity-[0.16] mix-blend-overlay" />
     </div>
   );
 }

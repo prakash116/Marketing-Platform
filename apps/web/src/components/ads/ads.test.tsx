@@ -3,15 +3,16 @@ import { describe, expect, it } from "vitest";
 
 import { adsJsonLd } from "@/app/(marketing)/features/ads/seo";
 
+import { AdPreviews } from "./ad-previews";
 import { AdsHero } from "./ads-hero";
 import {
   AdsFaqSection,
+  FunnelSection,
   OwnershipSection,
   PracticeSection,
   SetupSection,
   StepsSection,
 } from "./ads-sections";
-import { CampaignPreview } from "./campaign-preview";
 import { adsCopy as copy } from "./copy";
 
 describe("AdsHero", () => {
@@ -35,22 +36,42 @@ describe("AdsHero", () => {
   });
 });
 
-describe("CampaignPreview", () => {
-  it("shows the setup checklist and the enquiry it produces", () => {
-    render(<CampaignPreview />);
-    const aside = screen.getByRole("complementary", { name: copy.preview.label });
-    for (const row of copy.preview.rows) {
-      expect(aside).toHaveTextContent(row.name);
-      expect(aside).toHaveTextContent(row.detail);
-    }
-    expect(aside).toHaveTextContent(copy.preview.leadText);
+describe("AdPreviews", () => {
+  it("shows both ad formats, because the page is about two platforms", () => {
+    render(<AdPreviews />);
+    const group = screen.getByRole("group", { name: copy.ads.label });
+    expect(group).toHaveTextContent(copy.ads.feed.headline);
+    expect(group).toHaveTextContent(copy.ads.feed.cta);
+    expect(group).toHaveTextContent(copy.ads.search.query);
+    expect(group).toHaveTextContent(copy.ads.search.headline);
+    for (const link of copy.ads.search.links) expect(group).toHaveTextContent(link);
+    expect(group).toHaveTextContent(copy.ads.note);
   });
 
   it("promises no spend or result figures", () => {
-    const { container } = render(<CampaignPreview />);
-    // A card that invents "₹40 per lead" is a promise we cannot keep, so the
-    // preview must stay free of currency and percentages.
+    const { container } = render(<AdPreviews />);
+    // A preview that invents "₹40 per lead" is a promise we cannot keep.
     expect(container.textContent).not.toMatch(/[₹%]|Rs\.?\s?\d/);
+  });
+});
+
+describe("FunnelSection", () => {
+  it("names each stage, what goes wrong, and what we do about it", () => {
+    render(<FunnelSection />);
+    const stages = screen.getAllByRole("listitem");
+    expect(stages).toHaveLength(copy.funnel.stages.length);
+    copy.funnel.stages.forEach((stage, index) => {
+      expect(stages[index]).toHaveTextContent(stage.stage);
+      expect(stages[index]).toHaveTextContent(stage.text);
+      expect(stages[index]).toHaveTextContent(stage.fix);
+    });
+    expect(screen.getByText(copy.funnel.note)).toBeInTheDocument();
+  });
+
+  it("carries no counts or percentages", () => {
+    // A funnel is where invented numbers are most tempting and least defensible.
+    const { container } = render(<FunnelSection />);
+    expect(container.textContent).not.toMatch(/\d+\s?%|[₹]\s?\d/);
   });
 });
 
@@ -80,16 +101,12 @@ describe("SetupSection", () => {
 });
 
 describe("StepsSection", () => {
-  it("numbers the steps and ends on the approval note", () => {
+  it("numbers the steps and pairs them with a captioned photo", () => {
     render(<StepsSection />);
     const steps = screen.getAllByRole("listitem");
     expect(steps).toHaveLength(copy.steps.items.length);
     expect(steps[0]).toHaveTextContent("01");
     expect(screen.getByText(copy.steps.note)).toBeInTheDocument();
-  });
-
-  it("pairs the steps with a captioned photo of the setup call", () => {
-    render(<StepsSection />);
     expect(screen.getByRole("img", { name: copy.steps.photo.alt })).toHaveAttribute(
       "src",
       expect.stringContaining("ads-setup"),
@@ -128,6 +145,11 @@ describe("AdsFaqSection", () => {
     expect(items).toHaveLength(copy.faq.items.length);
     for (const item of items) expect(item.open).toBe(false);
     for (const { q } of copy.faq.items) expect(screen.getByText(q)).toBeInTheDocument();
+  });
+
+  it("refuses to promise a number of leads", () => {
+    render(<AdsFaqSection />);
+    expect(screen.getByText(/No, and be careful with anyone who does/)).toBeInTheDocument();
   });
 });
 
