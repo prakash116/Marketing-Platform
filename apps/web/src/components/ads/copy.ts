@@ -1,0 +1,162 @@
+/**
+ * Every user-facing string on `/features/ads`. English for now; Hindi later.
+ *
+ * Same promise as the WhatsApp and social pages: we do the work, the account
+ * stays the customer's. Ads add one more thing a business worries about — the
+ * money — so say plainly that Meta and Google charge their card directly and
+ * that we never hold a budget.
+ *
+ * Describe only what we do today. No invented result numbers: a page that
+ * promises leads per rupee is a page we cannot stand behind.
+ */
+export const adsCopy = {
+  metaTitle: "Meta and Google ads, set up and managed · Aurevia",
+  metaDescription:
+    "We set your ads up end to end — ad account, tracking, audiences, creatives and campaigns on Meta and Google — and run them for you. The ad account and the budget stay in your name.",
+
+  hero: {
+    eyebrow: "Meta + Google ads",
+    title: "Ads that are set up properly",
+    accent: "set up properly",
+    intro:
+      "Most small-business ads fail before anyone sees them — no tracking, the wrong area, one tired creative. We set the whole thing up in your own ad account and run it for you.",
+    pills: [
+      "Your ad account, your card",
+      "Meta and Google",
+      "Tracking from day one",
+      "Leads straight to WhatsApp",
+    ],
+    primary: "Start free",
+    secondary: "See what we set up",
+  },
+
+  preview: {
+    label: "Example of a campaign set up in a business's own ad account",
+    eyebrow: "Campaign setup",
+    business: "Gupta Dental · Rohini",
+    rowsLabel: "Ready before anything goes live",
+    rows: [
+      { name: "Ad account", detail: "In your business name" },
+      { name: "Conversion tracking", detail: "Pixel and Google tag firing" },
+      { name: "Audiences", detail: "Rohini + 6 km, Hindi and English" },
+      { name: "Creatives", detail: "6 images, 2 short videos" },
+    ],
+    leadLabel: "New enquiry",
+    leadText: "Asked about braces — sent to your WhatsApp",
+    badge: "Built in your account, not ours",
+  },
+
+  ownership: {
+    eyebrow: "Ownership",
+    title: "The ad account stays yours",
+    accent: "stays yours",
+    subtitle:
+      "We are added as a partner on your ad account. The account, the page, the pixel and the spend history all stay in your business name.",
+    items: [
+      {
+        title: "Your card pays Meta and Google",
+        text: "The budget is billed by Meta and Google straight to your own card. We never hold it, never top it up and never take a cut of it.",
+      },
+      {
+        title: "Your pixel, your data",
+        text: "The tracking we install sits on your website and feeds your ad account. Everything it has learned about your customers stays with you.",
+      },
+      {
+        title: "Access you can take back",
+        text: "Partner access is granted through Meta Business Manager and Google Ads, so we never see your password. Remove it any time and the campaigns stay where they are.",
+      },
+    ],
+  },
+
+  setup: {
+    eyebrow: "What we set up",
+    title: "Everything that has to be right before a rupee is spent",
+    accent: "before a rupee is spent",
+    subtitle: "This is the part most businesses skip, and it is the reason their ads never work.",
+    items: [
+      {
+        title: "Ad account and billing",
+        text: "Business Manager and Google Ads opened or cleaned up in your name, with your card on file and the right people given access.",
+      },
+      {
+        title: "Conversion tracking",
+        text: "Meta pixel and Google tag installed and tested, so a call, a form or a WhatsApp message is counted — not just clicks.",
+      },
+      {
+        title: "Audiences for your area",
+        text: "Your locality and the pin codes around it, the languages your customers actually search in, and the people who already visited your site.",
+      },
+      {
+        title: "Creatives and ad copy",
+        text: "Images, short videos, headlines and offers written in Hindi, English or Hinglish — several versions, so one tired ad is never the whole campaign.",
+      },
+      {
+        title: "Campaigns on both platforms",
+        text: "Meta for people who were not looking for you yet, Google for the ones already searching. Structured so the two do not bid against each other.",
+      },
+      {
+        title: "Where the enquiry lands",
+        text: "A form, a call button or a WhatsApp message — pointed at the place you will actually answer, with the lead's details attached.",
+      },
+    ],
+  },
+
+  steps: {
+    eyebrow: "How it starts",
+    title: "From no ads to a campaign you approved",
+    accent: "you approved",
+    subtitle: "The first campaign takes the longest, because that is when we learn your business.",
+    items: [
+      {
+        title: "Goal call",
+        text: "What you sell, what one new customer is worth to you and what you want more of — enquiries, bookings or walk-ins. We agree a monthly budget you are comfortable with.",
+      },
+      {
+        title: "Access and tracking",
+        text: "You add us as a partner on your ad accounts through Meta's and Google's own settings. We install the pixel and the tag and test that a real enquiry is counted.",
+      },
+      {
+        title: "First campaign, your approval",
+        text: "We build the audiences, write the ads and design the creatives, then show you everything. Nothing goes live until you say yes.",
+      },
+      {
+        title: "Live, then adjusted",
+        text: "We watch what is working, turn off what is not and bring you a monthly read in plain words — what ran, what came in and what we are changing.",
+      },
+    ],
+    note: "Nothing goes live without your approval, and Meta and Google charge the budget to your own card.",
+  },
+
+  faq: {
+    eyebrow: "Questions",
+    title: "What businesses ask us first",
+    accent: "ask us first",
+    subtitle: "The honest answers, including the ones about money.",
+    items: [
+      {
+        q: "Whose ad account is it?",
+        a: "Yours. We open it in your business name or take partner access on the one you already have. If you stop working with us, the account, the pixel and the whole spend history stay with you.",
+      },
+      {
+        q: "Do you take the ad budget from us?",
+        a: "No. Meta and Google bill your own card directly for whatever the ads spend. We never hold your budget and we do not take a percentage of it.",
+      },
+      {
+        q: "How much should we spend?",
+        a: "We work it out on the goal call from what one new customer is worth to you and the area you want to cover. You set the monthly limit and you can change it whenever you like.",
+      },
+      {
+        q: "Can you promise how many leads we will get?",
+        a: "No, and be careful with anyone who does. What we can promise is that the tracking is correct, so after the first month you can see exactly what the ads brought in and decide from real numbers.",
+      },
+      {
+        q: "Do we have to give you our password?",
+        a: "Never. Meta Business Manager and Google Ads both have partner access built in. You grant it from your own account and you can remove it in a few clicks.",
+      },
+      {
+        q: "We already ran ads and they did not work. Now what?",
+        a: "We audit what is there first — most of the time the tracking was never installed, so nobody could tell which ads worked. We fix that before spending anything new.",
+      },
+    ],
+  },
+} as const;
