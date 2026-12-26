@@ -4,7 +4,13 @@ import { describe, expect, it } from "vitest";
 import { adsJsonLd } from "@/app/(marketing)/features/ads/seo";
 
 import { AdsHero } from "./ads-hero";
-import { AdsFaqSection, OwnershipSection, SetupSection, StepsSection } from "./ads-sections";
+import {
+  AdsFaqSection,
+  OwnershipSection,
+  PracticeSection,
+  SetupSection,
+  StepsSection,
+} from "./ads-sections";
 import { CampaignPreview } from "./campaign-preview";
 import { adsCopy as copy } from "./copy";
 
@@ -80,6 +86,38 @@ describe("StepsSection", () => {
     expect(steps).toHaveLength(copy.steps.items.length);
     expect(steps[0]).toHaveTextContent("01");
     expect(screen.getByText(copy.steps.note)).toBeInTheDocument();
+  });
+
+  it("pairs the steps with a captioned photo of the setup call", () => {
+    render(<StepsSection />);
+    expect(screen.getByRole("img", { name: copy.steps.photo.alt })).toHaveAttribute(
+      "src",
+      expect.stringContaining("ads-setup"),
+    );
+    expect(screen.getByText(copy.steps.photo.caption)).toBeInTheDocument();
+  });
+});
+
+describe("PracticeSection", () => {
+  it("shows both photographs with their own alt text and caption", () => {
+    render(<PracticeSection />);
+    const cards = screen.getAllByRole("listitem");
+    expect(cards).toHaveLength(copy.practice.items.length);
+    copy.practice.items.forEach((item, index) => {
+      // Each photo carries its own description: they are content, not decoration.
+      expect(within(cards[index]!).getByRole("img", { name: item.alt })).toBeInTheDocument();
+      expect(cards[index]).toHaveTextContent(item.title);
+      expect(cards[index]).toHaveTextContent(item.text);
+    });
+  });
+
+  it("gives the two cards different photographs", () => {
+    render(<PracticeSection />);
+    const sources = screen
+      .getAllByRole("img")
+      .map((img) => img.getAttribute("src") ?? "")
+      .map((src) => src.replace(/^.*(ads-[a-z]+)\.webp.*$/, "$1"));
+    expect(new Set(sources).size).toBe(sources.length);
   });
 });
 

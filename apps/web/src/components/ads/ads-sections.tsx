@@ -13,6 +13,7 @@ import {
   Unlock,
   Workflow,
 } from "lucide-react";
+import Image from "next/image";
 
 import { AccentTitle } from "@/components/landing/accent-title";
 import { Reveal } from "@/components/motion/reveal";
@@ -203,33 +204,46 @@ export function StepsSection() {
           icon={Workflow}
         />
 
-        <Reveal
-          group
-          step={0.08}
-          role="list"
-          className="mx-auto mt-10 grid max-w-5xl gap-4 md:grid-cols-2"
-        >
-          {copy.steps.items.map((item, index) => (
-            <Reveal
-              key={item.title}
-              role="listitem"
-              className="flex h-full gap-4 rounded-2xl border border-white/80 bg-white/75 p-5 shadow-[0_10px_30px_-24px_rgb(15_23_42/0.5)] backdrop-blur-md dark:border-white/10 dark:bg-white/5"
-            >
-              <span
-                aria-hidden="true"
-                className="grid size-9 shrink-0 place-items-center rounded-xl bg-linear-to-br from-accent-500 to-violet-500 font-display text-[13px] font-extrabold text-white shadow-sm"
+        <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-12">
+          <Reveal className="lg:sticky lg:top-28 lg:self-start">
+            <div className="overflow-hidden rounded-3xl shadow-[0_24px_50px_-28px_rgb(15_23_42/0.6)] ring-1 ring-black/5 dark:ring-white/10">
+              <Image
+                src="/images/features/ads-setup.webp"
+                alt={copy.steps.photo.alt}
+                width={1448}
+                height={1086}
+                sizes="(min-width: 1024px) 380px, 100vw"
+                className="h-56 w-full object-cover sm:h-72 lg:h-80"
+              />
+            </div>
+            <p className="mt-4 text-[14.5px] leading-6 text-text-secondary">
+              {copy.steps.photo.caption}
+            </p>
+          </Reveal>
+
+          <Reveal group step={0.08} role="list" className="flex flex-col gap-3">
+            {copy.steps.items.map((item, index) => (
+              <Reveal
+                key={item.title}
+                role="listitem"
+                className="flex gap-4 rounded-2xl border border-white/80 bg-white/75 p-5 shadow-[0_10px_30px_-24px_rgb(15_23_42/0.5)] backdrop-blur-md dark:border-white/10 dark:bg-white/5"
               >
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <div className="min-w-0">
-                <h3 className="font-display text-[17px] leading-6 font-bold text-foreground">
-                  {item.title}
-                </h3>
-                <p className="mt-1.5 text-[14.5px] leading-6 text-text-secondary">{item.text}</p>
-              </div>
-            </Reveal>
-          ))}
-        </Reveal>
+                <span
+                  aria-hidden="true"
+                  className="grid size-9 shrink-0 place-items-center rounded-xl bg-linear-to-br from-accent-500 to-violet-500 font-display text-[13px] font-extrabold text-white shadow-sm"
+                >
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <div className="min-w-0">
+                  <h3 className="font-display text-[17px] leading-6 font-bold text-foreground">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1.5 text-[14.5px] leading-6 text-text-secondary">{item.text}</p>
+                </div>
+              </Reveal>
+            ))}
+          </Reveal>
+        </div>
 
         <Reveal className="mt-8 flex justify-center">
           <p className="inline-flex max-w-2xl items-start gap-3 rounded-2xl border border-info-border bg-info-soft px-4 py-3 text-[14px] leading-6 text-info-soft-foreground">
@@ -238,6 +252,57 @@ export function StepsSection() {
           </p>
         </Reveal>
       </div>
+    </section>
+  );
+}
+
+/** The two photos that follow the steps: the monthly read, and the walk-in it is for. */
+const PRACTICE_PHOTOS = [
+  "/images/features/ads-review.webp",
+  "/images/features/ads-walkin.webp",
+] as const;
+
+/** Two photographs of the months after launch, so the page is not all diagrams. */
+export function PracticeSection() {
+  return (
+    <section
+      aria-labelledby="ads-practice-title"
+      className="mx-auto max-w-400 px-4 pt-24 lg:w-[92%] lg:px-0 lg:pt-32"
+    >
+      <Heading
+        id="ads-practice-title"
+        eyebrow={copy.practice.eyebrow}
+        title={copy.practice.title}
+        accent={copy.practice.accent}
+        subtitle={copy.practice.subtitle}
+        icon={LineChart}
+      />
+      <Reveal group step={0.12} role="list" className="mt-10 grid gap-6 md:grid-cols-2">
+        {copy.practice.items.map((item, index) => (
+          <Reveal
+            key={item.title}
+            role="listitem"
+            className="group overflow-hidden rounded-3xl border border-border bg-card shadow-[0_18px_40px_-28px_rgb(15_23_42/0.4)]"
+          >
+            <div className="overflow-hidden">
+              <Image
+                src={PRACTICE_PHOTOS[index] ?? PRACTICE_PHOTOS[0]}
+                alt={item.alt}
+                width={1448}
+                height={1086}
+                sizes="(min-width: 768px) 46vw, 100vw"
+                className="h-56 w-full object-cover transition-transform duration-500 ease-expo group-hover:scale-[1.03] sm:h-72 lg:h-80"
+              />
+            </div>
+            <div className="p-6 sm:p-7">
+              <h3 className="font-display text-[20px] leading-7 font-extrabold tracking-tight text-foreground">
+                {item.title}
+              </h3>
+              <p className="mt-2 text-[15px] leading-7 text-text-secondary">{item.text}</p>
+            </div>
+          </Reveal>
+        ))}
+      </Reveal>
     </section>
   );
 }

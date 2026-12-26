@@ -4,6 +4,7 @@ import { AdsHero } from "@/components/ads/ads-hero";
 import {
   AdsFaqSection,
   OwnershipSection,
+  PracticeSection,
   SetupSection,
   StepsSection,
 } from "@/components/ads/ads-sections";
@@ -38,6 +39,7 @@ export default async function AdsFeaturePage() {
       <OwnershipSection />
       <SetupSection />
       <StepsSection />
+      <PracticeSection />
       <AdsFaqSection />
       <FinalCta />
     </main>

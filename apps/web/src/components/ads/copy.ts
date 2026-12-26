@@ -124,7 +124,31 @@ export const adsCopy = {
         text: "We watch what is working, turn off what is not and bring you a monthly read in plain words — what ran, what came in and what we are changing.",
       },
     ],
+    photo: {
+      alt: "A shop owner and a marketing consultant going through a campaign together on a laptop",
+      caption:
+        "The first campaign is built with you, at your counter, not sent over as a surprise.",
+    },
     note: "Nothing goes live without your approval, and Meta and Google charge the budget to your own card.",
+  },
+
+  practice: {
+    eyebrow: "In practice",
+    title: "What the work actually looks like",
+    accent: "actually looks like",
+    subtitle: "Two moments that are not a dashboard.",
+    items: [
+      {
+        alt: "Two colleagues at a desk going through printed performance charts together",
+        title: "The monthly read",
+        text: "We sit with what ran, what it cost and what came in, and write it up in plain words — so the next month is a decision, not a guess.",
+      },
+      {
+        alt: "Customers walking into a neighbourhood shop while the owner greets them",
+        title: "The part that matters",
+        text: "Clicks are not the point. The point is the person who walks in, calls, or messages because they saw you.",
+      },
+    ],
   },
 
   faq: {
