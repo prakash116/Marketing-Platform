@@ -1,21 +1,11 @@
-import {
-  CircleCheck,
-  ImageIcon,
-  KeyRound,
-  MessageCircle,
-  Smartphone,
-  Sparkles,
-  TrendingUp,
-} from "lucide-react";
+import { CircleCheck, KeyRound, Smartphone, Sparkles } from "lucide-react";
+import Image from "next/image";
 
 import { Logo } from "@/components/brand/logo";
-import { cn } from "@/lib/utils";
 
-import type { ReactNode } from "react";
+import { brandPanel } from "./copy";
 
 export type AuthVariant = "login" | "signup";
-
-const leadBars = [30, 42, 36, 55, 48, 70, 100];
 
 const steps = [
   { icon: Smartphone, label: "Your number" },
@@ -25,9 +15,8 @@ const steps = [
 
 /**
  * Left half of the auth screens, desktop (≥1024px) only. Purely decorative: a dark-to-violet
- * textured panel (matching the landing hero) with the product's real value (orders, posts,
- * ad results) on glass cards, the three-step login path and a testimonial. Cards slide in
- * one by one (120ms stagger), then float up/down 6px on a 4s loop.
+ * textured panel (matching the landing hero), the three-step login path and a photograph.
+ * No figures, no testimonials: nothing here promises a result.
  */
 export function BrandPanel({ variant }: { variant: AuthVariant }) {
   return (
@@ -67,11 +56,7 @@ export function BrandPanel({ variant }: { variant: AuthVariant }) {
               </span>
             </h2>
             <ul className="mt-4 space-y-2 text-[15px] text-white/85">
-              {[
-                "No card needed",
-                "Plans from ₹299/month",
-                "Help in Hindi + English on WhatsApp",
-              ].map((point) => (
+              {brandPanel.signupPoints.map((point) => (
                 <li key={point} className="flex items-center gap-2.5">
                   <CircleCheck className="size-4.5 shrink-0 text-emerald-300" aria-hidden="true" />
                   {point}
@@ -103,92 +88,22 @@ export function BrandPanel({ variant }: { variant: AuthVariant }) {
         ) : null}
       </div>
 
-      {/* Product cards: decorative, hidden from screen readers. */}
-      <div aria-hidden="true" className="relative mt-10 flex flex-1 flex-col gap-4">
-        <FloatingCard delay={0} className="w-72">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-emerald-400 to-teal-500 text-white shadow-md">
-            <MessageCircle className="size-4.5" />
-          </span>
-          <span>
-            <span className="block text-[13px] font-semibold text-slate-900">
-              New WhatsApp order
-            </span>
-            <span className="block text-[12px] text-slate-500">Ravi Gupta · ₹640 · 2 min ago</span>
-          </span>
-        </FloatingCard>
-
-        <FloatingCard delay={1} className="ml-24 w-80">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-pink-500 to-orange-400 text-white shadow-md">
-            <ImageIcon className="size-4.5" />
-          </span>
-          <span className="flex-1">
-            <span className="block text-[13px] font-semibold text-slate-900">
-              Post published to Instagram
-            </span>
-            <span className="block text-[12px] text-slate-500">1.2k reach · 86 likes</span>
-          </span>
-          <CircleCheck className="size-5 shrink-0 text-emerald-500" />
-        </FloatingCard>
-
-        <FloatingCard delay={2} className="ml-8 w-64 flex-col items-stretch gap-2">
-          <span className="text-[11px] font-medium text-slate-500">Ad results this week</span>
-          <span className="flex items-center gap-2">
-            <span className="font-display text-[22px] leading-7 font-extrabold text-slate-900">
-              +38% leads
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-pill bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
-              <TrendingUp className="size-3" />
-              38%
-            </span>
-          </span>
-          <span className="flex h-7 items-end gap-1">
-            {leadBars.map((height, index) => (
-              <span
-                key={index}
-                style={{ height: `${height}%` }}
-                className={cn(
-                  "w-3 rounded-sm",
-                  index === leadBars.length - 1
-                    ? "bg-linear-to-t from-accent-500 to-coral-500"
-                    : "bg-accent-100",
-                )}
-              />
-            ))}
-          </span>
-        </FloatingCard>
-      </div>
-
-      <figure className="relative mt-8 rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-md">
-        <blockquote className="font-display text-[18px] leading-7 font-semibold">
-          “Got 3× more orders in 2 months.”
-        </blockquote>
-        <div className="mt-3 flex items-end justify-between gap-4">
-          <figcaption className="flex items-center gap-2.5">
-            <span className="flex size-9 items-center justify-center rounded-full bg-linear-to-br from-coral-500 to-pink-500 text-[11px] font-bold text-white">
-              SS
-            </span>
-            <span>
-              <span className="block text-[13px] font-semibold">Sharma Sweets</span>
-              <span className="block text-[12px] text-white/70">Restaurant, Delhi</span>
-            </span>
-          </figcaption>
-          <p className="flex items-center gap-2 text-[12px] text-white/75">
-            <span className="flex -space-x-2">
-              {["RK", "AP", "MN"].map((initials, index) => (
-                <span
-                  key={initials}
-                  className={cn(
-                    "flex size-6 items-center justify-center rounded-full text-[9px] font-bold text-white ring-2 ring-[#2b2a6e]",
-                    ["bg-accent-500", "bg-sky-500", "bg-emerald-500"][index],
-                  )}
-                >
-                  {initials}
-                </span>
-              ))}
-            </span>
-            Trusted by 2,000+ businesses
-          </p>
+      <figure
+        className="relative mt-10 flex flex-1 animate-fade-up flex-col"
+        style={{ animationDelay: "200ms" }}
+      >
+        <div className="relative min-h-72 flex-1 overflow-hidden rounded-3xl border border-white/15 shadow-[0_24px_50px_-24px_rgb(2_6_23/0.6)]">
+          <Image
+            src="/images/auth/business.webp"
+            alt={brandPanel.photo.alt}
+            fill
+            sizes="(min-width: 1024px) 46vw, 0px"
+            className="object-cover object-top"
+          />
         </div>
+        <figcaption className="mt-4 text-[13.5px] leading-6 text-white/75">
+          {brandPanel.photo.caption}
+        </figcaption>
       </figure>
     </aside>
   );
@@ -217,31 +132,6 @@ function Backdrop() {
         ))}
       </svg>
       <div className="absolute inset-0 bg-noise opacity-[0.16] mix-blend-overlay" />
-    </div>
-  );
-}
-
-function FloatingCard({
-  delay,
-  className,
-  children,
-}: {
-  delay: number;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    // Outer: slide in (120ms stagger). Inner: float loop, offset per card.
-    <div className="animate-fade-up" style={{ animationDelay: `${200 + delay * 120}ms` }}>
-      <div
-        className={cn(
-          "flex animate-float items-center gap-3 rounded-2xl border border-white/60 bg-white/92 p-3.5 shadow-[0_24px_50px_-24px_rgb(2_6_23/0.6)] backdrop-blur",
-          className,
-        )}
-        style={{ animationDelay: `${delay * -1.3}s` }}
-      >
-        {children}
-      </div>
     </div>
   );
 }

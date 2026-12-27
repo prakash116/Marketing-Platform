@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import {
   IndustriesGrid,
   IndustriesIndexHero,
+  IndexPhoto,
   NotListedPanel,
   WhySection,
 } from "@/components/industries/industries-index";
@@ -32,6 +33,7 @@ export default async function IndustriesPage() {
       <RevealObserver />
       <IndustriesIndexHero />
       <IndustriesGrid />
+      <IndexPhoto />
       <WhySection />
       <NotListedPanel />
       <FinalCta />

@@ -17,6 +17,7 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 import { AccentTitle } from "@/components/landing/accent-title";
@@ -107,6 +108,23 @@ export function WhySection() {
             {copy.why.body.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
+          </Reveal>
+          <Reveal delay={0.15} className="mt-8">
+            <figure>
+              <div className="overflow-hidden rounded-3xl shadow-[0_24px_50px_-28px_rgb(15_23_42/0.6)] ring-1 ring-black/5 dark:ring-white/10">
+                <Image
+                  src="/images/about/street.webp"
+                  alt={copy.why.photo.alt}
+                  width={1536}
+                  height={1024}
+                  sizes="(min-width: 1024px) 42vw, 100vw"
+                  className="aspect-3/2 w-full object-cover"
+                />
+              </div>
+              <figcaption className="mt-3 text-[13.5px] leading-6 text-text-secondary">
+                {copy.why.photo.caption}
+              </figcaption>
+            </figure>
           </Reveal>
         </div>
         <Reveal group step={0.1} role="list" className="flex flex-col gap-4">
@@ -341,33 +359,48 @@ export function PrinciplesSection() {
               {copy.principles.body}
             </p>
           </div>
-          <ul className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
-            {copy.principles.facts.map((fact, index) => {
-              const Icon = FACT_ICONS[fact.key] ?? Globe2;
-              return (
-                <li
-                  key={fact.key}
-                  className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3.5 backdrop-blur-md"
-                >
-                  <span
-                    className={cn(
-                      "flex size-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br text-white shadow-md",
-                      TONES[index % TONES.length],
-                    )}
-                  >
-                    <Icon className="size-5" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <span className="block text-[11px] font-bold tracking-[0.14em] text-white/55 uppercase">
-                      {fact.label}
-                    </span>
-                    <span className="mt-0.5 block text-[16px] font-semibold">{fact.value}</span>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          <figure>
+            <div className="overflow-hidden rounded-3xl shadow-[0_30px_60px_-30px_rgb(0_0_0/0.8)] ring-1 ring-white/15">
+              <Image
+                src="/images/about/team.webp"
+                alt={copy.principles.photo.alt}
+                width={1536}
+                height={1024}
+                sizes="(min-width: 1024px) 42vw, 100vw"
+                className="aspect-3/2 w-full object-cover"
+              />
+            </div>
+            <figcaption className="mt-3 text-[13.5px] leading-6 text-white/70">
+              {copy.principles.photo.caption}
+            </figcaption>
+          </figure>
         </div>
+        <ul className="mt-10 grid gap-4 sm:grid-cols-3">
+          {copy.principles.facts.map((fact, index) => {
+            const Icon = FACT_ICONS[fact.key] ?? Globe2;
+            return (
+              <li
+                key={fact.key}
+                className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3.5 backdrop-blur-md"
+              >
+                <span
+                  className={cn(
+                    "flex size-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br text-white shadow-md",
+                    TONES[index % TONES.length],
+                  )}
+                >
+                  <Icon className="size-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <span className="block text-[11px] font-bold tracking-[0.14em] text-white/55 uppercase">
+                    {fact.label}
+                  </span>
+                  <span className="mt-0.5 block text-[16px] font-semibold">{fact.value}</span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       </Reveal>
     </section>
   );

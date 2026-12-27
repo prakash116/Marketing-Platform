@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { aboutJsonLd } from "@/app/(marketing)/about/seo";
 
 import { AboutHero, aboutStatTiles } from "./about-hero";
-import { AudiencesSection, ValuesSection, WhySection } from "./about-sections";
+import { AudiencesSection, PrinciplesSection, ValuesSection, WhySection } from "./about-sections";
 import { aboutCopy as copy } from "./copy";
 
 const stats = { creators: 120, businesses: 45, jobsPosted: 300, paidOutPaise: 99_999_900 };
@@ -42,6 +42,23 @@ describe("AboutHero", () => {
 });
 
 describe("about sections", () => {
+  it("shows the street and the team photographs with their captions", () => {
+    render(
+      <>
+        <WhySection />
+        <PrinciplesSection />
+      </>,
+    );
+    expect(
+      decodeURIComponent(
+        screen.getByRole("img", { name: copy.why.photo.alt }).getAttribute("src") ?? "",
+      ),
+    ).toContain("about/street");
+    expect(screen.getByText(copy.why.photo.caption)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: copy.principles.photo.alt })).toBeInTheDocument();
+    expect(screen.getByText(copy.principles.photo.caption)).toBeInTheDocument();
+  });
+
   it("render every value, shift and audience from copy with real links", () => {
     render(
       <>

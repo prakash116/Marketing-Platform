@@ -4,14 +4,15 @@ import { describe, expect, it } from "vitest";
 import { industryJsonLd } from "@/app/(marketing)/industries/[industry]/seo";
 
 import { IndustryArtefact } from "./artefacts";
-import { industriesCopy } from "./copy";
-import { INDUSTRY_LAYOUTS, INDUSTRY_PALETTES, INDUSTRY_SLUGS } from "./industries";
-import { IndustriesGrid } from "./industries-index";
+import { type IndustryCopy, industriesCopy } from "./copy";
+import { INDUSTRY_LAYOUTS, INDUSTRY_PALETTES, INDUSTRY_PHOTOS, INDUSTRY_SLUGS } from "./industries";
+import { IndexPhoto, IndustriesGrid } from "./industries-index";
 import { IndustryHero } from "./industry-hero";
 import {
   HonestyStrip,
   IndustryBody,
   IndustryFaqSection,
+  IndustryPhoto,
   OtherIndustries,
   PlaysSection,
   RhythmSection,
@@ -73,6 +74,20 @@ describe.each(INDUSTRY_SLUGS)("/industries/%s", (slug) => {
       "#industry-week-title",
     );
     for (const item of copy.hero.assurances) expect(screen.getByText(item)).toBeInTheDocument();
+  });
+
+  it("shows its photograph with a caption, or no band at all until one lands", () => {
+    const { container } = render(<IndustryPhoto slug={slug} />);
+    const src = INDUSTRY_PHOTOS[slug];
+    const { photo } = copy as IndustryCopy;
+    if (src && photo) {
+      expect(
+        decodeURIComponent(screen.getByRole("img", { name: photo.alt }).getAttribute("src") ?? ""),
+      ).toContain(src);
+      expect(screen.getByText(photo.caption)).toBeInTheDocument();
+    } else {
+      expect(container).toBeEmptyDOMElement();
+    }
   });
 
   it("labels its drawn artefact as a sample", () => {
@@ -151,5 +166,13 @@ describe("/industries", () => {
       .map((a) => a.getAttribute("href"))
       .filter((href) => href?.startsWith("/industries/"));
     expect(links).toEqual(INDUSTRY_SLUGS.map((s) => `/industries/${s}`));
+  });
+});
+
+describe("IndexPhoto", () => {
+  it("shows the six-trade flat-lay with its caption", () => {
+    render(<IndexPhoto />);
+    expect(screen.getByRole("img", { name: industriesCopy.index.photo.alt })).toBeInTheDocument();
+    expect(screen.getByText(industriesCopy.index.photo.caption)).toBeInTheDocument();
   });
 });

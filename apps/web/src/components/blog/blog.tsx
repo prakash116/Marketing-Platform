@@ -1,4 +1,5 @@
 import { ArrowRight, BookOpen, CalendarDays, Clock } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 import { AccentTitle } from "@/components/landing/accent-title";
@@ -10,6 +11,11 @@ import { cn } from "@/lib/utils";
 import { POST_SLUGS, type PostSection, type PostSlug, blogCopy as copy } from "./copy";
 
 const A = copy.article;
+
+/** One cover per guide, named after its slug under public/images/blog. */
+function cover(slug: PostSlug) {
+  return `/images/blog/${slug}.webp`;
+}
 
 const INK: Record<PostSlug, { chip: string; band: string }> = {
   "whatsapp-broadcast-people-do-not-block": {
@@ -109,13 +115,15 @@ export function BlogIndex() {
             href={asRoute(`/blog/${featured}`)}
             className="group mt-3 block overflow-hidden rounded-3xl border border-border bg-card transition hover:-translate-y-1 hover:shadow-[0_30px_50px_-30px_rgb(15_23_42/0.45)] focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:outline-none"
           >
-            <div
-              className={cn(
-                "flex h-56 items-end bg-linear-to-br p-6 text-white",
-                INK[featured].band,
-              )}
-            >
-              <p className="font-display text-[15px] font-semibold text-white/80">
+            <div className="relative h-56 sm:h-72">
+              <Image
+                src={cover(featured)}
+                alt={f.coverAlt}
+                fill
+                sizes="(min-width: 1024px) 55vw, 100vw"
+                className="object-cover transition-transform duration-500 ease-expo group-hover:scale-[1.03]"
+              />
+              <p className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 to-transparent p-6 pt-12 font-display text-[15px] font-semibold text-white/90">
                 {f.tags.join(" · ")}
               </p>
             </div>
@@ -146,13 +154,9 @@ export function BlogIndex() {
                     href={asRoute(`/blog/${slug}`)}
                     className="group flex gap-5 py-6 focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:outline-none"
                   >
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "mt-1 h-16 w-1.5 shrink-0 rounded-full bg-linear-to-b",
-                        INK[slug].band,
-                      )}
-                    />
+                    <span className="relative mt-1 h-20 w-28 shrink-0 overflow-hidden rounded-xl">
+                      <Image src={cover(slug)} alt="" fill sizes="112px" className="object-cover" />
+                    </span>
                     <span className="min-w-0">
                       <span
                         className={cn(
@@ -243,6 +247,18 @@ export function BlogArticle({ slug }: { slug: PostSlug }) {
         className={cn("mx-auto mt-10 h-1.5 w-24 rounded-full bg-linear-to-r", INK[slug].band)}
         aria-hidden="true"
       />
+
+      <figure className="mx-auto mt-10 max-w-5xl overflow-hidden rounded-3xl border border-border">
+        <Image
+          src={cover(slug)}
+          alt={p.coverAlt}
+          width={1536}
+          height={1024}
+          sizes="(min-width: 1024px) 64rem, 100vw"
+          className="aspect-2/1 w-full object-cover"
+          preload
+        />
+      </figure>
 
       <div className="mx-auto mt-12 grid max-w-5xl gap-12 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-16">
         <nav aria-label={A.tocLabel} className="lg:sticky lg:top-28 lg:self-start">

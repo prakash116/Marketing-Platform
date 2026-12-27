@@ -45,6 +45,8 @@ export interface IndustryCopy {
   };
   /** Accessible name of the 3D object in the hero. */
   sceneLabel: string;
+  /** The photograph under the hero. Left out until the trade has one. */
+  photo?: { alt: string; caption: string };
   week: {
     eyebrow: string;
     title: string;
@@ -112,6 +114,11 @@ export const industriesCopy = {
   /** `/industries` */
   index: {
     metaTitle: "Marketing by industry · Aurevia",
+    photo: {
+      alt: "Overhead view of a wooden counter: a steel thali, hairdressing scissors and a comb, a ribboned gift box, a stethoscope, a dumbbell and a stack of notebooks around one phone with an empty chat open",
+      caption:
+        "Six trades, one phone. The message each one needs to send is different; the number it goes from is always yours.",
+    },
     metaDescription:
       "How Aurevia runs WhatsApp, posts, ads and the Google profile for restaurants, salons, retail shops, clinics, gyms and coaching centres. One page per trade, written around its own week.",
     hero: {
@@ -172,6 +179,11 @@ export const industriesCopy = {
         ],
       },
       sceneLabel: "A slowly turning thali: a steel plate with four small bowls",
+      photo: {
+        alt: "A family restaurant on a weekday evening, half the tables empty, the owner reading his phone at the counter while a waiter folds napkins",
+        caption:
+          "Six on a Tuesday. The people who would fill these tables already have this number saved.",
+      },
       week: {
         eyebrow: "A restaurant's week",
         title: "Quiet nights are predictable. So is the fix.",
@@ -316,6 +328,10 @@ export const industriesCopy = {
         ],
       },
       sceneLabel: "A vanity mirror ringed with warm bulbs, slowly turning",
+      photo: {
+        alt: "A neighbourhood salon mid-morning: the owner writing in a paper appointment diary at reception, one client under a blow-dry, two chairs empty",
+        caption: "The diary knows who is due back in six weeks. Nobody has time to ring them.",
+      },
       week: {
         eyebrow: "A salon's week",
         title: "The appointment book fills itself when the reminders go out",
@@ -462,6 +478,11 @@ export const industriesCopy = {
         ],
       },
       sceneLabel: "A stack of three gift boxes tied with ribbon, slowly turning",
+      photo: {
+        alt: "A garment and gift shop stacked high with festive stock, the owner on a stool typing a WhatsApp message while a customer browses behind him",
+        caption:
+          "Festive stock in, and one person typing the same message to two hundred regulars.",
+      },
       week: {
         eyebrow: "A sale week",
         title: "The week before a festival, hour by hour",

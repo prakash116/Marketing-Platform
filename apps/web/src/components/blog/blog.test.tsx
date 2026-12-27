@@ -54,4 +54,24 @@ describe("blog", () => {
     });
     expect(blogIndexJsonLd("https://x.test").blogPost).toHaveLength(4);
   });
+
+  it("gives every guide a cover named after its slug, on the index and on the article", () => {
+    const index = render(<BlogIndex />);
+    const [featured] = POSTS_BY_DATE;
+    expect(
+      decodeURIComponent(
+        screen.getByRole("img", { name: copy.posts[featured!].coverAlt }).getAttribute("src") ?? "",
+      ),
+    ).toContain(`/images/blog/${featured}.webp`);
+    index.unmount();
+    for (const slug of POST_SLUGS) {
+      const { unmount } = render(<BlogArticle slug={slug} />);
+      expect(
+        decodeURIComponent(
+          screen.getByRole("img", { name: copy.posts[slug].coverAlt }).getAttribute("src") ?? "",
+        ),
+      ).toContain(`/images/blog/${slug}.webp`);
+      unmount();
+    }
+  });
 });

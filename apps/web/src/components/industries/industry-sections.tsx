@@ -1,4 +1,5 @@
 import { ArrowRight, ArrowUpRight, Plus, ShieldCheck } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 import { AccentTitle } from "@/components/landing/accent-title";
@@ -6,11 +7,12 @@ import { Reveal } from "@/components/motion/reveal";
 import { cn } from "@/lib/utils";
 
 import { IndustryArtefact } from "./artefacts";
-import { SHARED, industriesCopy } from "./copy";
+import { type IndustryCopy, SHARED, industriesCopy } from "./copy";
 import {
   INDUSTRY_ICONS,
   INDUSTRY_LAYOUTS,
   INDUSTRY_PALETTES,
+  INDUSTRY_PHOTOS,
   INDUSTRY_SLUGS,
   type IndustrySlug,
   type SectionKey,
@@ -1143,6 +1145,35 @@ export function OtherIndustries({ current }: { current: IndustrySlug }) {
 }
 
 /** Renders the page's sections in the order its layout lists them. */
+/** A photograph between the hero and the first section. Nothing renders for a trade without one yet. */
+export function IndustryPhoto({ slug }: { slug: IndustrySlug }) {
+  const src = INDUSTRY_PHOTOS[slug];
+  // `satisfies` keeps each trade's literal type, so widen to the interface for the optional field.
+  const photo = (industriesCopy.industries[slug] as IndustryCopy).photo;
+  if (!src || !photo) return null;
+  const palette = INDUSTRY_PALETTES[slug];
+  return (
+    <div className="mx-auto max-w-400 px-4 pt-16 lg:w-[92%] lg:px-0 lg:pt-20">
+      <Reveal variant="scale">
+        <figure className="overflow-hidden rounded-3xl border border-border bg-card">
+          <Image
+            src={src}
+            alt={photo.alt}
+            width={1536}
+            height={1024}
+            sizes="(min-width: 1024px) 92vw, 100vw"
+            className="aspect-4/3 w-full object-cover sm:aspect-21/9"
+          />
+          <figcaption className="flex items-center gap-3 px-5 py-4 text-[14px] leading-6 text-text-secondary">
+            <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", palette.dot)} />
+            {photo.caption}
+          </figcaption>
+        </figure>
+      </Reveal>
+    </div>
+  );
+}
+
 export function IndustryBody({ slug }: { slug: IndustrySlug }) {
   const map: Record<SectionKey, ReactNode> = {
     week: <WeekSection key="week" slug={slug} />,
@@ -1152,5 +1183,10 @@ export function IndustryBody({ slug }: { slug: IndustrySlug }) {
     faq: <IndustryFaqSection key="faq" slug={slug} />,
     others: <OtherIndustries key="others" current={slug} />,
   };
-  return <>{INDUSTRY_LAYOUTS[slug].order.map((key) => map[key])}</>;
+  return (
+    <>
+      <IndustryPhoto slug={slug} />
+      {INDUSTRY_LAYOUTS[slug].order.map((key) => map[key])}
+    </>
+  );
 }
