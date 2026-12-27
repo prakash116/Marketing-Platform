@@ -137,3 +137,81 @@ export const INDUSTRY_PALETTES: Record<IndustrySlug, IndustryPalette> = {
     glow: "bg-emerald-300/50",
   },
 };
+
+/** The sections a page can be built from, in the order that page lists them. */
+export type SectionKey = "week" | "plays" | "rhythm" | "honesty" | "faq" | "others";
+
+export interface IndustryLayout {
+  order: readonly SectionKey[];
+  /** How the week's five moments are drawn. */
+  week: "chat" | "book" | "strip" | "roster" | "board" | "timetable";
+  /** How the four plays are drawn. */
+  plays: "menu" | "split" | "catalogue" | "list" | "tiles" | "flashcards";
+  /** How the rhythm stages are drawn. */
+  rhythm: "seasons" | "chain" | "months" | "stepper" | "sets" | "notebook";
+  honesty: "panel" | "rules" | "bar";
+  faqColumns: 1 | 2;
+  /** Which section carries the drawn artefact (the hero carries the 3D object). */
+  artefactIn: SectionKey;
+}
+
+/**
+ * No two pages share a section order or a renderer triple. The spine is the
+ * same information; the page you land on is not the same page.
+ */
+export const INDUSTRY_LAYOUTS: Record<IndustrySlug, IndustryLayout> = {
+  restaurants: {
+    order: ["week", "plays", "rhythm", "faq", "honesty", "others"],
+    week: "chat",
+    plays: "menu",
+    rhythm: "seasons",
+    honesty: "bar",
+    faqColumns: 1,
+    artefactIn: "week",
+  },
+  salons: {
+    order: ["week", "rhythm", "plays", "honesty", "faq", "others"],
+    week: "book",
+    plays: "split",
+    rhythm: "chain",
+    honesty: "panel",
+    faqColumns: 2,
+    artefactIn: "week",
+  },
+  retail: {
+    order: ["rhythm", "plays", "week", "faq", "honesty", "others"],
+    week: "strip",
+    plays: "catalogue",
+    rhythm: "months",
+    honesty: "bar",
+    faqColumns: 2,
+    artefactIn: "plays",
+  },
+  clinics: {
+    order: ["honesty", "rhythm", "week", "plays", "faq", "others"],
+    week: "roster",
+    plays: "list",
+    rhythm: "stepper",
+    honesty: "rules",
+    faqColumns: 1,
+    artefactIn: "rhythm",
+  },
+  gyms: {
+    order: ["rhythm", "week", "plays", "faq", "honesty", "others"],
+    week: "board",
+    plays: "tiles",
+    rhythm: "sets",
+    honesty: "panel",
+    faqColumns: 2,
+    artefactIn: "rhythm",
+  },
+  coaching: {
+    order: ["week", "plays", "rhythm", "honesty", "faq", "others"],
+    week: "timetable",
+    plays: "flashcards",
+    rhythm: "notebook",
+    honesty: "rules",
+    faqColumns: 2,
+    artefactIn: "week",
+  },
+};

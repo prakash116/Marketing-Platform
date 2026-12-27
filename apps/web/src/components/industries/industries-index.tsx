@@ -6,15 +6,16 @@ import { Reveal } from "@/components/motion/reveal";
 import { authLinks } from "@/components/site-header/nav-config";
 import { cn } from "@/lib/utils";
 
-import { INDEX, industriesCopy } from "./copy";
+import { INDEX, SHARED, industriesCopy } from "./copy";
 import { INDUSTRY_ICONS, INDUSTRY_PALETTES, INDUSTRY_SLUGS } from "./industries";
+import { IndustryScene } from "./industry-scene";
 
 import type { Route } from "next";
 
 /** Top of /industries: a plain headline over a six-colour tile wall. */
 export function IndustriesIndexHero() {
   return (
-    <section className="mx-auto max-w-400 px-4 pt-12 sm:pt-16 lg:w-[92%] lg:px-0 lg:pt-20">
+    <section className="mx-auto grid max-w-400 gap-10 px-4 pt-12 sm:pt-16 lg:w-[92%] lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-center lg:px-0 lg:pt-20">
       <div className="max-w-3xl">
         <p className="inline-flex items-center gap-2 rounded-pill border border-accent-200 bg-accent-50 px-3 py-1 text-[12px] font-bold tracking-wider text-accent-700 uppercase dark:border-white/10 dark:bg-white/5 dark:text-accent-300">
           {INDEX.hero.eyebrow}
@@ -44,6 +45,11 @@ export function IndustriesIndexHero() {
           </Link>
         </div>
       </div>
+      <IndustryScene
+        kind="index"
+        label={SHARED.indexSceneLabel}
+        className="mx-auto max-w-sm lg:max-w-none"
+      />
     </section>
   );
 }

@@ -3,14 +3,7 @@ import { notFound } from "next/navigation";
 
 import { INDUSTRY_SLUGS, isIndustrySlug } from "@/components/industries/industries";
 import { IndustryHero } from "@/components/industries/industry-hero";
-import {
-  HonestyStrip,
-  IndustryFaqSection,
-  OtherIndustries,
-  PlaysSection,
-  RhythmSection,
-  WeekSection,
-} from "@/components/industries/industry-sections";
+import { IndustryBody } from "@/components/industries/industry-sections";
 import { FinalCta } from "@/components/landing/final-cta";
 import { RevealObserver } from "@/components/motion/reveal-observer";
 
@@ -35,10 +28,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /**
  * `/industries/<slug>` — one page per trade from the header's Industries menu.
  *
- * Same spine on every page, in the order a customer meets it: the hero's
- * artefact, the week, what we run, the rhythm (a calendar, a visit or a
- * journey, depending on the trade), what we will not do, the questions.
- * Each page's shell, palette and drawn object are its own.
+ * The same information on every page — the week, what we run, the rhythm,
+ * what we will not do, the questions — but INDUSTRY_LAYOUTS gives each trade
+ * its own section order and its own renderer for each, its own hero shell
+ * and palette, a 3D object in the hero and a drawn artefact further down.
  */
 export default async function IndustryPage({ params }: Props) {
   const { industry } = await params;
@@ -55,12 +48,7 @@ export default async function IndustryPage({ params }: Props) {
       />
       <RevealObserver />
       <IndustryHero slug={industry} />
-      <WeekSection slug={industry} />
-      <PlaysSection slug={industry} />
-      <RhythmSection slug={industry} />
-      <HonestyStrip slug={industry} />
-      <IndustryFaqSection slug={industry} />
-      <OtherIndustries current={industry} />
+      <IndustryBody slug={industry} />
       <FinalCta />
     </main>
   );

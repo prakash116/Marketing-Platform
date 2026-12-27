@@ -5,15 +5,16 @@ import { AccentTitle } from "@/components/landing/accent-title";
 import { authLinks } from "@/components/site-header/nav-config";
 import { cn } from "@/lib/utils";
 
-import { IndustryArtefact } from "./artefacts";
 import { industriesCopy } from "./copy";
 import { INDUSTRY_ICONS, INDUSTRY_PALETTES, type IndustrySlug } from "./industries";
+import { IndustryScene } from "./industry-scene";
 
 /**
  * Three hero shells, so the six pages do not open the same way:
- *  - dark: an ink panel with the artefact lit on the right (restaurants, gyms)
- *  - light: a pale split with the artefact on the left (salons, clinics)
- *  - band: a full-width tinted band the artefact hangs below (retail, coaching)
+ *  - dark: an ink panel with the 3D object lit on the right (restaurants, gyms)
+ *  - light: a pale split with the 3D object on the left (salons, clinics)
+ *  - band: a full-width tinted band with the object beside the text (retail, coaching)
+ * The drawn artefact moves down into whichever section the layout gives it to.
  */
 export function IndustryHero({ slug }: { slug: IndustrySlug }) {
   const copy = industriesCopy.industries[slug].hero;
@@ -101,7 +102,7 @@ export function IndustryHero({ slug }: { slug: IndustrySlug }) {
       <section className="relative">
         <div
           className={cn(
-            "relative isolate overflow-hidden bg-linear-to-br pb-28 lg:pb-40",
+            "relative isolate overflow-hidden bg-linear-to-br pb-12 lg:pb-16",
             palette.wash,
             "dark:from-slate-900 dark:to-slate-950",
           )}
@@ -110,8 +111,12 @@ export function IndustryHero({ slug }: { slug: IndustrySlug }) {
           <div className="relative mx-auto grid max-w-400 gap-12 px-4 pt-12 sm:pt-16 lg:w-[92%] lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-start lg:gap-16 lg:px-0 lg:pt-20">
             {text}
             {/* Hangs over the band's bottom edge on desktop; stacks below the text on mobile. */}
-            <div className="mx-auto w-full max-w-2xl lg:translate-y-24">
-              <IndustryArtefact slug={slug} />
+            <div className="mx-auto w-full max-w-md lg:translate-y-6">
+              <IndustryScene
+                kind={slug}
+                label={industriesCopy.industries[slug].sceneLabel}
+                className="mx-auto max-w-md lg:max-w-none"
+              />
             </div>
           </div>
         </div>
@@ -136,8 +141,24 @@ export function IndustryHero({ slug }: { slug: IndustrySlug }) {
               : "lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]",
           )}
         >
-          {dark ? text : <IndustryArtefact slug={slug} />}
-          {dark ? <IndustryArtefact slug={slug} /> : text}
+          {dark ? (
+            text
+          ) : (
+            <IndustryScene
+              kind={slug}
+              label={industriesCopy.industries[slug].sceneLabel}
+              className="mx-auto max-w-md lg:max-w-none"
+            />
+          )}
+          {dark ? (
+            <IndustryScene
+              kind={slug}
+              label={industriesCopy.industries[slug].sceneLabel}
+              className="mx-auto max-w-md lg:max-w-none"
+            />
+          ) : (
+            text
+          )}
         </div>
       </div>
     </section>

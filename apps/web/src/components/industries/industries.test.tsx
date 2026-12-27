@@ -5,11 +5,12 @@ import { industryJsonLd } from "@/app/(marketing)/industries/[industry]/seo";
 
 import { IndustryArtefact } from "./artefacts";
 import { industriesCopy } from "./copy";
-import { INDUSTRY_PALETTES, INDUSTRY_SLUGS } from "./industries";
+import { INDUSTRY_LAYOUTS, INDUSTRY_PALETTES, INDUSTRY_SLUGS } from "./industries";
 import { IndustriesGrid } from "./industries-index";
 import { IndustryHero } from "./industry-hero";
 import {
   HonestyStrip,
+  IndustryBody,
   IndustryFaqSection,
   OtherIndustries,
   PlaysSection,
@@ -36,9 +37,24 @@ describe("industry copy", () => {
     expect(shells).toEqual(new Set(["dark", "light", "band"]));
   });
 
-  it("uses all three rhythm shapes", () => {
-    const kinds = new Set(INDUSTRY_SLUGS.map((s) => industriesCopy.industries[s].rhythm.kind));
-    expect(kinds).toEqual(new Set(["calendar", "flow", "journey"]));
+  it("gives every page its own section order and its own renderers", () => {
+    const orders = new Set(INDUSTRY_SLUGS.map((s) => INDUSTRY_LAYOUTS[s].order.join(">")));
+    expect(orders.size).toBe(INDUSTRY_SLUGS.length);
+    for (const key of ["week", "plays", "rhythm"] as const) {
+      const used = new Set(INDUSTRY_SLUGS.map((s) => INDUSTRY_LAYOUTS[s][key]));
+      expect(used.size, key).toBe(INDUSTRY_SLUGS.length);
+    }
+    for (const s of INDUSTRY_SLUGS) {
+      expect(INDUSTRY_LAYOUTS[s].order).toContain(INDUSTRY_LAYOUTS[s].artefactIn);
+      expect([...INDUSTRY_LAYOUTS[s].order].sort()).toEqual([
+        "faq",
+        "honesty",
+        "others",
+        "plays",
+        "rhythm",
+        "week",
+      ]);
+    }
   });
 });
 
@@ -67,16 +83,24 @@ describe.each(INDUSTRY_SLUGS)("/industries/%s", (slug) => {
   });
 
   it("renders the week as five moments with a channel each", () => {
-    render(<WeekSection slug={slug} />);
-    const items = screen.getAllByRole("listitem");
-    expect(items).toHaveLength(copy.week.moments.length);
+    const { container } = render(<WeekSection slug={slug} />);
+    // Scope to the week itself: the artefact beside it has lists of its own.
+    const body = within(container.querySelector("[data-reveal-group]") as HTMLElement);
+    // The roster is a real table; every other shape marks each moment as a list item.
+    if (INDUSTRY_LAYOUTS[slug].week === "roster") {
+      expect(body.getAllByRole("row")).toHaveLength(copy.week.moments.length + 1);
+    } else {
+      expect(body.getAllByRole("listitem")).toHaveLength(copy.week.moments.length);
+    }
     for (const m of copy.week.moments) expect(screen.getByText(m.what)).toBeInTheDocument();
   });
 
   it("shows four plays, each with its sample message", () => {
     render(<PlaysSection slug={slug} />);
     expect(screen.getAllByRole("article")).toHaveLength(copy.plays.items.length);
-    for (const p of copy.plays.items) expect(screen.getByText(p.sample)).toBeInTheDocument();
+    for (const p of copy.plays.items) {
+      expect(screen.getByText(p.sample, { exact: false })).toBeInTheDocument();
+    }
   });
 
   it("renders every rhythm stage in order", () => {
@@ -99,6 +123,14 @@ describe.each(INDUSTRY_SLUGS)("/industries/%s", (slug) => {
     const faq = ld.find((e) => e["@type"] === "FAQPage") as { mainEntity: unknown[] };
     expect(faq.mainEntity).toHaveLength(copy.faq.items.length);
     expect(ld[0]).toMatchObject({ "@type": "Service", serviceType: copy.serviceType });
+  });
+
+  it("renders its sections in the layout's order", () => {
+    const { container } = render(<IndustryBody slug={slug} />);
+    const ids = Array.from(container.querySelectorAll("section[aria-labelledby]")).map((s) =>
+      s.getAttribute("aria-labelledby")?.replace("industry-", "").replace("-title", ""),
+    );
+    expect(ids).toEqual([...INDUSTRY_LAYOUTS[slug].order]);
   });
 
   it("links to the other five industries and not to itself", () => {

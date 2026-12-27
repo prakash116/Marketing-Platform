@@ -43,6 +43,8 @@ export interface IndustryCopy {
     secondary: string;
     assurances: readonly string[];
   };
+  /** Accessible name of the 3D object in the hero. */
+  sceneLabel: string;
   week: {
     eyebrow: string;
     title: string;
@@ -91,6 +93,13 @@ export const industriesCopy = {
     othersSubtitle: "Each page is written for one kind of shop. Pick yours.",
     othersAll: "All industries",
     featuresLabel: "The tools behind this page",
+    indexSceneLabel: "Six coloured shapes, one per industry, turning in a ring",
+    timeLabel: "Time",
+    whatLabel: "What goes out",
+    openSlot: "Open",
+    menuHeading: "What we run, as a menu",
+    boardHeading: "This week's board",
+    timetableDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     features: [
       { label: "WhatsApp", href: "/features/whatsapp" },
       { label: "Social posts", href: "/features/social" },
@@ -162,6 +171,7 @@ export const industriesCopy = {
           "Real reviews only",
         ],
       },
+      sceneLabel: "A slowly turning thali: a steel plate with four small bowls",
       week: {
         eyebrow: "A restaurant's week",
         title: "Quiet nights are predictable. So is the fix.",
@@ -305,6 +315,7 @@ export const industriesCopy = {
           "No fake reviews, ever",
         ],
       },
+      sceneLabel: "A vanity mirror ringed with warm bulbs, slowly turning",
       week: {
         eyebrow: "A salon's week",
         title: "The appointment book fills itself when the reminders go out",
@@ -450,6 +461,7 @@ export const industriesCopy = {
           "Prices never changed without you",
         ],
       },
+      sceneLabel: "A stack of three gift boxes tied with ribbon, slowly turning",
       week: {
         eyebrow: "A sale week",
         title: "The week before a festival, hour by hour",
@@ -597,6 +609,7 @@ export const industriesCopy = {
           "No fake reviews, ever",
         ],
       },
+      sceneLabel: "A two-tone capsule beside a rounded medical cross, slowly turning",
       week: {
         eyebrow: "A clinic's week",
         title: "Most of the work is making tomorrow arrive on time",
@@ -742,6 +755,7 @@ export const industriesCopy = {
           "No fake transformations",
         ],
       },
+      sceneLabel: "A dumbbell with four plates a side, slowly turning",
       week: {
         eyebrow: "A gym's week",
         title: "Trials in, renewals kept, every single week",
@@ -888,6 +902,7 @@ export const industriesCopy = {
           "No invented ranks",
         ],
       },
+      sceneLabel: "Three stacked books with a graduation cap on top, slowly turning",
       week: {
         eyebrow: "A centre's week",
         title: "Demos on the weekend, trust on the weekdays",

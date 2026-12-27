@@ -68,6 +68,18 @@ test.describe("industry pages", () => {
     await context.close();
   });
 
+  test("no page overflows the viewport sideways", async ({ page }) => {
+    // The appointment book and the timetable scroll inside their own box, never the page.
+    for (const slug of SLUGS) {
+      await page.goto(`/industries/${slug}`);
+      const [scrollWidth, clientWidth] = await page.evaluate(() => [
+        document.documentElement.scrollWidth,
+        document.documentElement.clientWidth,
+      ]);
+      expect(scrollWidth, slug).toBeLessThanOrEqual(clientWidth);
+    }
+  });
+
   for (const path of ["/industries", "/industries/restaurants", "/industries/retail"]) {
     test(`${path} has no axe violations`, async ({ page }) => {
       await gotoHydrated(page, path);
