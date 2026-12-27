@@ -1377,3 +1377,22 @@ model JobView {
   @@index([jobId])
   @@map("job_views")
 }
+
+/// A "Book a demo" request from the public site. Sales reads these by email and in the
+/// database; nothing here is ever returned to the browser after the POST.
+model DemoRequest {
+  id           String   @id @default(cuid())
+  name         String   @db.VarChar(80)
+  phone        String   @db.VarChar(16)
+  businessName String   @map("business_name") @db.VarChar(120)
+  industry     String   @db.VarChar(20)
+  city         String?  @db.VarChar(80)
+  slot         String   @db.VarChar(12)
+  note         String?  @db.VarChar(500)
+  source       String?  @db.VarChar(60)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([phone])
+  @@map("demo_requests")
+}

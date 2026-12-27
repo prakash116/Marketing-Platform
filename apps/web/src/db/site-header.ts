@@ -58,9 +58,9 @@ export const siteHeaderRecord: SiteHeaderData = {
         cta: { title: "All features", href: "/features" },
       },
       promo: {
-        icon: "play",
-        title: "See it in 60 seconds",
-        description: "How a restaurant got 3× more orders.",
+        icon: "smartphone",
+        title: "See it on a call",
+        description: "Twenty minutes on your own accounts, no slides.",
         cta: { title: "Book a demo", href: "/demo" },
       },
     },
@@ -111,15 +111,13 @@ export const siteHeaderRecord: SiteHeaderData = {
         cta: { title: "All industries", href: "/industries" },
       },
       promo: {
-        icon: "trending-up",
-        title: "2× Diwali orders",
-        description: "How Sharma Sweets grew with WhatsApp broadcasts.",
-        cta: { title: "Read the story", href: "/case-studies/sharma-sweets" },
+        icon: "book-open",
+        title: "A sweet shop's Diwali, drawn out",
+        description: "A worked example: four weeks of WhatsApp orders, step by step.",
+        cta: { title: "Read the example", href: "/case-studies/sharma-sweets" },
       },
     },
-    // TODO: set prefetch: true once /pricing exists. Prefetching a missing page
-    // 404s in the console and fails the e2e "no console errors" check.
-    { kind: "link", title: "Pricing", href: "/pricing" },
+    { kind: "link", title: "Pricing", href: "/pricing", prefetch: true },
     { kind: "link", title: "Creators", href: "/creators" },
     { kind: "link", title: "Jobs", href: "/jobs" },
     {
@@ -142,8 +140,8 @@ export const siteHeaderRecord: SiteHeaderData = {
         },
         {
           icon: "file-text",
-          title: "Case studies",
-          description: "Real results from businesses like yours",
+          title: "Worked examples",
+          description: "How a campaign runs, week by week",
           href: "/case-studies",
         },
         {
@@ -154,13 +152,13 @@ export const siteHeaderRecord: SiteHeaderData = {
         },
       ],
       footer: {
-        text: "New guides every week, in English and Hindi.",
+        text: "Guides for the owner, in plain words.",
         cta: { title: "Visit the blog", href: "/blog" },
       },
       promo: {
         icon: "gift",
-        title: "Free festive template pack",
-        description: "50+ ready posts and WhatsApp messages.",
+        title: "Free templates",
+        description: "Ready WhatsApp messages, captions and ad copy to copy.",
         cta: { title: "Get the templates", href: "/templates" },
       },
     },

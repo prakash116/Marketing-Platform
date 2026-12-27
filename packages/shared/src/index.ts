@@ -9,6 +9,7 @@ export * from "./enums";
 export * from "./env";
 export * from "./jobs";
 export * from "./landing";
+export * from "./leads";
 export * from "./media";
 export * from "./money";
 export * from "./notifications";

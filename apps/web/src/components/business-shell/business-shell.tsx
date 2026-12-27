@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { AppBottomNav } from "@/components/app-shell/bottom-nav";
 import { AppSidebar } from "@/components/app-shell/sidebar";
+import { AppShellSkeleton } from "@/components/skeletons/shell-skeleton";
 import { useSession } from "@/hooks/use-session";
 import { useBusinessBadges } from "@/lib/api/business";
 import { roleHomePath } from "@/lib/auth/role-routes";
@@ -67,7 +68,7 @@ export function BusinessShell({ children }: { children: ReactNode }) {
   }, [hydrated, isAuthenticated, user, router, deleted, onRestore]);
 
   if (!hydrated || !isAuthenticated || user?.activeRole !== "BUSINESS" || deleted !== onRestore) {
-    return <div className="min-h-dvh bg-background" aria-hidden="true" />;
+    return <AppShellSkeleton navItems={businessNavItems.length} />;
   }
 
   if (onRestore) return <div className="min-h-dvh bg-background">{children}</div>;

@@ -39,6 +39,7 @@ const modules = {
   dashboard: () => import("./dashboard"),
   earnings: () => import("./earnings"),
   jobs: () => import("./jobs"),
+  leads: () => import("./leads"),
   lookups: () => import("./lookups"),
   notifications: () => import("./notifications"),
   offers: () => import("./offers"),

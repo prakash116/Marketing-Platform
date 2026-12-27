@@ -92,7 +92,7 @@ test.describe("site header · desktop 1440", () => {
 
     await page.getByRole("button", { name: "Industries" }).click();
     await expect(featureLink(page, "Salons")).toBeVisible();
-    await expect(nav.getByRole("link", { name: /^Read the story/ })).toBeVisible();
+    await expect(nav.getByRole("link", { name: /^Read the example/ })).toBeVisible();
     await expect(featureLink(page, "WhatsApp")).toBeHidden();
 
     await page.getByRole("button", { name: "Resources" }).click();
