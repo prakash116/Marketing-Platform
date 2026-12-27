@@ -3,11 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { AppShellSkeleton } from "@/components/skeletons/shell-skeleton";
 import { useSession } from "@/hooks/use-session";
 import { roleHomePath } from "@/lib/auth/role-routes";
 
 import { CreatorBottomNav } from "./bottom-nav";
 import { CreatorHeader } from "./header";
+import { creatorNavItems } from "./nav-config";
 import { CreatorSidebar } from "./sidebar";
 
 import type { ReactNode } from "react";
@@ -35,7 +37,7 @@ export function CreatorShell({ children }: { children: ReactNode }) {
   }, [hydrated, isAuthenticated, user, router]);
 
   if (!hydrated || !isAuthenticated || user?.activeRole !== "CREATOR") {
-    return <div className="min-h-dvh bg-background" aria-hidden="true" />;
+    return <AppShellSkeleton navItems={creatorNavItems.length} />;
   }
 
   return (

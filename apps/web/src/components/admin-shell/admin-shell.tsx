@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { AdminShellSkeleton } from "@/components/skeletons/shell-skeleton";
 import { useSession } from "@/hooks/use-session";
 import { roleHomePath } from "@/lib/auth/role-routes";
 
@@ -28,7 +29,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }, [hydrated, isAuthenticated, user, router]);
 
   if (!hydrated || !isAuthenticated || user?.activeRole !== "ADMIN") {
-    return <div className="min-h-dvh bg-background" aria-hidden="true" />;
+    return <AdminShellSkeleton />;
   }
 
   return (
