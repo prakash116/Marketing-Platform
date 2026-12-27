@@ -1,22 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-import { gotoHydrated } from "./utils";
-
-import type { Page } from "@playwright/test";
-
-/**
- * Reveal fades elements in as they scroll into view; axe sampling a colour
- * mid-fade reports a false contrast failure. Force every reveal to its final
- * state before measuring.
- */
-async function settleReveals(page: Page) {
-  await page.addStyleTag({
-    content:
-      "[data-reveal]{transition:none!important;opacity:1!important;transform:none!important}",
-  });
-  await page.waitForTimeout(100);
-}
+import { gotoHydrated, settleReveals } from "./utils";
 
 /*
  * The pages behind the Resources menu and the header's other formerly dead

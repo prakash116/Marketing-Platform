@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-import { gotoHydrated, withoutHydration } from "./utils";
+import { gotoHydrated, settleReveals, withoutHydration } from "./utils";
 
 /*
  * `/industries` and the six pages under it. Proves what only a browser can: the
@@ -84,6 +84,7 @@ test.describe("industry pages", () => {
   for (const path of ["/industries", "/industries/restaurants", "/industries/retail"]) {
     test(`${path} has no axe violations`, async ({ page }) => {
       await gotoHydrated(page, path);
+      await settleReveals(page);
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
       expect(results.violations).toEqual([]);
     });
