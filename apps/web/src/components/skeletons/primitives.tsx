@@ -310,3 +310,68 @@ export function ProfileHeadSkeleton({ className }: { className?: string }) {
     </div>
   );
 }
+
+/**
+ * Industry hero: text on the left, a square on the right where the three.js
+ * object will draw once the page arrives.
+ */
+export function IndustryHeroSkeleton({ className }: { className?: string }) {
+  return (
+    <section
+      className={cn(
+        "mx-auto w-full max-w-400 px-4 pt-10 pb-12 sm:pt-14 lg:w-[92%] lg:px-0 lg:pt-20 lg:pb-16",
+        className,
+      )}
+    >
+      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-16">
+        <div className="flex flex-col gap-5">
+          <Block className="h-7 w-36 rounded-pill" />
+          <Block className="h-12 w-full max-w-2xl rounded-xl sm:h-14 lg:h-16" />
+          <Block className="h-12 w-4/5 max-w-xl rounded-xl sm:h-14 lg:h-16" />
+          <Lines count={3} className="mt-2 max-w-xl" lineClassName="h-4" />
+          <div className="mt-3 flex flex-wrap gap-3">
+            <Block className="h-12 w-44 rounded-pill" />
+            <Block className="h-12 w-40 rounded-pill" />
+          </div>
+          <div className="mt-2 flex flex-wrap gap-5">
+            <Block className="h-3.5 w-28 rounded-full" />
+            <Block className="h-3.5 w-32 rounded-full" />
+            <Block className="h-3.5 w-24 rounded-full" />
+          </div>
+        </div>
+        <Block className="mx-auto aspect-square w-full max-w-md rounded-full lg:max-w-none" />
+      </div>
+    </section>
+  );
+}
+
+/** A week of moments: heading, then `rows` timeline rows beside a tall aside. */
+export function TimelineSectionSkeleton({
+  rows = 5,
+  className,
+}: {
+  rows?: number;
+  className?: string;
+}) {
+  return (
+    <section
+      className={cn("mx-auto w-full max-w-400 px-4 py-12 sm:py-16 lg:w-[92%] lg:px-0", className)}
+    >
+      <HeadingBlock className="max-w-2xl" />
+      <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+        <div className="flex flex-col gap-4">
+          {Array.from({ length: rows }, (_, i) => (
+            <div key={i} className="flex items-start gap-4">
+              <Block className="size-10 shrink-0 rounded-full" />
+              <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+                <Block className="h-3.5 w-28 rounded-full" />
+                <Block className="h-16 w-full rounded-2xl" />
+              </div>
+            </div>
+          ))}
+        </div>
+        <Block className="aspect-[4/5] w-full rounded-3xl" />
+      </div>
+    </section>
+  );
+}

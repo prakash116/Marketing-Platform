@@ -57,3 +57,19 @@ describe("shell skeletons", () => {
     expect(container.querySelector("header")).not.toBeNull();
   });
 });
+
+describe("IndustryHeroSkeleton", () => {
+  it("leaves a round square where the 3D scene will draw", async () => {
+    const { IndustryHeroSkeleton } = await import("./primitives");
+    const { container } = render(<IndustryHeroSkeleton />);
+    expect(container.querySelector(".aspect-square.rounded-full")).not.toBeNull();
+  });
+});
+
+describe("TimelineSectionSkeleton", () => {
+  it("draws the asked number of timeline rows", async () => {
+    const { TimelineSectionSkeleton } = await import("./primitives");
+    const { container } = render(<TimelineSectionSkeleton rows={4} />);
+    expect(container.querySelectorAll(".size-10")).toHaveLength(4);
+  });
+});
