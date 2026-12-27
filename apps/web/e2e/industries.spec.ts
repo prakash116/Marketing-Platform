@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-import { gotoHydrated } from "./utils";
+import { gotoHydrated, withoutHydration } from "./utils";
 
 /*
  * `/industries` and the six pages under it. Proves what only a browser can: the
@@ -59,8 +59,9 @@ test.describe("industry pages", () => {
 
   test("the FAQ opens with scripting disabled", async ({ browser, isMobile }) => {
     test.skip(isMobile, "Covered on desktop; the markup is identical.");
-    const context = await browser.newContext({ javaScriptEnabled: false });
+    const context = await browser.newContext();
     const page = await context.newPage();
+    await withoutHydration(page);
     await page.goto("/industries/clinics");
     const first = page.locator("details").first();
     await first.locator("summary").click();

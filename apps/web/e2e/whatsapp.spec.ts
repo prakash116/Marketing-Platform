@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-import { gotoHydrated } from "./utils";
+import { gotoHydrated, withoutHydration } from "./utils";
 
 /*
  * `/features/whatsapp`: the WhatsApp automation service page. Proves what only a real
@@ -53,9 +53,10 @@ test.describe("whatsapp feature page", () => {
   });
 
   test("the FAQ opens with scripting disabled", async ({ browser }) => {
-    // <details> is native, so the answers must still open without client JavaScript.
-    const context = await browser.newContext({ javaScriptEnabled: false });
+    // <details> is native, so the answers must open before any component code loads.
+    const context = await browser.newContext();
     const page = await context.newPage();
+    await withoutHydration(page);
     await page.goto(PATH);
     const first = page.locator("details").first();
     await expect(first).not.toHaveAttribute("open", "");

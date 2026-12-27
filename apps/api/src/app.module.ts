@@ -32,6 +32,7 @@ import { ChatModule } from "./modules/chat/chat.module";
 import { CreatorsModule } from "./modules/creators/creators.module";
 import { DashboardModule } from "./modules/dashboard/dashboard.module";
 import { LandingModule } from "./modules/landing/landing.module";
+import { LeadsModule } from "./modules/leads/leads.module";
 import { HealthModule } from "./modules/health/health.module";
 import { JobsModule } from "./modules/jobs/jobs.module";
 import { OffersModule } from "./modules/offers/offers.module";
@@ -95,6 +96,7 @@ import { ProfileViewsModule } from "./modules/profile-views/profile-views.module
     ProfileViewsModule,
     DashboardModule,
     LandingModule,
+    LeadsModule,
   ],
   providers: [
     // Guards run in this order: rate limit → authenticate → authorise.

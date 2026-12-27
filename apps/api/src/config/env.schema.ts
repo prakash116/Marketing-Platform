@@ -52,6 +52,8 @@ export const envSchema = z
     MEDIA_CDN_URL: z.url(),
 
     MAIL_FROM: z.string().min(3),
+    /** Where "Book a demo" requests are mailed. Defaults to MAIL_FROM's address. */
+    LEADS_INBOX: z.email().optional(),
     MAIL_TRANSPORT: z.enum(["smtp", "ses"]).optional(),
     SMTP_HOST: z.string().optional(),
     SMTP_PORT: z.coerce.number().int().positive().default(1025),

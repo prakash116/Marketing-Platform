@@ -13,3 +13,14 @@ export async function gotoHydrated(page: Page, url: string) {
   });
   return response;
 }
+
+/**
+ * Serve the page without its client bundle, so nothing hydrates. React's tiny
+ * inline streaming script still runs (it swaps the loading skeleton for the
+ * streamed content; with scripting fully off a route that has a loading file
+ * would show the skeleton forever), but no component code ever loads. Use it to
+ * prove that native markup such as <details> works before hydration.
+ */
+export async function withoutHydration(page: Page) {
+  await page.route("**/_next/static/chunks/**", (route) => route.abort());
+}
