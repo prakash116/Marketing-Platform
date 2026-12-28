@@ -6,11 +6,9 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 // Importing env validates every NEXT_PUBLIC_* variable, so a missing or
 // malformed one fails the build here rather than a page at runtime.
 import { env } from "./src/config/env";
-import { staticExportSecurityHeaders, staticSecurityHeaders } from "./src/config/security-headers";
+import { staticSecurityHeaders } from "./src/config/security-headers";
 
 import type { NextConfig } from "next";
-
-const isGithubPages = process.env.GITHUB_PAGES === "true";
 
 /** `https://cdn.example.com/media` -> a next/image remote pattern. */
 function mediaRemotePattern() {
@@ -28,8 +26,7 @@ function mediaRemotePattern() {
 }
 
 const nextConfig: NextConfig = {
-  output: isGithubPages ? "export" : "standalone",
-  ...(isGithubPages ? { basePath: "/Marketing-Platform", trailingSlash: true } : {}),
+  output: "standalone",
   poweredByHeader: false,
   reactStrictMode: true,
   typedRoutes: true,
@@ -49,7 +46,6 @@ const nextConfig: NextConfig = {
 
   images: {
     formats: ["image/avif", "image/webp"],
-    unoptimized: isGithubPages,
     remotePatterns: mediaRemotePattern(),
   },
 
@@ -66,9 +62,8 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/:path*",
-        // The nonce CSP comes from src/proxy.ts; these are the request-independent
-        // headers. The static export has no proxy, so it carries its own CSP here.
-        headers: isGithubPages ? staticExportSecurityHeaders : staticSecurityHeaders,
+        // The nonce CSP comes from src/proxy.ts; these are the request-independent headers.
+        headers: staticSecurityHeaders,
       },
     ];
   },

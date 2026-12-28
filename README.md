@@ -38,7 +38,7 @@ aurevia/
 │   └── tsconfig/         @aurevia/tsconfig      — base, library, nextjs, nestjs
 ├── docker/               Dockerfiles for the api and web images
 ├── deploy/               production compose file + nginx config (see deploy/README.md)
-├── .github/workflows/    ci, security, deploy, pages
+├── .github/workflows/    ci, security, deploy
 └── docker-compose.yml    local dev services only
 ```
 
@@ -64,11 +64,10 @@ Scope any task to one app with a filter: `pnpm --filter @aurevia/web dev`.
 
 ## Where each app deploys
 
-| App            | Target                                                          | How                                                          |
-| -------------- | --------------------------------------------------------------- | ------------------------------------------------------------ |
-| `@aurevia/api` | EC2, behind nginx at `api.<domain>`                             | `deploy.yml` → GHCR image → `docker compose pull && up -d`   |
-| `@aurevia/web` | EC2, behind nginx at `<domain>`                                 | `deploy.yml` → GHCR image → `docker compose pull && up -d`   |
-| `@aurevia/web` | GitHub Pages preview, `prakash116.github.io/Marketing-Platform` | `pages.yml` on push to `main` (static export, no API routes) |
+| App            | Target                              | How                                                        |
+| -------------- | ----------------------------------- | ---------------------------------------------------------- |
+| `@aurevia/api` | EC2, behind nginx at `api.<domain>` | `deploy.yml` → GHCR image → `docker compose pull && up -d` |
+| `@aurevia/web` | EC2, behind nginx at `<domain>`     | `deploy.yml` → GHCR image → `docker compose pull && up -d` |
 
 `deploy.yml` is **manual only** (`workflow_dispatch`, input `target: api | web | both`).
 It backs up Postgres to S3 before an api deploy and rolls back to the previous image

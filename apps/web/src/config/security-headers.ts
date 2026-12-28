@@ -120,13 +120,3 @@ export const staticSecurityHeaders: Header[] = [
     ].join(", "),
   },
 ];
-
-/**
- * Static export only (GitHub Pages): no server, so no nonce and no proxy. The
- * preview therefore ships a weaker, `unsafe-inline` policy via a <meta> tag's
- * equivalent header. Never used by the real deployment.
- */
-export const staticExportSecurityHeaders: Header[] = [
-  { key: "Content-Security-Policy", value: buildContentSecurityPolicy() },
-  ...staticSecurityHeaders,
-];
