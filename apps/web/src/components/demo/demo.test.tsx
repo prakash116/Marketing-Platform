@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { demoCopy } from "./copy";
 import { DemoForm, toWire } from "./demo-form";
-import { demoWhatsappHref } from "./demo-page";
+import { DemoPage, demoWhatsappHref } from "./demo-page";
 
 import type { ReactNode } from "react";
 
@@ -114,5 +114,15 @@ describe("demoWhatsappHref", () => {
   it("is null without a number and a wa.me link with one", () => {
     expect(demoWhatsappHref(undefined)).toBeNull();
     expect(demoWhatsappHref("919999999999")).toMatch(/^https:\/\/wa\.me\/919999999999\?text=/);
+  });
+
+  it("shows the call photograph beside the form", () => {
+    withQuery(<DemoPage />);
+    expect(
+      decodeURIComponent(
+        screen.getByRole("img", { name: demoCopy.photo.alt }).getAttribute("src") ?? "",
+      ),
+    ).toContain("/images/demo/call.webp");
+    expect(screen.getByText(demoCopy.photo.caption)).toBeInTheDocument();
   });
 });

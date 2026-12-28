@@ -1,4 +1,5 @@
 import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 import { AccentTitle } from "@/components/landing/accent-title";
@@ -182,6 +183,29 @@ export function WhySection() {
         ))}
       </Reveal>
     </section>
+  );
+}
+
+/** The flat-lay photograph between the tile wall and the why section. */
+export function IndexPhoto() {
+  return (
+    <div className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-0 lg:pt-28">
+      <Reveal variant="scale">
+        <figure className="overflow-hidden rounded-3xl border border-border bg-card">
+          <Image
+            src="/images/industries/hero.webp"
+            alt={INDEX.photo.alt}
+            width={1536}
+            height={1024}
+            sizes="(min-width: 1024px) 92vw, 100vw"
+            className="aspect-4/3 w-full object-cover sm:aspect-21/9"
+          />
+          <figcaption className="px-5 py-4 text-[14px] leading-6 text-text-secondary">
+            {INDEX.photo.caption}
+          </figcaption>
+        </figure>
+      </Reveal>
+    </div>
   );
 }
 

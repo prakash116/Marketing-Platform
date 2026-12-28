@@ -1,4 +1,5 @@
 import { Check, Clock, MessageCircle, PhoneCall } from "lucide-react";
+import Image from "next/image";
 
 import { AccentTitle } from "@/components/landing/accent-title";
 import { Reveal } from "@/components/motion/reveal";
@@ -66,6 +67,24 @@ export function DemoPage() {
               {copy.hero.waLabel}
             </a>
           ) : null}
+
+          <Reveal className="mt-10 max-w-xl">
+            <figure>
+              <div className="overflow-hidden rounded-3xl ring-1 ring-black/5 dark:ring-white/10">
+                <Image
+                  src="/images/demo/call.webp"
+                  alt={copy.photo.alt}
+                  width={1536}
+                  height={1024}
+                  sizes="(min-width: 1024px) 40vw, 100vw"
+                  className="aspect-3/2 w-full object-cover"
+                />
+              </div>
+              <figcaption className="mt-3 text-[13.5px] leading-6 text-text-secondary">
+                {copy.photo.caption}
+              </figcaption>
+            </figure>
+          </Reveal>
 
           <Agenda />
         </div>

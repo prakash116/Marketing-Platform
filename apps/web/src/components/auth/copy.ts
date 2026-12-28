@@ -6,6 +6,19 @@ import { type SELF_ASSIGNABLE_ROLES, UserRole } from "@aurevia/shared";
 /** CREATOR | BUSINESS — the only roles the 2-card picker ever offers. */
 export type SelfAssignableRole = (typeof SELF_ASSIGNABLE_ROLES)[number];
 
+/** The decorative left panel on /login and /signup. */
+export const brandPanel = {
+  signupPoints: [
+    "No card needed",
+    "Free to look, you pay only when you hire",
+    "Help in Hindi and English on WhatsApp",
+  ],
+  photo: {
+    alt: "A bakery owner in a striped apron standing at his shop door with his arms crossed, the counter and display behind him",
+    caption: "Built for the person who opens the shutter every morning.",
+  },
+} as const;
+
 export const roleStep = {
   title: "How will you use Aurevia?",
   subtitle: "You can add the other role from your account menu later.",

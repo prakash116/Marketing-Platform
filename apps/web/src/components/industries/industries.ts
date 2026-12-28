@@ -139,6 +139,13 @@ export const INDUSTRY_PALETTES: Record<IndustrySlug, IndustryPalette> = {
 };
 
 /** The sections a page can be built from, in the order that page lists them. */
+/** Photographs for the band under each hero. A trade without one shows no band yet. */
+export const INDUSTRY_PHOTOS: Partial<Record<IndustrySlug, string>> = {
+  restaurants: "/images/industries/restaurants.webp",
+  salons: "/images/industries/salons.webp",
+  retail: "/images/industries/retail.webp",
+};
+
 export type SectionKey = "week" | "plays" | "rhythm" | "honesty" | "faq" | "others";
 
 export interface IndustryLayout {

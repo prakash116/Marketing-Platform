@@ -25,6 +25,11 @@ export const aboutCopy = {
     eyebrow: "Why we built it",
     title: "Great local marketing was stuck in DMs",
     accent: "stuck in DMs",
+    photo: {
+      alt: "A sweet shop, a salon and a mobile store side by side on one lane at golden hour, each owner at the door, a creator filming them from the pavement with a phone on a gimbal",
+      caption:
+        "Three shops on one lane and the creator who films them all. Every brief on Aurevia starts on a street like this.",
+    },
     body: [
       "A café owner who wants a reel has to find a creator, guess a fair price, chase for the files and hope the post goes up. A creator with ten thousand local followers has no way to show nearby businesses what they can do.",
       "We kept hearing the same story from both sides, so we built the piece in the middle: a public brief, a creator profile that proves the work, and a flow that keeps the agreement, the delivery and the review together.",
@@ -126,6 +131,10 @@ export const aboutCopy = {
     eyebrow: "How we work",
     title: "Small team, long view",
     accent: "long view",
+    photo: {
+      alt: "Four people around one table in a small office, one on a phone call, printed sheets and a single laptop between them",
+      caption: "One table, one laptop, and every support message read by a person.",
+    },
     body: "Aurevia is built in India by a small team that has run local businesses and shot content for them. We ship weekly, read every support message, and only add a feature when both sides of the marketplace asked for it.",
     facts: [
       { key: "made", label: "Made in", value: "India" },

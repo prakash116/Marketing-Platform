@@ -45,6 +45,8 @@ export const blogCopy = {
   posts: {
     "whatsapp-broadcast-people-do-not-block": {
       title: "The WhatsApp broadcast people do not block",
+      coverAlt:
+        "Over a shopkeeper's shoulder: a phone showing a WhatsApp broadcast list with a few named lists, the shop shelves blurred behind",
       accent: "do not block",
       description:
         "How to build an opted-in list, what to write, how often to send, and the one line that keeps your number out of trouble.",
@@ -88,6 +90,8 @@ export const blogCopy = {
     },
     "google-business-profile-in-an-afternoon": {
       title: "Your Google Business Profile, done properly in an afternoon",
+      coverAlt:
+        "A shop owner holding a phone up to photograph his own shopfront under a striped awning, the sign left blank",
       accent: "in an afternoon",
       description:
         "Verification in your own name, the fields most shops leave empty, which photos matter, and how to answer reviews without sounding like a bot.",
@@ -133,6 +137,8 @@ export const blogCopy = {
     },
     "festive-calendar-for-a-small-shop": {
       title: "A festive calendar for a small shop, without burning out",
+      coverAlt:
+        "A paper wall calendar in a shop with four festival dates circled in red pen, a marigold garland along its edge",
       accent: "without burning out",
       description:
         "Pick the three festivals that matter for your trade, plan backwards from each, and decide in advance what you will not do.",
@@ -175,6 +181,8 @@ export const blogCopy = {
     },
     "how-to-brief-a-local-creator": {
       title: "How to brief a local creator so you both get what you want",
+      coverAlt:
+        "A café owner pointing at a one-page handwritten brief on the table while a young creator listens, a camera beside the coffee",
       accent: "both get what you want",
       description:
         "What to say about your shop, what to ask for, what to offer, and the two things that go wrong most often.",

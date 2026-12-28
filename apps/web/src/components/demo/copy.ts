@@ -16,6 +16,11 @@ export const demoCopy = {
     waLabel: "Or message us on WhatsApp",
   },
 
+  photo: {
+    alt: "A shop owner on a phone call at her counter, smiling, a notebook open in front of her with three short points written down",
+    caption: "Twenty minutes, a notebook and your own accounts open. That is the whole demo.",
+  },
+
   agenda: {
     eyebrow: "What happens on the call",
     title: "Three things, in order",
