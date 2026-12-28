@@ -12,6 +12,7 @@ export const contractStatusLabel: Record<ContractStatus, string> = {
   PAID_OUT: "Completed",
   DISPUTED: "Disputed",
   CANCELLED: "Cancelled",
+  REFUNDED: "Refunded",
 };
 
 export const contractsListCopy = {
@@ -83,8 +84,18 @@ export const contractDetailCopy = {
     "You approved the work. The creator is paid out by Aurevia; nothing else is needed from you.",
   cancelled: "This contract was cancelled before payment.",
   disputed: "This contract is on hold while our team looks into the dispute.",
+  refunded:
+    "This contract is closed and your payment is being returned to the UPI account that paid. Banks usually show it within 3 to 5 working days.",
+  refundRef: (utr: string) => `Refund reference ${utr}`,
   disputeBy: { BUSINESS: "You raised it", CREATOR: "The creator raised it" },
   disputeReason: "Reason",
+  disputeOutcome: "Dispute outcome",
+  disputeDecided: (d: string) => `Decided by Aurevia on ${d}`,
+  resolution: {
+    RESUME: "Work continues",
+    RELEASE: "Work approved, creator paid out",
+    REFUND: "Payment refunded to you",
+  },
   // delivery review
   latestDelivery: "Latest delivery",
   deliveredOn: (d: string) => `Delivered ${d}`,

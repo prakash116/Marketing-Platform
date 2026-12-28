@@ -133,6 +133,10 @@ export class BusinessPaymentsService {
       status: p.status,
       invoiceId: p.status === "VERIFIED" ? (p.contract.invoices[0]?.id ?? null) : null,
       rejectionReason: p.rejectionReason,
+      refund:
+        p.status === "REFUNDED" && p.refundUtr && p.refundedAt
+          ? { utr: p.refundUtr, amountPaise: p.totalPaise, refundedAt: p.refundedAt.toISOString() }
+          : null,
       canResubmit: p.status === "REJECTED" && p.contract.status === ContractStatus.AWAITING_PAYMENT,
       createdAt: p.createdAt.toISOString(),
     }));

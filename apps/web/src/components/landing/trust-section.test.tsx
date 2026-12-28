@@ -31,6 +31,7 @@ describe("trust section helpers", () => {
       businesses: 56,
       jobsPosted: 7890,
       paidOutPaise: 39_742_950,
+      asOf: "2026-12-28T09:00:00.000Z",
     });
     expect(tiles.map((t) => [t.value, t.format])).toEqual([
       [1234, "count"],

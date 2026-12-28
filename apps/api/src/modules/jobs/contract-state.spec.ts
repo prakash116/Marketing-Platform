@@ -53,9 +53,16 @@ describe("assertTransition", () => {
     ).not.toThrow();
   });
 
-  it("PAID_OUT and CANCELLED are terminal: nothing can move out of them", () => {
+  it("PAID_OUT, CANCELLED and REFUNDED are terminal: nothing can move out of them", () => {
     expect(CONTRACT_TRANSITIONS[ContractStatus.PAID_OUT]).toEqual([]);
     expect(CONTRACT_TRANSITIONS[ContractStatus.CANCELLED]).toEqual([]);
+    expect(CONTRACT_TRANSITIONS[ContractStatus.REFUNDED]).toEqual([]);
+  });
+
+  it("a dispute is resolved one of three ways: resume, release for payout, or refund", () => {
+    expect([...CONTRACT_TRANSITIONS[ContractStatus.DISPUTED]].sort()).toEqual(
+      [ContractStatus.ACTIVE, ContractStatus.APPROVED, ContractStatus.REFUNDED].sort(),
+    );
   });
 
   it("rejects skipping straight from AWAITING_PAYMENT to ACTIVE (payment must be submitted first)", () => {

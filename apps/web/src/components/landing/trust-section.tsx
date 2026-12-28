@@ -1,3 +1,4 @@
+import { formatISTDate } from "@aurevia/shared";
 import { Briefcase, Building2, Sparkles, Users, type LucideIcon } from "lucide-react";
 
 import { landingCopy } from "@/app/(marketing)/copy";
@@ -156,6 +157,11 @@ export async function TrustSection() {
             );
           })}
         </dl>
+      ) : null}
+      {tiles.length > 0 && stats?.asOf ? (
+        <p className="mt-4 text-center text-[12px] text-muted-foreground">
+          {copy.updated(formatISTDate(stats.asOf))}
+        </p>
       ) : null}
     </section>
   );

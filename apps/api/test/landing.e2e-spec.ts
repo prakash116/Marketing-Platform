@@ -59,6 +59,7 @@ describe("Landing (e2e)", () => {
       businesses: expect.any(Number),
       jobsPosted: expect.any(Number),
       paidOutPaise: expect.any(Number),
+      asOf: expect.any(String),
     });
     expect(before.body.data.creators).toBeGreaterThanOrEqual(1);
   });
@@ -201,6 +202,7 @@ describe("Landing (e2e)", () => {
       quote: "First.",
       rating: 5,
       avatarUrl: null,
+      isSample: false,
     });
   });
 });

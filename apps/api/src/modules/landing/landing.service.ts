@@ -13,7 +13,7 @@ import { MediaService } from "../media/media.service";
 
 /**
  * Read-only rows for the landing page. Everything here is public by construction: counts,
- * reviews the creator agreed to feature, and seeded testimonials. Nothing private (phones,
+ * reviews the creator agreed to feature, and testimonials (sample ones flagged as such). Nothing private (phones,
  * emails, addresses, payment proofs) is ever selected. Cached by TTL only.
  */
 @Injectable()
@@ -32,7 +32,8 @@ export class LandingService {
     );
   }
 
-  /** Live counters. The paid-out figure is the sum of payouts marked PAID, in paise. */
+  /** Live counters, stamped with when they were computed (the cache serves them for a while).
+   *  The paid-out figure is the sum of payouts marked PAID, in paise. */
   stats(): Promise<PublicStats> {
     return this.redis.cacheWrap(CacheKeys.publicStats(), CacheTtl.publicStats, async () => {
       const [creators, businesses, jobsPosted, paidOut] = await this.prisma.$transaction([
@@ -45,7 +46,13 @@ export class LandingService {
         this.prisma.job.count({ where: { status: { not: "DRAFT" } } }),
         this.prisma.payout.aggregate({ where: { status: "PAID" }, _sum: { netPaise: true } }),
       ]);
-      return { creators, businesses, jobsPosted, paidOutPaise: paidOut._sum.netPaise ?? 0 };
+      return {
+        creators,
+        businesses,
+        jobsPosted,
+        paidOutPaise: paidOut._sum.netPaise ?? 0,
+        asOf: new Date().toISOString(),
+      };
     });
   }
 
@@ -107,6 +114,7 @@ export class LandingService {
         quote: t.quote,
         rating: t.rating,
         avatarUrl: this.media.publicUrl(t.avatar),
+        isSample: t.isSample,
       }));
     });
   }

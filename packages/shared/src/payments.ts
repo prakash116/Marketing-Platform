@@ -7,6 +7,8 @@ export const PaymentStatus = {
   SUBMITTED: "SUBMITTED",
   VERIFIED: "VERIFIED",
   REJECTED: "REJECTED",
+  /** A verified payment that was returned to the business after a dispute. */
+  REFUNDED: "REFUNDED",
 } as const;
 export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus];
 
@@ -291,7 +293,7 @@ export function splitGst(
 }
 
 export const businessPaymentListQuerySchema = cursorQuerySchema.extend({
-  status: z.enum(["SUBMITTED", "VERIFIED", "REJECTED"]).optional(),
+  status: z.enum(enumValues(PaymentStatus)).optional(),
 });
 export type BusinessPaymentListQuery = z.infer<typeof businessPaymentListQuerySchema>;
 
@@ -302,10 +304,12 @@ export interface BusinessPaymentView {
   creatorName: string;
   totalPaise: number;
   utr: string;
-  status: "SUBMITTED" | "VERIFIED" | "REJECTED";
+  status: PaymentStatus;
   /** The GST invoice raised when this payment was verified. */
   invoiceId: string | null;
   rejectionReason: string | null;
+  /** Set when the payment was returned after a dispute: the UTR of the transfer back. */
+  refund: { utr: string; amountPaise: number; refundedAt: string } | null;
   /** True when this payment was rejected and the contract is back awaiting payment. */
   canResubmit: boolean;
   createdAt: string;

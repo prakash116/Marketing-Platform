@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { humanizeStatus } from "./status-badge";
 
 /** The declared enum order doubles as the visual step order (per jobs.ts's own comment on
- *  ContractStatus) — DISPUTED/CANCELLED/REVISION_REQUESTED just render as side notes instead of
+ *  ContractStatus) — DISPUTED/CANCELLED/REFUNDED/REVISION_REQUESTED just render as side notes instead of
  *  a step, since they loop back rather than advance. */
 const STEP_ORDER: ContractStatus[] = [
   ContractStatus.AWAITING_PAYMENT,
@@ -68,7 +68,9 @@ export function ContractTimeline({
           </li>
         );
       })}
-      {currentStatus === ContractStatus.DISPUTED || currentStatus === ContractStatus.CANCELLED ? (
+      {currentStatus === ContractStatus.DISPUTED ||
+      currentStatus === ContractStatus.CANCELLED ||
+      currentStatus === ContractStatus.REFUNDED ? (
         <li className="flex gap-3">
           <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-destructive text-destructive-foreground">
             !

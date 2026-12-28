@@ -90,7 +90,7 @@ export const legalCopy = {
           heading: "5. Deliveries, approvals and disputes",
           paragraphs: [
             "A creator delivers through the contract page. A business reviews within five days and either approves, requests changes within the agreed revisions, or opens a dispute. Approval cannot be withdrawn.",
-            "A dispute pauses the escrow. A person from Aurevia reads the brief, the messages and the delivery and decides within [10] working days whether the escrow is released, refunded in full, or split. Both sides may add evidence; both sides agree to accept the decision as final for the purposes of the escrow. Nothing here stops either side going to court or to consumer forums.",
+            "A dispute pauses the escrow. A person from Aurevia reads the brief, the messages and the delivery and decides within [10] working days whether the work resumes, the escrow is released to the creator, or it is refunded in full to the business. Both sides may add evidence; both sides agree to accept the decision as final for the purposes of the escrow. Nothing here stops either side going to court or to consumer forums.",
           ],
         },
         {
@@ -263,14 +263,14 @@ export const legalCopy = {
         head: ["Situation", "Escrow goes to", "How"],
         rows: [
           [
-            "Business cancels before the creator has delivered anything",
-            "Business, in full",
-            "Automatically, to the UPI account that paid",
+            "Business cancels before paying",
+            "Nothing was paid",
+            "Cancel from the contract page; nothing to refund",
           ],
           [
-            "Creator cancels or misses the deadline without delivering",
+            "Business has paid and the creator delivers nothing by the deadline",
             "Business, in full",
-            "Automatically once the contract is marked cancelled",
+            "Raise it from the contract page; our team confirms and records the refund to the UPI account that paid",
           ],
           ["Business approves the delivery", "Creator", "Payout to the creator's bank account"],
           [
@@ -284,9 +284,9 @@ export const legalCopy = {
             "Clock restarts when the creator redelivers",
           ],
           [
-            "Dispute opened by either side",
+            "Dispute opened from the contract page",
             "Decided by Aurevia",
-            "Full, none or a split, within [10] working days",
+            "Work resumes, the creator is paid, or the business is refunded in full, within [10] working days",
           ],
         ],
       },
@@ -294,21 +294,21 @@ export const legalCopy = {
         {
           heading: "1. What is refundable",
           paragraphs: [
-            "The agreed amount held in escrow is refundable in the situations in the table above. The platform fee and the GST on it are refunded in full when a contract is cancelled before any delivery, and are not refunded once a delivery has been approved or auto-approved, because the service was provided.",
+            "The amount held is refundable in the situations in the table above. A refund returns everything the business paid for that contract: the agreed amount, the platform fee and the GST on it. Nothing is refunded once a delivery has been approved or auto-approved, because the service was provided.",
             "Ad spend paid to Meta or Google is between you and the ad platform; we cannot refund it. Fees for a managed service month that has already run are not refunded; see cancellations below.",
           ],
         },
         {
           heading: "2. How a refund reaches you",
           paragraphs: [
-            "Refunds go back by the route the money came: to the UPI account that paid. Once a refund is triggered it is sent within [7] working days; banks usually show it within 3 to 5 working days after that. You see the status on the contract page and in the payments section, and get a message when it is sent.",
+            "Refunds go back by the route the money came: to the UPI account that paid. A person on our team makes the transfer and records its reference against your payment within [7] working days of the decision; banks usually show it within 3 to 5 working days after that. The contract page and the payments section then show the refund with its reference, and you get a message when it is recorded.",
           ],
         },
         {
           heading: "3. Disputes",
           paragraphs: [
-            "Either side can open a dispute from the contract page while escrow is held. Say what went wrong and attach what shows it. The other side has [3] working days to reply. A person from Aurevia then decides on the evidence in the contract: the brief, the messages, the delivery. The decision can be a full refund, a full release, or a split, and is given in writing with the reason.",
-            "A delivery that follows the brief is paid even if the business no longer wants it. A delivery that plainly does not follow the brief is refunded. Most disputes sit between the two, which is why both sides are asked to be specific in the brief.",
+            "A dispute is opened from the contract page while the money is held. Say what went wrong and attach what shows it. The other side has [3] working days to reply. A person from Aurevia then decides on the evidence in the contract: the brief, the messages, the delivery. The decision is one of three: the work resumes, the delivery is approved and the creator paid, or the business is refunded in full. It is given in writing with the reason, and both sides see it on the contract page.",
+            "A delivery that follows the brief is paid even if the business no longer wants it. A delivery that plainly does not follow the brief is refunded. Many disputes sit between the two, which is why both sides are asked to be specific in the brief, and why a dispute can also end with the work resuming on agreed terms.",
           ],
         },
         {

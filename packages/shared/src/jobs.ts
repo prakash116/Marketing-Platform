@@ -39,7 +39,8 @@ export type InviteStatus = (typeof InviteStatus)[keyof typeof InviteStatus];
 /**
  * Declaration order doubles as the timeline order shown in the UI (Hired -> Payment
  * confirmed -> Work submitted -> Approved -> Paid), except for the two side branches
- * (REVISION_REQUESTED loops back to ACTIVE; DISPUTED/CANCELLED end the contract).
+ * (REVISION_REQUESTED loops back to ACTIVE; DISPUTED is resolved by an admin into ACTIVE, APPROVED
+ * or REFUNDED; CANCELLED and REFUNDED end the contract).
  */
 export const ContractStatus = {
   AWAITING_PAYMENT: "AWAITING_PAYMENT",
@@ -52,6 +53,7 @@ export const ContractStatus = {
   PAID_OUT: "PAID_OUT",
   DISPUTED: "DISPUTED",
   CANCELLED: "CANCELLED",
+  REFUNDED: "REFUNDED",
 } as const;
 export type ContractStatus = (typeof ContractStatus)[keyof typeof ContractStatus];
 
@@ -77,8 +79,11 @@ export const CONTRACT_TRANSITIONS: Record<ContractStatus, readonly ContractStatu
   APPROVED: [ContractStatus.PAYOUT_PENDING],
   PAYOUT_PENDING: [ContractStatus.PAID_OUT],
   PAID_OUT: [],
-  DISPUTED: [ContractStatus.CANCELLED, ContractStatus.ACTIVE],
+  // Resolved by an admin (AdminDisputesService): resume the work, release it for payout, or
+  // refund the business what it paid.
+  DISPUTED: [ContractStatus.ACTIVE, ContractStatus.APPROVED, ContractStatus.REFUNDED],
   CANCELLED: [],
+  REFUNDED: [],
 };
 
 export const JOB_LIMITS = {
@@ -430,12 +435,28 @@ export interface ContractUpdateView {
   createdAt: string;
 }
 
+/**
+ * How an admin closed a dispute. RESUME puts the work back in progress, RELEASE approves it so
+ * the creator is paid out, REFUND returns the business what it paid (recorded with the UTR of
+ * the transfer back).
+ */
+export const DisputeResolution = {
+  RESUME: "RESUME",
+  RELEASE: "RELEASE",
+  REFUND: "REFUND",
+} as const;
+export type DisputeResolution = (typeof DisputeResolution)[keyof typeof DisputeResolution];
+
 export interface ContractDisputeView {
   reason: string;
   status: "OPEN" | "RESOLVED";
   /** Which side raised it. */
   raisedBy: "BUSINESS" | "CREATOR";
   createdAt: string;
+  /** Set once an admin has decided; the note is shown to both sides. */
+  resolution: DisputeResolution | null;
+  resolutionNote: string | null;
+  resolvedAt: string | null;
 }
 
 export const CONTRACT_UPDATE_LIMITS = { noteMax: 1000, mediaMax: 4 } as const;
@@ -480,7 +501,7 @@ export const BUSINESS_CONTRACT_TAB_STATUSES: Record<BusinessContractTab, Contrac
   in_progress: [ContractStatus.ACTIVE, ContractStatus.REVISION_REQUESTED],
   review: [ContractStatus.DELIVERED],
   completed: [ContractStatus.APPROVED, ContractStatus.PAYOUT_PENDING, ContractStatus.PAID_OUT],
-  closed: [ContractStatus.CANCELLED, ContractStatus.DISPUTED],
+  closed: [ContractStatus.CANCELLED, ContractStatus.DISPUTED, ContractStatus.REFUNDED],
 };
 
 export const businessContractListQuerySchema = cursorQuerySchema.extend({
@@ -508,6 +529,50 @@ export const raiseDisputeSchema = z.object({
   mediaIds: z.array(cuidSchema).max(5).default([]),
 });
 export type RaiseDisputeInput = z.infer<typeof raiseDisputeSchema>;
+
+// ---------------------------------------------------------------------------------------------
+// Admin: dispute resolution
+// ---------------------------------------------------------------------------------------------
+
+const UTR_REGEX = /^[A-Za-z0-9]{6,30}$/;
+
+/** A REFUND needs the UTR of the transfer back to the business; the other outcomes move no money. */
+export const resolveDisputeSchema = z
+  .object({
+    resolution: z.enum(enumValues(DisputeResolution)),
+    /** Written reason, shown to both sides. */
+    note: z.string().trim().min(10).max(1000),
+    refundUtr: z
+      .string()
+      .trim()
+      .regex(UTR_REGEX, "must be a valid UTR / transaction reference")
+      .optional(),
+  })
+  .refine((v) => v.resolution !== DisputeResolution.REFUND || Boolean(v.refundUtr), {
+    message: "refundUtr is required for a refund",
+    path: ["refundUtr"],
+  });
+export type ResolveDisputeInput = z.infer<typeof resolveDisputeSchema>;
+
+/** One open dispute in the admin queue, with what the admin needs to decide it. */
+export interface AdminDisputeItem {
+  id: string;
+  contractId: string;
+  title: string;
+  reason: string;
+  raisedBy: "BUSINESS" | "CREATOR";
+  /** Evidence the raiser attached (public CDN URLs; null while processing). */
+  evidence: ContractMediaView[];
+  creatorName: string;
+  businessName: string;
+  agreedPaise: number;
+  /** What the business actually paid (agreed + fee + GST), i.e. what a REFUND returns. */
+  paidPaise: number | null;
+  /** The status the contract was in when the dispute was raised, from the audit trail. */
+  statusBefore: ContractStatus | null;
+  deliveries: number;
+  createdAt: string;
+}
 
 // ---------------------------------------------------------------------------------------------
 // T16a: public jobs board

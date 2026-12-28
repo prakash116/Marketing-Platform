@@ -40,6 +40,7 @@ const STATUS_VARIANTS: Record<string, Variant> = {
   PAYOUT_PENDING: "info",
   PAID_OUT: "success",
   DISPUTED: "destructive",
+  REFUNDED: "neutral",
   // PaymentStatus / PayoutStatus
   SUBMITTED: "info",
   VERIFIED: "success",

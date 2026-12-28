@@ -45,6 +45,7 @@ const payment: BusinessPaymentView = {
   status: "VERIFIED",
   invoiceId: "inv1",
   rejectionReason: null,
+  refund: null,
   canResubmit: false,
   createdAt: "2026-12-10T06:00:00.000Z",
 };

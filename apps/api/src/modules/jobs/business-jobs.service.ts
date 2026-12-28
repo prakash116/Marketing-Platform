@@ -854,7 +854,7 @@ export class BusinessJobsService {
 
   /**
    * Raise a dispute (business side). Stored OPEN with the reason and evidence; the contract
-   * moves to DISPUTED. TODO(admin): resolution ships with the super-admin screens.
+   * moves to DISPUTED until an admin resolves it (AdminDisputesService).
    */
   async raiseDispute(userId: string, contractId: string, input: RaiseDisputeInput): Promise<void> {
     const business = await this.business.findProfile(userId);

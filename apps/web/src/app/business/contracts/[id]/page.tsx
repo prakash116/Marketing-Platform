@@ -121,6 +121,35 @@ function Delivery({ delivery, showFeedback }: { delivery: DeliveryView; showFeed
   );
 }
 
+/** The dispute as raised and, once an admin has decided, the outcome with their written note. */
+function DisputeDetails({ dispute }: { dispute: NonNullable<ContractView["dispute"]> }) {
+  return (
+    <dl className="mt-3 flex flex-col gap-3 rounded-xl bg-muted p-3 text-[13px]">
+      <div>
+        <dt className="text-[12px] text-muted-foreground">
+          {copy.disputeBy[dispute.raisedBy]} · {formatISTDate(dispute.createdAt)}
+        </dt>
+        <dd className="mt-1 whitespace-pre-line text-foreground">{dispute.reason}</dd>
+      </div>
+      {dispute.resolution && dispute.resolvedAt ? (
+        <div className="border-t border-border pt-3">
+          <dt className="text-[12px] text-muted-foreground">
+            {copy.disputeOutcome} · {copy.disputeDecided(formatISTDate(dispute.resolvedAt))}
+          </dt>
+          <dd className="mt-1 font-semibold text-foreground">
+            {copy.resolution[dispute.resolution]}
+          </dd>
+          {dispute.resolutionNote ? (
+            <dd className="mt-1 whitespace-pre-line text-text-secondary">
+              {dispute.resolutionNote}
+            </dd>
+          ) : null}
+        </div>
+      ) : null}
+    </dl>
+  );
+}
+
 /** What the business should do (or know) right now, by status. */
 function NextStep({
   contract,
@@ -193,17 +222,14 @@ function NextStep({
       return (
         <Section id="next-step" title={contractStatusLabel.DISPUTED}>
           {info(copy.disputed)}
-          {contract.dispute ? (
-            <dl className="mt-3 rounded-xl bg-muted p-3 text-[13px]">
-              <dt className="text-[12px] text-muted-foreground">
-                {copy.disputeBy[contract.dispute.raisedBy]} ·{" "}
-                {formatISTDate(contract.dispute.createdAt)}
-              </dt>
-              <dd className="mt-1 whitespace-pre-line text-foreground">
-                {contract.dispute.reason}
-              </dd>
-            </dl>
-          ) : null}
+          {contract.dispute ? <DisputeDetails dispute={contract.dispute} /> : null}
+        </Section>
+      );
+    case "REFUNDED":
+      return (
+        <Section id="next-step" title={contractStatusLabel.REFUNDED}>
+          {info(copy.refunded)}
+          {contract.dispute ? <DisputeDetails dispute={contract.dispute} /> : null}
         </Section>
       );
     default: {

@@ -1,6 +1,6 @@
 "use client";
 
-import { formatINR, JOB_LIMITS } from "@aurevia/shared";
+import { formatINR, formatISTDate, JOB_LIMITS } from "@aurevia/shared";
 import { format } from "date-fns";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -22,7 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useContractReviews } from "@/lib/api/contracts";
 import { useContract, useSubmitDelivery } from "@/lib/api/jobs";
 
-import { workDetailCopy } from "../copy";
+import { workDetailCopy, workDisputeCopy } from "../copy";
 
 import type { ContractView } from "@aurevia/shared";
 import type { Route } from "next";
@@ -75,6 +75,45 @@ function ReviewCard({ contract }: { contract: ContractView }) {
   );
 }
 
+/** The dispute on this contract: why it was raised and, once an admin decided, the outcome. */
+function DisputeCard({ dispute }: { dispute: NonNullable<ContractView["dispute"]> }) {
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-3 p-5">
+        <h2 className="text-[15px] font-semibold text-foreground">{workDisputeCopy.title}</h2>
+        {dispute.status === "OPEN" ? (
+          <p className="text-[13px] text-muted-foreground">{workDisputeCopy.open}</p>
+        ) : null}
+        <dl className="flex flex-col gap-3 rounded-xl bg-muted p-3 text-[13px]">
+          <div>
+            <dt className="text-[12px] text-muted-foreground">
+              {workDisputeCopy.raisedBy[dispute.raisedBy]}{" "}
+              {workDisputeCopy.on(formatISTDate(dispute.createdAt))}
+            </dt>
+            <dd className="mt-1 whitespace-pre-line text-foreground">{dispute.reason}</dd>
+          </div>
+          {dispute.resolution && dispute.resolvedAt ? (
+            <div className="border-t border-border pt-3">
+              <dt className="text-[12px] text-muted-foreground">
+                {workDisputeCopy.outcome} ·{" "}
+                {workDisputeCopy.decided(formatISTDate(dispute.resolvedAt))}
+              </dt>
+              <dd className="mt-1 font-semibold text-foreground">
+                {workDisputeCopy.resolution[dispute.resolution]}
+              </dd>
+              {dispute.resolutionNote ? (
+                <dd className="mt-1 whitespace-pre-line text-text-secondary">
+                  {dispute.resolutionNote}
+                </dd>
+              ) : null}
+            </div>
+          ) : null}
+        </dl>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function WorkDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { data: contract, isLoading } = useContract(id);
@@ -122,6 +161,7 @@ export default function WorkDetailPage() {
       </div>
 
       {REVIEWABLE.has(contract.status) ? <ReviewCard contract={contract} /> : null}
+      {contract.dispute ? <DisputeCard dispute={contract.dispute} /> : null}
 
       <div className="grid grid-cols-2 gap-3 text-[13px] sm:grid-cols-3">
         <Card>

@@ -1,3 +1,4 @@
+import { formatISTDate } from "@aurevia/shared";
 import {
   ArrowRight,
   BadgeCheck,
@@ -323,6 +324,11 @@ export async function ProofSection() {
                 </div>
               ))}
             </dl>
+          ) : null}
+          {tiles.length && stats?.asOf ? (
+            <p className="mt-3 text-[12px] text-muted-foreground">
+              {copy.updated(formatISTDate(stats.asOf))}
+            </p>
           ) : null}
           <Link
             href="/creators"

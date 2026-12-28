@@ -12,9 +12,10 @@ export const CacheKeys = {
   publicJob: (jobId: string) => `public:job:s2:${jobId}`,
   // Landing page rows (T2). Invalidated by TTL only: a few minutes of staleness is fine.
   featuredCreators: (limit: number) => `landing:creators:v1:${limit}`,
-  publicStats: () => "landing:stats:v1",
+  // v2: stats gained `asOf`; testimonials gained `isSample`.
+  publicStats: () => "landing:stats:v2",
   featuredReviews: (limit: number) => `landing:reviews:v1:${limit}`,
-  testimonials: () => "landing:testimonials:v1",
+  testimonials: () => "landing:testimonials:v2",
   publicPricing: () => "landing:pricing:v1",
 } as const;
 

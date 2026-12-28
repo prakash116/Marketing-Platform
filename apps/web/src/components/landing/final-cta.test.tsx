@@ -18,7 +18,13 @@ describe("whatsappHref", () => {
 
 describe("SiteFooter", () => {
   it("shows the three public counts, skips zeros and never shows money", () => {
-    const stats = footerStats({ creators: 120, businesses: 0, jobsPosted: 7, paidOutPaise: 999 });
+    const stats = footerStats({
+      creators: 120,
+      businesses: 0,
+      jobsPosted: 7,
+      paidOutPaise: 999,
+      asOf: "2026-12-28T09:00:00.000Z",
+    });
     expect(stats.map((s) => s.key)).toEqual(["creators", "jobsPosted"]);
     expect(footerStats(null)).toEqual([]);
   });
@@ -26,7 +32,13 @@ describe("SiteFooter", () => {
   it("renders every column as a labelled nav with real links", () => {
     render(
       <SiteFooterView
-        stats={footerStats({ creators: 120, businesses: 40, jobsPosted: 7, paidOutPaise: 0 })}
+        stats={footerStats({
+          creators: 120,
+          businesses: 40,
+          jobsPosted: 7,
+          paidOutPaise: 0,
+          asOf: "2026-12-28T09:00:00.000Z",
+        })}
         industries={[]}
         whatsapp="https://wa.me/919876543210"
       />,

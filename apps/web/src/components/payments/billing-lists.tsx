@@ -7,7 +7,7 @@ import {
   type BusinessPaymentView,
   type PaymentStatus,
 } from "@aurevia/shared";
-import { AlertTriangle, FileText, ReceiptText, RotateCcw } from "lucide-react";
+import { AlertTriangle, FileText, ReceiptText, RotateCcw, Undo2 } from "lucide-react";
 import Link from "next/link";
 
 import { StatusBadge } from "@/components/jobs/status-badge";
@@ -22,7 +22,7 @@ import { InvoiceButton } from "./payment-status";
 import type { Route } from "next";
 import type { ReactNode } from "react";
 
-export const PAYMENT_FILTERS = ["all", "SUBMITTED", "VERIFIED", "REJECTED"] as const;
+export const PAYMENT_FILTERS = ["all", "SUBMITTED", "VERIFIED", "REJECTED", "REFUNDED"] as const;
 export type PaymentFilter = (typeof PAYMENT_FILTERS)[number];
 
 function ListState({
@@ -143,6 +143,18 @@ function PaymentRow({ payment }: { payment: BusinessPaymentView }) {
           </div>
         </div>
       </div>
+      {payment.refund ? (
+        <p className="flex gap-2 rounded-xl bg-muted p-3 text-[13px] text-text-secondary">
+          <Undo2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>
+            {copy.refunded(
+              formatINR(payment.refund.amountPaise),
+              formatISTDate(payment.refund.refundedAt),
+            )}{" "}
+            <span className="font-mono">{copy.refundRef(payment.refund.utr)}</span>
+          </span>
+        </p>
+      ) : null}
       {payment.status === "REJECTED" && payment.rejectionReason ? (
         <p className="flex gap-2 rounded-xl bg-destructive-soft p-3 text-[13px] text-destructive-soft-foreground">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />

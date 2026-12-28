@@ -85,7 +85,9 @@ export class BusinessContractsController {
   @Post("contracts/:id/dispute")
   @HttpCode(HttpStatus.OK)
   @ApiZodBody(raiseDisputeSchema)
-  @ApiOperation({ summary: "Raise a dispute (stored OPEN; admin resolution comes later)" })
+  @ApiOperation({
+    summary: "Raise a dispute: the contract goes on hold until an admin resolves it",
+  })
   async dispute(
     @CurrentUser("id") userId: string,
     @Param("id", idParam) id: string,
