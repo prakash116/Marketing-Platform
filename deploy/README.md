@@ -157,12 +157,6 @@ Target `main`, then enable:
 Create `production` (the deploy job references it) and add **Required
 reviewers** so a deploy needs a second person to approve it.
 
-### 5. Pages (only if the preview stays) — `Settings → Pages`
-
-Source: **GitHub Actions**. `pages.yml` publishes the static export to
-`prakash116.github.io/Marketing-Platform`. It is a preview with no server, no
-API routes and a weaker CSP; see the Scope section of `SECURITY.md`.
-
 ## Rolling back by hand
 
 The workflow rolls back automatically on a failed health check. To go back to an

@@ -45,10 +45,6 @@ deployment configuration here.
 
 Out of scope, and already known:
 
-- findings that only apply to the GitHub Pages **preview** build
-  (`prakash116.github.io/Marketing-Platform`). It is a static export with no
-  server, so it ships a weaker `unsafe-inline` CSP and has no API routes. It
-  holds no data and is not the product.
 - missing headers on responses that are not documents (the API returns JSON and
   deliberately sends no CSP)
 - reports produced only by an automated scanner, with no demonstrated impact
