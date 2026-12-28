@@ -75,10 +75,18 @@ function TestimonialCard({ item, index }: { item: Testimonial; index: number }) 
           tone.quote,
         )}
       />
+      {item.isSample ? (
+        <span className="absolute top-4 left-6 rounded-pill border border-border/70 bg-muted/80 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase sm:left-7">
+          {copy.sampleBadge}
+        </span>
+      ) : null}
       <div
         role="img"
         aria-label={copy.rating(item.rating)}
-        className="flex w-fit items-center gap-0.5 rounded-pill bg-[#fff7e6] px-2 py-1 text-[#f5a524] dark:bg-[#f5a524]/10"
+        className={cn(
+          "flex w-fit items-center gap-0.5 rounded-pill bg-[#fff7e6] px-2 py-1 text-[#f5a524] dark:bg-[#f5a524]/10",
+          item.isSample && "mt-6",
+        )}
       >
         {Array.from({ length: 5 }, (_, index) => (
           <Star
@@ -180,6 +188,13 @@ export async function TestimonialsSection() {
             </Reveal>
           ))}
         </Reveal>
+        {items.some((item) => item.isSample) ? (
+          <Reveal>
+            <p className="mx-auto mt-6 max-w-2xl text-center text-[13px] leading-5 text-muted-foreground">
+              {copy.sampleNote}
+            </p>
+          </Reveal>
+        ) : null}
       </div>
     </section>
   );

@@ -76,7 +76,9 @@ model User {
   notifications               Notification[]
   notificationPreference      NotificationPreference?
   paymentsVerified            Payment[]                     @relation("PaymentVerifier")
+  paymentsRefunded            Payment[]                     @relation("PaymentRefunder")
   payoutsPaid                 Payout[]                      @relation("PayoutPayer")
+  disputesResolved            ContractDispute[]             @relation("DisputeResolver")
 
   @@index([deletedAt])
   @@map("users")
@@ -377,6 +379,7 @@ enum ContractStatus {
   PAID_OUT
   DISPUTED
   CANCELLED
+  REFUNDED
 
   @@map("contract_status")
 }
@@ -528,7 +531,7 @@ model ContractReview {
   @@map("contract_reviews")
 }
 
-/// Landing page quotes. Seeded today; admin-managed later (see TODO(admin) in docs).
+/// Landing page quotes. Seeded (as samples) by seed-dev; real ones are added by hand.
 model Testimonial {
   id            String   @id @default(cuid())
   name          String   @db.VarChar(80)
@@ -542,6 +545,8 @@ model Testimonial {
   avatarMediaId String?  @map("avatar_media_id")
   order         Int      @default(0)
   isPublished   Boolean  @default(true) @map("is_published")
+  /// Written by us as an illustration (invented name and business). Labelled on the landing page.
+  isSample      Boolean  @default(false) @map("is_sample")
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -669,6 +674,8 @@ enum PaymentStatus {
   SUBMITTED
   VERIFIED
   REJECTED
+  /// Verified, then returned to the business after a dispute (see Payment.refundUtr).
+  REFUNDED
 
   @@map("payment_status")
 }
@@ -693,12 +700,17 @@ model Payment {
   screenshotMediaId String?       @map("screenshot_media_id")
   status            PaymentStatus @default(SUBMITTED)
   verifiedById      String?       @map("verified_by_id")
+  /// Set with status REFUNDED: the UTR of the transfer back to the business, who recorded it, when.
+  refundUtr         String?       @map("refund_utr")
+  refundedById      String?       @map("refunded_by_id")
+  refundedAt        DateTime?     @map("refunded_at") @db.Timestamptz(3)
   createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   contract      Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
   payerBusiness BusinessProfile @relation(fields: [payerBusinessId], references: [id], onDelete: Cascade)
   verifiedBy    User?           @relation("PaymentVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  refundedBy    User?           @relation("PaymentRefunder", fields: [refundedById], references: [id], onDelete: SetNull)
 
   @@index([contractId])
   @@index([payerBusinessId])
@@ -1314,7 +1326,15 @@ enum DisputeStatus {
   @@map("dispute_status")
 }
 
-/// TODO(admin): disputes are stored OPEN only; resolution comes with the super-admin screens.
+/// How an admin closed a dispute: resume the work, release it for payout, or refund the business.
+enum DisputeResolution {
+  RESUME
+  RELEASE
+  REFUND
+
+  @@map("dispute_resolution")
+}
+
 /// Progress note the creator posts while working (T24); shown on both sides of the contract.
 model ContractUpdate {
   id         String   @id @default(cuid())
@@ -1331,17 +1351,23 @@ model ContractUpdate {
 }
 
 model ContractDispute {
-  id         String        @id @default(cuid())
-  contractId String        @map("contract_id")
+  id             String             @id @default(cuid())
+  contractId     String             @map("contract_id")
   /// User id of whoever raised it (business or creator).
-  raisedById String        @map("raised_by_id")
-  reason     String        @db.VarChar(1000)
-  mediaIds   String[]      @map("media_ids")
-  status     DisputeStatus @default(OPEN)
-  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  raisedById     String             @map("raised_by_id")
+  reason         String             @db.VarChar(1000)
+  mediaIds       String[]           @map("media_ids")
+  status         DisputeStatus      @default(OPEN)
+  /// Filled in together with status RESOLVED (AdminDisputesService).
+  resolution     DisputeResolution? @map("resolution")
+  resolutionNote String?            @map("resolution_note") @db.VarChar(1000)
+  resolvedById   String?            @map("resolved_by_id")
+  resolvedAt     DateTime?          @map("resolved_at") @db.Timestamptz(3)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  contract   Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  resolvedBy User?    @relation("DisputeResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
 
   @@index([contractId])
   @@index([status])

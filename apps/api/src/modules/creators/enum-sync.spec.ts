@@ -26,6 +26,7 @@ describe("shared enums match Prisma enums", () => {
     ["ContractStatus", shared.ContractStatus, $Enums.ContractStatus],
     ["DeliveryStatus", shared.DeliveryStatus, $Enums.DeliveryStatus],
     ["PaymentStatus", shared.PaymentStatus, $Enums.PaymentStatus],
+    ["DisputeResolution", shared.DisputeResolution, $Enums.DisputeResolution],
     ["PayoutStatus", shared.PayoutStatus, $Enums.PayoutStatus],
     ["NotificationType", shared.NotificationType, $Enums.NotificationType],
   ];

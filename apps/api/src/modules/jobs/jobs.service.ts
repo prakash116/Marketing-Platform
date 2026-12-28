@@ -571,6 +571,9 @@ export class JobsService {
             status: dispute.status,
             raisedBy: dispute.raisedById === c.business.userId ? "BUSINESS" : "CREATOR",
             createdAt: dispute.createdAt.toISOString(),
+            resolution: dispute.resolution,
+            resolutionNote: dispute.resolutionNote,
+            resolvedAt: dispute.resolvedAt?.toISOString() ?? null,
           }
         : null,
       conversationId,

@@ -7,7 +7,13 @@ import { AboutHero, aboutStatTiles } from "./about-hero";
 import { AudiencesSection, PrinciplesSection, ValuesSection, WhySection } from "./about-sections";
 import { aboutCopy as copy } from "./copy";
 
-const stats = { creators: 120, businesses: 45, jobsPosted: 300, paidOutPaise: 99_999_900 };
+const stats = {
+  creators: 120,
+  businesses: 45,
+  jobsPosted: 300,
+  paidOutPaise: 99_999_900,
+  asOf: "2026-12-28T09:00:00.000Z",
+};
 
 describe("AboutHero", () => {
   it("shows the three public counts and never the money", () => {

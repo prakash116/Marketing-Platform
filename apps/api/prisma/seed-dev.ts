@@ -271,7 +271,9 @@ async function seedTestimonials(prisma: PrismaClient, ownerId: string): Promise<
     const avatarMediaId =
       avatars[i] ??
       (await storeImage(prisma, ownerId, "AVATAR", await portraitSvg(t.name, 40 + i), SEED_TAG));
-    await prisma.testimonial.create({ data: { ...t, avatarMediaId, order: i } });
+    await prisma.testimonial.create({
+      data: { ...t, avatarMediaId, order: i, isSample: true },
+    });
   }
 }
 

@@ -11,6 +11,11 @@ export const landingCopy = {
     titleStart: "Grow your business with",
     titleHighlight: "local creators",
     subtitle: "Find the right creator, hire and pay safely, and see results — all in one place.",
+    ctas: {
+      label: "Get started",
+      hire: "Hire a creator",
+      join: "Become a creator",
+    },
     search: {
       label: "Search creators",
       platformLabel: "Platform",
@@ -65,6 +70,7 @@ export const landingCopy = {
       businesses: "Businesses",
       jobsPosted: "Jobs posted",
     },
+    updated: (date: string) => `Live counts from our database, last updated ${date}.`,
   },
 
   workflow: {
@@ -190,6 +196,7 @@ export const landingCopy = {
       jobsPosted: "Jobs posted",
       businesses: "Businesses hiring",
     },
+    updated: (date: string) => `Counts updated ${date}`,
     points: [
       "Reviews only from paid, delivered contracts",
       "Phone-verified creators with real portfolios",
@@ -288,6 +295,9 @@ export const landingCopy = {
     title: "What local businesses say",
     accent: "local businesses",
     listLabel: "Testimonials from businesses",
+    sampleBadge: "Illustration",
+    sampleNote:
+      "Marked quotes were written by us to show what a review here looks like; the names and businesses are invented. Real reviews come only from paid contracts.",
     rating: (rating: number) => `Rated ${rating} out of 5`,
     byline: (role: string, business: string, city: string) => `${role}, ${business} · ${city}`,
   },

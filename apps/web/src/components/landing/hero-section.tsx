@@ -1,6 +1,9 @@
+import { ArrowRight, Sparkles, Store } from "lucide-react";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { landingCopy } from "@/app/(marketing)/copy";
+import { authLinks } from "@/components/site-header/nav-config";
 import { getLookups } from "@/lib/api/landing";
 
 import { FeaturedCreators, FeaturedCreatorsSkeleton } from "./featured-creators";
@@ -8,6 +11,8 @@ import { HeroBackdrop } from "./hero-backdrop";
 import { HeroChips, heroChips } from "./hero-chips";
 import { HeroEnter } from "./hero-motion";
 import { HeroSearch } from "./hero-search";
+
+import type { Route } from "next";
 
 const copy = landingCopy.hero;
 
@@ -47,6 +52,27 @@ export async function HeroSection() {
             <p className="mt-4 max-w-2xl text-[16px] leading-6 text-white/78 sm:text-[18px] sm:leading-7">
               {copy.subtitle}
             </p>
+            {/* One door per audience, before the search: businesses browse, creators sign up. */}
+            <nav aria-label={copy.ctas.label} className="mt-6 flex flex-wrap items-center gap-3">
+              <Link
+                href="/creators"
+                className="group/cta inline-flex h-12 items-center gap-2 rounded-pill bg-white px-6 text-[15px] font-bold text-accent-800 shadow-[0_14px_30px_-10px_rgb(30_27_75/0.6)] transition-[transform,box-shadow] duration-250 ease-expo hover:-translate-y-0.5 hover:shadow-[0_20px_40px_-12px_rgb(30_27_75/0.7)] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-accent-600 focus-visible:outline-none"
+              >
+                <Store className="size-4" aria-hidden="true" />
+                {copy.ctas.hire}
+                <ArrowRight
+                  className="size-4 transition-transform duration-200 group-hover/cta:translate-x-1"
+                  aria-hidden="true"
+                />
+              </Link>
+              <Link
+                href={`${authLinks.signup}?ref=hero-creator` as Route}
+                className="inline-flex h-12 items-center gap-2 rounded-pill border border-white/40 bg-white/10 px-6 text-[15px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+              >
+                <Sparkles className="size-4" aria-hidden="true" />
+                {copy.ctas.join}
+              </Link>
+            </nav>
           </HeroEnter>
           <HeroEnter step="search" className="mt-8">
             <HeroSearch />

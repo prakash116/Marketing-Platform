@@ -4,4 +4,5 @@ export const adminShellCopy = {
   logOut: "Log out",
   navPayments: "Payments",
   navPayoutsDue: "Payouts due",
+  navDisputes: "Disputes",
 };

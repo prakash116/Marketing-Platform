@@ -33,3 +33,18 @@ export const workDetailCopy = {
     "The revision limit has been reached — this delivery will be the final one.",
   needAtLeastOneLink: "Add at least one link",
 };
+
+/** Dispute card on `/creator/work/[id]`: the reason as raised and, once decided, the outcome. */
+export const workDisputeCopy = {
+  title: "Dispute",
+  open: "This contract is on hold while the Aurevia team looks into it. Keep the chat open; you will be told the outcome here.",
+  raisedBy: { BUSINESS: "Raised by the business", CREATOR: "Raised by you" },
+  on: (d: string) => `on ${d}`,
+  outcome: "Outcome",
+  decided: (d: string) => `Decided by Aurevia on ${d}`,
+  resolution: {
+    RESUME: "Work continues",
+    RELEASE: "Work approved, payout on its way",
+    REFUND: "Contract closed, business refunded",
+  },
+};

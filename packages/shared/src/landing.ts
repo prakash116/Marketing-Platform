@@ -51,6 +51,9 @@ export interface PublicStats {
   jobsPosted: number;
   /** Sum of payouts actually paid to creators. */
   paidOutPaise: number;
+  /** When these counts were computed (ISO). Shown next to the numbers so nobody reads a cached
+   *  figure as live. */
+  asOf: string;
 }
 
 /** A 5-star business → creator review the creator agreed to feature. No private fields. */
@@ -73,4 +76,7 @@ export interface Testimonial {
   quote: string;
   rating: number;
   avatarUrl: string | null;
+  /** Written by us as an illustration (invented name and business), not a real customer. The
+   *  landing page labels these so they are never read as reviews. */
+  isSample: boolean;
 }

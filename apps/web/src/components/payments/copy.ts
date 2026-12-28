@@ -4,6 +4,7 @@ export const paymentStatusLabel: Record<PaymentStatus, string> = {
   SUBMITTED: "Under review",
   VERIFIED: "Verified",
   REJECTED: "Rejected",
+  REFUNDED: "Refunded",
 };
 
 /** /business/contracts/[id]/payment */
@@ -99,6 +100,9 @@ export const billingCopy = {
   invoice: "Invoice",
   invoiceFor: (title: string) => `Download the invoice for ${title}`,
   openContract: (title: string) => `Open contract: ${title}`,
+  refunded: (amount: string, date: string) =>
+    `${amount} returned to the UPI account that paid, ${date}.`,
+  refundRef: (utr: string) => `Refund reference ${utr}`,
   emptyPayments: "No payments yet. When you hire a creator, you pay here by UPI.",
   emptyPaymentsFiltered: "No payments with this status.",
 

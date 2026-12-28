@@ -5,6 +5,8 @@ import { BusinessModule } from "../business/business.module";
 import { CreatorsModule } from "../creators/creators.module";
 import { MediaModule } from "../media/media.module";
 import { NotificationsModule } from "../notifications/notifications.module";
+import { AdminDisputesController } from "./admin-disputes.controller";
+import { AdminDisputesService } from "./admin-disputes.service";
 import { AutoApproveScheduler, ScheduledJobsProcessor } from "./auto-approve.processor";
 import { BusinessContractsController } from "./business-contracts.controller";
 import { BusinessJobsController } from "./business-jobs.controller";
@@ -29,12 +31,14 @@ import { PublicJobsService } from "./public-jobs.service";
     JobsController,
     BusinessJobsController,
     BusinessContractsController,
+    AdminDisputesController,
     PublicJobsController,
     SavedJobsController,
   ],
   providers: [
     JobsService,
     BusinessJobsService,
+    AdminDisputesService,
     PublicJobsService,
     JobMatchingService,
     JobStatsService,
@@ -42,6 +46,6 @@ import { PublicJobsService } from "./public-jobs.service";
     AutoApproveScheduler,
     ScheduledJobsProcessor,
   ],
-  exports: [JobsService, BusinessJobsService, PublicJobsService],
+  exports: [JobsService, BusinessJobsService, AdminDisputesService, PublicJobsService],
 })
 export class JobsModule {}

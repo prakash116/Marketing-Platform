@@ -96,6 +96,7 @@ export const queryKeys = {
   admin: {
     pendingPayments: ["admin", "payments", "pending"] as const,
     payoutsDue: ["admin", "payouts-due"] as const,
+    disputes: ["admin", "disputes"] as const,
   },
   publicProfile: (username: string) => ["public", "creator", username] as const,
   /** Signed-in viewer state for a server-rendered public page (prefix: ["public", "viewer"]). */

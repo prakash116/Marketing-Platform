@@ -33,6 +33,7 @@ const stats: PublicStats = {
   businesses: 340,
   jobsPosted: 910,
   paidOutPaise: 4_250_000_00,
+  asOf: "2026-12-28T09:00:00.000Z",
 };
 
 describe("ProofSection", () => {

@@ -33,6 +33,9 @@ export function AdminHeader() {
         <Link href="/admin/payouts-due" className="hover:text-foreground">
           {adminShellCopy.navPayoutsDue}
         </Link>
+        <Link href="/admin/disputes" className="hover:text-foreground">
+          {adminShellCopy.navDisputes}
+        </Link>
       </nav>
       <div className="flex-1" />
 

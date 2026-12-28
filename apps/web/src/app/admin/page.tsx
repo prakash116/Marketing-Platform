@@ -24,6 +24,13 @@ export default function AdminHomePage() {
           </CardContent>
         </Card>
       </Link>
+      <Link href="/admin/disputes">
+        <Card className="transition-colors duration-150 hover:bg-muted">
+          <CardContent className="p-5 text-[15px] font-semibold text-foreground">
+            {adminHomeCopy.disputesCard}
+          </CardContent>
+        </Card>
+      </Link>
     </div>
   );
 }

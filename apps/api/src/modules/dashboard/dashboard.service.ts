@@ -78,7 +78,10 @@ export class DashboardService {
         where: { creatorId: creator.id, status: { not: "WITHDRAWN" } },
       }),
       this.prisma.contract.count({
-        where: { creatorId: creator.id, status: { notIn: ["PAID_OUT", "CANCELLED", "DISPUTED"] } },
+        where: {
+          creatorId: creator.id,
+          status: { notIn: ["PAID_OUT", "CANCELLED", "DISPUTED", "REFUNDED"] },
+        },
       }),
       this.earnings.summary(userId),
       this.pendingActions(creator.id),
