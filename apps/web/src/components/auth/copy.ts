@@ -13,9 +13,19 @@ export const brandPanel = {
     "Free to look, you pay only when you hire",
     "Help in Hindi and English on WhatsApp",
   ],
+  /** One photograph per screen: the shop owner on login, a creator at work on sign-up. */
   photo: {
-    alt: "A bakery owner in a striped apron standing at his shop door with his arms crossed, the counter and display behind him",
-    caption: "Built for the person who opens the shutter every morning.",
+    login: {
+      src: "/images/auth/business.webp",
+      alt: "A bakery owner in a striped apron standing at his shop door with his arms crossed, the counter and display behind him",
+      caption: "Built for the person who opens the shutter every morning.",
+    },
+    signup: {
+      src: "/images/auth/creator.webp",
+      alt: "A young creator laughing while filming a short video at her desk, a phone on a tripod with a ring light, an opened parcel and a skincare jar in hand",
+      caption:
+        "Shops that need the word out, creators who know the neighbourhood. Both start here.",
+    },
   },
 } as const;
 

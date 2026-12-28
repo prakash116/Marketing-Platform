@@ -15,10 +15,12 @@ const steps = [
 
 /**
  * Left half of the auth screens, desktop (≥1024px) only. Purely decorative: a dark-to-violet
- * textured panel (matching the landing hero), the three-step login path and a photograph.
+ * textured panel (matching the landing hero), the three-step login path and a photograph
+ * (the shop owner on login, a creator at work on sign-up).
  * No figures, no testimonials: nothing here promises a result.
  */
 export function BrandPanel({ variant }: { variant: AuthVariant }) {
+  const photo = brandPanel.photo[variant];
   return (
     <aside className="relative isolate hidden overflow-hidden text-white lg:flex lg:w-[46%] lg:shrink-0 lg:flex-col lg:px-12 lg:py-10 xl:px-16">
       <Backdrop />
@@ -94,15 +96,15 @@ export function BrandPanel({ variant }: { variant: AuthVariant }) {
       >
         <div className="relative min-h-72 flex-1 overflow-hidden rounded-3xl border border-white/15 shadow-[0_24px_50px_-24px_rgb(2_6_23/0.6)]">
           <Image
-            src="/images/auth/business.webp"
-            alt={brandPanel.photo.alt}
+            src={photo.src}
+            alt={photo.alt}
             fill
             sizes="(min-width: 1024px) 46vw, 0px"
             className="object-cover object-top"
           />
         </div>
         <figcaption className="mt-4 text-[13.5px] leading-6 text-white/75">
-          {brandPanel.photo.caption}
+          {photo.caption}
         </figcaption>
       </figure>
     </aside>

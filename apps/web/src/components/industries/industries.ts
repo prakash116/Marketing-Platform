@@ -144,6 +144,9 @@ export const INDUSTRY_PHOTOS: Partial<Record<IndustrySlug, string>> = {
   restaurants: "/images/industries/restaurants.webp",
   salons: "/images/industries/salons.webp",
   retail: "/images/industries/retail.webp",
+  clinics: "/images/industries/clinics.webp",
+  gyms: "/images/industries/gyms.webp",
+  coaching: "/images/industries/coaching.webp",
 };
 
 export type SectionKey = "week" | "plays" | "rhythm" | "honesty" | "faq" | "others";

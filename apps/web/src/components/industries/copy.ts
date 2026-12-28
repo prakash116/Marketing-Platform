@@ -631,6 +631,11 @@ export const industriesCopy = {
         ],
       },
       sceneLabel: "A two-tone capsule beside a rounded medical cross, slowly turning",
+      photo: {
+        alt: "A small clinic's reception: the receptionist in a teal uniform smiling as she hands an appointment slip to a mother holding her toddler, framed certificates and a plant behind",
+        caption:
+          "Tomorrow's 10:40 is already booked. The reminder that makes it arrive on time is one message.",
+      },
       week: {
         eyebrow: "A clinic's week",
         title: "Most of the work is making tomorrow arrive on time",
@@ -777,6 +782,11 @@ export const industriesCopy = {
         ],
       },
       sceneLabel: "A dumbbell with four plates a side, slowly turning",
+      photo: {
+        alt: "An early-morning gym: a trainer crouched beside a member mid kettlebell squat, correcting her form, two others training in the sunlit background",
+        caption:
+          "The trial went well. Whether she signs up depends on what reaches her phone by evening.",
+      },
       week: {
         eyebrow: "A gym's week",
         title: "Trials in, renewals kept, every single week",
@@ -924,6 +934,11 @@ export const industriesCopy = {
         ],
       },
       sceneLabel: "Three stacked books with a graduation cap on top, slowly turning",
+      photo: {
+        alt: "A coaching-centre classroom: a teacher at a whiteboard of maths diagrams, a dozen students in uniform with two hands raised, a ring light on a tripod by the window",
+        caption:
+          "Saturday's demo class is full. The parents who booked it heard from someone they already trusted.",
+      },
       week: {
         eyebrow: "A centre's week",
         title: "Demos on the weekend, trust on the weekdays",

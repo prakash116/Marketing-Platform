@@ -9,6 +9,7 @@ import {
   BandsSection,
   IncludedSection,
   PricingFaqSection,
+  PricingPhoto,
 } from "@/components/pricing/pricing-sections";
 import { getPublicPricing } from "@/lib/api/landing";
 
@@ -40,6 +41,7 @@ export default async function PricingPage() {
       <RevealObserver />
       <PricingHero rates={rates} />
       <PricingCalculator rates={rates} />
+      <PricingPhoto />
       <IncludedSection />
       <BandsSection />
       <PricingFaqSection rates={rates} />

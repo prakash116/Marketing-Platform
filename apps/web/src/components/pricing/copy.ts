@@ -69,6 +69,14 @@ export const pricingCopy = {
     rounding: "Amounts are rounded to the nearest rupee for display.",
   },
 
+  /** The photograph between the calculator and the inclusions. */
+  photo: {
+    src: "/images/pricing/counter.webp",
+    alt: "A shopkeeper behind his glass counter holding up his phone with a blank screen while a customer scans the QR stand to pay, shelves of packaged goods behind him",
+    caption:
+      "Agree a price, pay by UPI, get a GST invoice. The fee sits on top of what you and the creator agreed, never inside it.",
+  },
+
   included: {
     eyebrow: "What's included",
     title: "Everything you need, nothing to unlock",

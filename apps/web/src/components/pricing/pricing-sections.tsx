@@ -14,6 +14,7 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 import { landingCopy } from "@/app/(marketing)/copy";
@@ -83,6 +84,33 @@ function Heading({
 }
 
 /** Two "what's included" cards, one per side of the marketplace. */
+/** The counter photograph between the calculator and the inclusions. */
+export function PricingPhoto() {
+  return (
+    <section
+      aria-label={copy.photo.alt}
+      className="mx-auto max-w-400 px-4 pt-20 lg:w-[92%] lg:px-0 lg:pt-28"
+    >
+      <Reveal>
+        <figure className="overflow-hidden rounded-3xl border border-border bg-card shadow-[0_18px_40px_-28px_rgb(15_23_42/0.4)] lg:grid lg:grid-cols-[1.6fr_1fr]">
+          <div className="relative aspect-3/2 lg:aspect-auto lg:min-h-80">
+            <Image
+              src={copy.photo.src}
+              alt={copy.photo.alt}
+              fill
+              sizes="(min-width: 1024px) 56vw, 100vw"
+              className="object-cover"
+            />
+          </div>
+          <figcaption className="flex items-center p-6 text-[15px] leading-7 text-muted-foreground sm:p-8 lg:p-10">
+            {copy.photo.caption}
+          </figcaption>
+        </figure>
+      </Reveal>
+    </section>
+  );
+}
+
 export function IncludedSection() {
   const sides = [
     { ...copy.included.business, icon: Building2, tone: "from-accent-500 to-violet-500" },

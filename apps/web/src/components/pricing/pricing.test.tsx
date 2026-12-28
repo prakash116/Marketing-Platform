@@ -6,7 +6,7 @@ import { pricingJsonLd } from "@/app/(marketing)/pricing/seo";
 import { pricingCopy as copy } from "./copy";
 import { parseRupees, PricingCalculator } from "./pricing-calculator";
 import { PricingHero } from "./pricing-hero";
-import { BandsSection, IncludedSection, PricingFaqSection } from "./pricing-sections";
+import { BandsSection, IncludedSection, PricingFaqSection, PricingPhoto } from "./pricing-sections";
 
 const rates = {
   gstPercent: 18,
@@ -24,6 +24,18 @@ describe("PricingHero", () => {
     expect(aside).toHaveTextContent("₹8,900");
     expect(aside).toHaveTextContent(copy.hero.flow.business.fee(10));
     expect(aside).toHaveTextContent(copy.hero.flow.creator.tds(1));
+  });
+});
+
+describe("PricingPhoto", () => {
+  it("shows the counter photograph with its caption", () => {
+    render(<PricingPhoto />);
+    expect(
+      decodeURIComponent(
+        screen.getByRole("img", { name: copy.photo.alt }).getAttribute("src") ?? "",
+      ),
+    ).toContain(copy.photo.src);
+    expect(screen.getByText(copy.photo.caption)).toBeInTheDocument();
   });
 });
 
