@@ -32,6 +32,14 @@ describe("legal pages", () => {
     expect(text).not.toMatch(/TODO|lorem/i);
   });
 
+  it("company identity comes from the GST certificate, not a placeholder", () => {
+    const text = JSON.stringify(copy);
+    expect(text).not.toMatch(/\[Company legal name\]|\[Registered address|\[City\]/);
+    expect(copy.shared.address).toContain("Rohini, New Delhi, Delhi 110085");
+    expect(copy.shared.address).toContain("GSTIN 07AJUPG4970C1Z1");
+    expect(text).toContain("Courts at New Delhi");
+  });
+
   it("terms shows the plain-words column, privacy the data table, refunds the escrow matrix", () => {
     const { unmount } = render(<LegalPage slug="terms" />);
     expect(screen.getByRole("complementary", { name: copy.shared.plainLabel })).toBeInTheDocument();

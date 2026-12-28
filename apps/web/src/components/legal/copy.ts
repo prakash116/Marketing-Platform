@@ -22,8 +22,9 @@ export const legalCopy = {
       "A draft for legal review. Words in [square brackets] are placeholders. Until the company's lawyer signs this off, the signed agreement in your account, where there is one, is what applies.",
     effective: "Effective",
     effectiveDate: "[date]",
-    company: "[Company legal name]",
-    address: "[Registered address, city, state, PIN]",
+    company: "Aurevia (Rachna Gupta, sole proprietor)",
+    address:
+      "Second Floor, C-9/198, Sector 7, Rohini, New Delhi, Delhi 110085 · GSTIN 07AJUPG4970C1Z1",
     grievance: "[Grievance officer name], [email], [phone]",
     tocLabel: "On this page",
     lastLabel: "Questions about this page",
@@ -43,7 +44,7 @@ export const legalCopy = {
       metaTitle: "Terms of use · Aurevia",
       metaDescription:
         "The rules for using Aurevia as a business or a creator: accounts, briefs, offers, escrow, deliveries, approvals, disputes, fees, content you post and ending your account. Draft for legal review.",
-      lede: "Aurevia is a marketplace where local businesses hire creators and a managed service for WhatsApp, posts, ads and Google profiles. These terms are the deal between you and [Company legal name] when you use either.",
+      lede: "Aurevia is a marketplace where local businesses hire creators and a managed service for WhatsApp, posts, ads and Google profiles. These terms are the deal between you and Rachna Gupta, trading as Aurevia, when you use either.",
       readMinutes: 9,
       /** The right-hand column: each point in plain words, next to the legal section it summarises. */
       plain: [
@@ -59,7 +60,7 @@ export const legalCopy = {
         {
           heading: "1. Who we are and what these terms cover",
           paragraphs: [
-            "Aurevia is operated by [Company legal name], a company registered in India at [Registered address]. 'We', 'us' and 'Aurevia' mean that company. 'You' means the person or business using the site or app, whether as a business, a creator, or both.",
+            "Aurevia is operated by Rachna Gupta, a sole proprietor registered in India under GSTIN 07AJUPG4970C1Z1, trading as Aurevia from Second Floor, C-9/198, Sector 7, Rohini, New Delhi, Delhi 110085. 'We', 'us' and 'Aurevia' mean that business. 'You' means the person or business using the site or app, whether as a business, a creator, or both.",
             "These terms cover the marketplace (searching, briefing, hiring and paying creators) and the managed services (WhatsApp, social posts, ads, the Google Business Profile and monthly reports). Where a managed service has its own signed order or statement of work, that document adds to these terms and wins where the two conflict.",
           ],
         },
@@ -125,7 +126,7 @@ export const legalCopy = {
           heading: "10. Liability and law",
           paragraphs: [
             "We provide the platform with care but as it is. To the extent Indian law allows, our liability to you for anything arising from the platform is limited to the fees you paid us in the twelve months before the claim. We are not liable for the acts of a business or a creator towards each other, beyond the escrow process described above.",
-            "These terms are governed by the laws of India. Courts at [City] have jurisdiction, subject to your rights under consumer protection law. If any part of these terms is unenforceable the rest still stands.",
+            "These terms are governed by the laws of India. Courts at New Delhi have jurisdiction, subject to your rights under consumer protection law. If any part of these terms is unenforceable the rest still stands.",
           ],
         },
         {
@@ -185,7 +186,7 @@ export const legalCopy = {
         {
           heading: "1. Who is responsible",
           paragraphs: [
-            "[Company legal name], [Registered address], is the data fiduciary for the personal data described here. Questions and requests go to the grievance officer: [Grievance officer name], [email], [phone].",
+            "Rachna Gupta, trading as Aurevia, Second Floor, C-9/198, Sector 7, Rohini, New Delhi, Delhi 110085, is the data fiduciary for the personal data described here. Questions and requests go to the grievance officer: [Grievance officer name], [email], [phone].",
           ],
         },
         {
