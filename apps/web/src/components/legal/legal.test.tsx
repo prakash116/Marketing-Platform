@@ -40,6 +40,16 @@ describe("legal pages", () => {
     expect(text).toContain("Courts at New Delhi");
   });
 
+  it("the grievance officer is named and the working-day timelines are final", () => {
+    const text = JSON.stringify(copy);
+    expect(text).not.toMatch(/\[Grievance officer name\]|\[\d+\] (working )?days/);
+    expect(copy.shared.grievance).toMatch(/^Vaibhaw Agrawal, /);
+    expect(text).toContain("The other side has 3 working days to reply");
+    expect(text).toContain("decides within 10 working days");
+    expect(text).toContain("within 7 working days of the decision");
+    expect(text).toContain("We act within 30 days");
+  });
+
   it("terms shows the plain-words column, privacy the data table, refunds the escrow matrix", () => {
     const { unmount } = render(<LegalPage slug="terms" />);
     expect(screen.getByRole("complementary", { name: copy.shared.plainLabel })).toBeInTheDocument();

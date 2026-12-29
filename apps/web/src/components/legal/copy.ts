@@ -25,7 +25,7 @@ export const legalCopy = {
     company: "Aurevia (Rachna Gupta, sole proprietor)",
     address:
       "Second Floor, C-9/198, Sector 7, Rohini, New Delhi, Delhi 110085 · GSTIN 07AJUPG4970C1Z1",
-    grievance: "[Grievance officer name], [email], [phone]",
+    grievance: "Vaibhaw Agrawal, [email], [phone]",
     tocLabel: "On this page",
     lastLabel: "Questions about this page",
     contactBody:
@@ -91,7 +91,7 @@ export const legalCopy = {
           heading: "5. Deliveries, approvals and disputes",
           paragraphs: [
             "A creator delivers through the contract page. A business reviews within five days and either approves, requests changes within the agreed revisions, or opens a dispute. Approval cannot be withdrawn.",
-            "A dispute pauses the escrow. A person from Aurevia reads the brief, the messages and the delivery and decides within [10] working days whether the work resumes, the escrow is released to the creator, or it is refunded in full to the business. Both sides may add evidence; both sides agree to accept the decision as final for the purposes of the escrow. Nothing here stops either side going to court or to consumer forums.",
+            "A dispute pauses the escrow. A person from Aurevia reads the brief, the messages and the delivery and decides within 10 working days whether the work resumes, the escrow is released to the creator, or it is refunded in full to the business. Both sides may add evidence; both sides agree to accept the decision as final for the purposes of the escrow. Nothing here stops either side going to court or to consumer forums.",
           ],
         },
         {
@@ -132,7 +132,7 @@ export const legalCopy = {
         {
           heading: "11. Changes and contact",
           paragraphs: [
-            "We may change these terms. We give at least 15 days' notice by email or in the app for changes that affect you, and the new terms apply to contracts accepted after they take effect. The grievance officer for complaints under the Information Technology Rules is [Grievance officer name], reachable at [email] and [phone].",
+            "We may change these terms. We give at least 15 days' notice by email or in the app for changes that affect you, and the new terms apply to contracts accepted after they take effect. The grievance officer for complaints under the Information Technology Rules is Vaibhaw Agrawal, reachable at [email] and [phone].",
           ],
         },
       ],
@@ -186,7 +186,7 @@ export const legalCopy = {
         {
           heading: "1. Who is responsible",
           paragraphs: [
-            "Rachna Gupta, trading as Aurevia, Second Floor, C-9/198, Sector 7, Rohini, New Delhi, Delhi 110085, is the data fiduciary for the personal data described here. Questions and requests go to the grievance officer: [Grievance officer name], [email], [phone].",
+            "Rachna Gupta, trading as Aurevia, Second Floor, C-9/198, Sector 7, Rohini, New Delhi, Delhi 110085, is the data fiduciary for the personal data described here. Questions and requests go to the grievance officer: Vaibhaw Agrawal, [email], [phone].",
           ],
         },
         {
@@ -225,7 +225,7 @@ export const legalCopy = {
         {
           heading: "7. Your rights",
           paragraphs: [
-            "You can see and correct your data from your account settings. You can download a copy, ask us to correct what you cannot edit yourself, or ask for erasure by writing to the grievance officer. We act within [30] days, and sooner where we can.",
+            "You can see and correct your data from your account settings. You can download a copy, ask us to correct what you cannot edit yourself, or ask for erasure by writing to the grievance officer. We act within 30 days, and sooner where we can.",
             "If you are not satisfied with our answer you may complain to the Data Protection Board of India once it is constituted, or to any other authority the law provides.",
           ],
         },
@@ -287,7 +287,7 @@ export const legalCopy = {
           [
             "Dispute opened from the contract page",
             "Decided by Aurevia",
-            "Work resumes, the creator is paid, or the business is refunded in full, within [10] working days",
+            "Work resumes, the creator is paid, or the business is refunded in full, within 10 working days",
           ],
         ],
       },
@@ -302,32 +302,32 @@ export const legalCopy = {
         {
           heading: "2. How a refund reaches you",
           paragraphs: [
-            "Refunds go back by the route the money came: to the UPI account that paid. A person on our team makes the transfer and records its reference against your payment within [7] working days of the decision; banks usually show it within 3 to 5 working days after that. The contract page and the payments section then show the refund with its reference, and you get a message when it is recorded.",
+            "Refunds go back by the route the money came: to the UPI account that paid. A person on our team makes the transfer and records its reference against your payment within 7 working days of the decision; banks usually show it within 3 to 5 working days after that. The contract page and the payments section then show the refund with its reference, and you get a message when it is recorded.",
           ],
         },
         {
           heading: "3. Disputes",
           paragraphs: [
-            "A dispute is opened from the contract page while the money is held. Say what went wrong and attach what shows it. The other side has [3] working days to reply. A person from Aurevia then decides on the evidence in the contract: the brief, the messages, the delivery. The decision is one of three: the work resumes, the delivery is approved and the creator paid, or the business is refunded in full. It is given in writing with the reason, and both sides see it on the contract page.",
+            "A dispute is opened from the contract page while the money is held. Say what went wrong and attach what shows it. The other side has 3 working days to reply. A person from Aurevia then decides on the evidence in the contract: the brief, the messages, the delivery. The decision is one of three: the work resumes, the delivery is approved and the creator paid, or the business is refunded in full. It is given in writing with the reason, and both sides see it on the contract page.",
             "A delivery that follows the brief is paid even if the business no longer wants it. A delivery that plainly does not follow the brief is refunded. Many disputes sit between the two, which is why both sides are asked to be specific in the brief, and why a dispute can also end with the work resuming on agreed terms.",
           ],
         },
         {
           heading: "4. Cancelling a managed service",
           paragraphs: [
-            "Managed services (WhatsApp, posts, ads, Google profile, reports) run month to month. Cancel from settings or by writing to us at least [7] days before the next billing date and nothing further is charged. The current month runs to its end; we hand back manager access and a copy of the month's report. Nothing you own, such as your number, your pages or your ad account, is held back.",
+            "Managed services (WhatsApp, posts, ads, Google profile, reports) run month to month. Cancel from settings or by writing to us at least 7 days before the next billing date and nothing further is charged. The current month runs to its end; we hand back manager access and a copy of the month's report. Nothing you own, such as your number, your pages or your ad account, is held back.",
           ],
         },
         {
           heading: "5. Mistakes and duplicates",
           paragraphs: [
-            "If you paid twice for the same offer, or paid for an offer that was withdrawn before you paid, write to us with the UPI reference and the duplicate is refunded in full, fee included, within [7] working days of our confirming it.",
+            "If you paid twice for the same offer, or paid for an offer that was withdrawn before you paid, write to us with the UPI reference and the duplicate is refunded in full, fee included, within 7 working days of our confirming it.",
           ],
         },
         {
           heading: "6. Contact",
           paragraphs: [
-            "For anything about money, write to the grievance officer with the contract id from the contract page: [Grievance officer name], [email], [phone]. You also have the rights given by the Consumer Protection Act, 2019, which this page does not reduce.",
+            "For anything about money, write to the grievance officer with the contract id from the contract page: Vaibhaw Agrawal, [email], [phone]. You also have the rights given by the Consumer Protection Act, 2019, which this page does not reduce.",
           ],
         },
       ],
