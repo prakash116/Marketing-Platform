@@ -43,7 +43,10 @@ describe("legal pages", () => {
   it("the grievance officer is named and the working-day timelines are final", () => {
     const text = JSON.stringify(copy);
     expect(text).not.toMatch(/\[Grievance officer name\]|\[\d+\] (working )?days/);
-    expect(copy.shared.grievance).toMatch(/^Vaibhaw Agrawal, /);
+    expect(copy.shared.grievance).toBe(
+      "Vaibhav Agarwal, aureviatechteam@gmail.com, +91 83687 08750",
+    );
+    expect(text).not.toMatch(/\[email\]|\[phone\]/);
     expect(text).toContain("The other side has 3 working days to reply");
     expect(text).toContain("decides within 10 working days");
     expect(text).toContain("within 7 working days of the decision");

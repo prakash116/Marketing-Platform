@@ -25,7 +25,7 @@ export const legalCopy = {
     company: "Aurevia (Rachna Gupta, sole proprietor)",
     address:
       "Second Floor, C-9/198, Sector 7, Rohini, New Delhi, Delhi 110085 · GSTIN 07AJUPG4970C1Z1",
-    grievance: "Vaibhaw Agrawal, [email], [phone]",
+    grievance: "Vaibhav Agarwal, aureviatechteam@gmail.com, +91 83687 08750",
     tocLabel: "On this page",
     lastLabel: "Questions about this page",
     contactBody:
@@ -132,7 +132,7 @@ export const legalCopy = {
         {
           heading: "11. Changes and contact",
           paragraphs: [
-            "We may change these terms. We give at least 15 days' notice by email or in the app for changes that affect you, and the new terms apply to contracts accepted after they take effect. The grievance officer for complaints under the Information Technology Rules is Vaibhaw Agrawal, reachable at [email] and [phone].",
+            "We may change these terms. We give at least 15 days' notice by email or in the app for changes that affect you, and the new terms apply to contracts accepted after they take effect. The grievance officer for complaints under the Information Technology Rules is Vaibhav Agarwal, reachable at aureviatechteam@gmail.com and +91 83687 08750.",
           ],
         },
       ],
@@ -186,7 +186,7 @@ export const legalCopy = {
         {
           heading: "1. Who is responsible",
           paragraphs: [
-            "Rachna Gupta, trading as Aurevia, Second Floor, C-9/198, Sector 7, Rohini, New Delhi, Delhi 110085, is the data fiduciary for the personal data described here. Questions and requests go to the grievance officer: Vaibhaw Agrawal, [email], [phone].",
+            "Rachna Gupta, trading as Aurevia, Second Floor, C-9/198, Sector 7, Rohini, New Delhi, Delhi 110085, is the data fiduciary for the personal data described here. Questions and requests go to the grievance officer: Vaibhav Agarwal, aureviatechteam@gmail.com, +91 83687 08750.",
           ],
         },
         {
@@ -327,7 +327,7 @@ export const legalCopy = {
         {
           heading: "6. Contact",
           paragraphs: [
-            "For anything about money, write to the grievance officer with the contract id from the contract page: Vaibhaw Agrawal, [email], [phone]. You also have the rights given by the Consumer Protection Act, 2019, which this page does not reduce.",
+            "For anything about money, write to the grievance officer with the contract id from the contract page: Vaibhav Agarwal, aureviatechteam@gmail.com, +91 83687 08750. You also have the rights given by the Consumer Protection Act, 2019, which this page does not reduce.",
           ],
         },
       ],
