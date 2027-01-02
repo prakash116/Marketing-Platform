@@ -26,17 +26,22 @@ overrides:
   effect: ">=3.22.1 <4"
   # Command injection on Windows (critical), via eslint. Patched in 7.1.0.
   cross-spawn: ">=7.1.0 <8"
-  # Memory-exhaustion DoS via unbounded pongs (high), via socket.io-client. Patched in 8.23.0.
-  ws: ">=8.23.0 <9"
+  # Memory-exhaustion DoS via unbounded pongs (high, patched in 8.23.0) and GHSA-8862-65x6-997w +
+  # GHSA-25qv-j4h4-x525 (high, patched in 8.23.4), via socket.io and @nestjs/platform-socket.io.
+  ws: ">=8.23.4 <9"
   # GHSA-f763-mv98-7rv9: SQL injection under NO_BACKSLASH_ESCAPES (high), via
   # prisma > mysql2. Patched in 3.24.7. Unused at runtime (we use pg).
   mysql2: ">=3.24.7 <4"
+  # GHSA-2xrw-5p2q-h55j (high): prototype pollution in js-yaml 3.x, via jest > babel-plugin-istanbul
+  # (test only). Patched in 3.15.3; kept on 3.x because istanbul-lib-* depend on the v3 API.
+  "js-yaml@>=3 <3.15.3": ">=3.15.3 <4"
   # GHSA-rfgr-cjwv-66j6: ReDoS in range parsing (moderate), via bullmq. Patched in 7.8.6.
   "semver@>=7 <7.8.6": ">=7.8.6 <8"
   # GHSA-g3hv-75wg-m249 + GHSA-c859-jr93-m5j4 (moderate), GHSA-3924-r96c-gp9w (low): globparts
-  # DoS, escape() mismatch and cache-key bypass, via glob, test-exclude and @nestjs/cli.
-  # All patched in 11.0.10.
-  "minimatch@>=7 <11.0.10": ">=11.0.10 <12"
+  # DoS, escape() mismatch and cache-key bypass, patched in 11.0.10; plus the superlinear
+  # compile-time CPU DoS in mergeRows (moderate), patched in 11.0.25. Via glob, test-exclude
+  # and @nestjs/cli.
+  "minimatch@>=7 <11.0.25": ">=11.0.25 <12"
   # GHSA-3g3m-2fjr-6pw4 + GHSA-qxr8-q827-836c (moderate): AbortSignal bypass and unbounded
   # brace expansion in `ignore`, via test-exclude (coverage only). Patched in 14.0.6.
   "glob@>=9 <14.0.6": ">=14.0.6 <15"
