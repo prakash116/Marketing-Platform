@@ -32,6 +32,27 @@ describe("legal pages", () => {
     expect(text).not.toMatch(/TODO|lorem/i);
   });
 
+  it("company identity comes from the GST certificate, not a placeholder", () => {
+    const text = JSON.stringify(copy);
+    expect(text).not.toMatch(/\[Company legal name\]|\[Registered address|\[City\]/);
+    expect(copy.shared.address).toContain("Rohini, New Delhi, Delhi 110085");
+    expect(copy.shared.address).toContain("GSTIN 07AJUPG4970C1Z1");
+    expect(text).toContain("Courts at New Delhi");
+  });
+
+  it("the grievance officer is named and the working-day timelines are final", () => {
+    const text = JSON.stringify(copy);
+    expect(text).not.toMatch(/\[Grievance officer name\]|\[\d+\] (working )?days/);
+    expect(copy.shared.grievance).toBe(
+      "Vaibhav Agarwal, aureviatechteam@gmail.com, +91 83687 08750",
+    );
+    expect(text).not.toMatch(/\[email\]|\[phone\]/);
+    expect(text).toContain("The other side has 3 working days to reply");
+    expect(text).toContain("decides within 10 working days");
+    expect(text).toContain("within 7 working days of the decision");
+    expect(text).toContain("We act within 30 days");
+  });
+
   it("terms shows the plain-words column, privacy the data table, refunds the escrow matrix", () => {
     const { unmount } = render(<LegalPage slug="terms" />);
     expect(screen.getByRole("complementary", { name: copy.shared.plainLabel })).toBeInTheDocument();
